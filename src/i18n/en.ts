@@ -80,6 +80,7 @@ const en = {
   'cloud.exportAll': "Export all recovery copies",
   'cloud.activationHint': "Activating protects this account from older app versions. Update your other devices before syncing; keep their local copies.",
   'cloud.upgradeHint': "Keep working locally and export your copies. A compatible app and server are required to synchronize.",
+  'cloud.portfolioUpgradeHint': "These investment records use a format the server has not confirmed it can protect. Your local copy and any pending upload are preserved; export your data and use a compatible app and server before syncing.",
   'cloud.activate': "Activate safe synchronization",
   'cloud.actionError': "The operation could not be completed. Your copies are preserved. Export them and retry.",
   'cloud.archive': "Recovery archive ({count})",

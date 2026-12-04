@@ -39,6 +39,7 @@ export async function readRemote(sb: SupabaseClient, activate = false): Promise<
   if (error) throw new ProtocolError(error.message, error.code, status, error.details)
   if (!data || data.protocol !== 2 || typeof data.revision !== 'string' || !/^(0|[1-9]\d*)$/.test(data.revision)
     || data.activationAllowed !== undefined && typeof data.activationAllowed !== 'boolean'
+    || data.portfolioSchema !== undefined && (!Number.isSafeInteger(data.portfolioSchema) || data.portfolioSchema < 0)
     || !['legacy', 'protected', 'paused'].includes(data.mode) || data.document !== null && (!supportedData(data.document) || data.document.demo)) {
     throw new ProtocolError('unsupported synchronization protocol', 'QSYNC_UPGRADE_REQUIRED')
   }

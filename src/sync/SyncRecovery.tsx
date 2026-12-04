@@ -48,7 +48,7 @@ export function SyncRecovery({ storage, lease, status, retry, activate, failureC
       : status === 'syncing' ? t('sync.syncing') : status === 'ok' ? t('cloud.idle') : t(`cloud.${status}`)}</p>
     {coolingDown && <p role="note">{t('cloud.rateLimited', { time: new Date(cooldownAt).toLocaleTimeString() })}</p>}
     {status === 'error' && failureCode && <p role="alert">{t(failureCode)}</p>}
-    {(status === 'upgrade' || status === 'paused') && <p>{t(cloud?.activationBlocked ? 'cloud.pilotWait' : cloud?.available ? 'cloud.activationHint' : 'cloud.upgradeHint')}</p>}
+    {(status === 'upgrade' || status === 'paused') && <p>{t(cloud?.portfolioWritesBlocked ? 'cloud.portfolioUpgradeHint' : cloud?.activationBlocked ? 'cloud.pilotWait' : cloud?.available ? 'cloud.activationHint' : 'cloud.upgradeHint')}</p>}
     {/* nella pagina dei dati le azioni sono righe, come il resto della pagina; nell'avviso restano bottoni */}
     {inline ? <ul className="group-list cloud-rows">
       <li><button className="row" disabled={status === 'syncing' || !!snapshot.error || coolingDown} onClick={() => void retry()}>

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { defaultSettings } from '../engine'
+import { defaultSettings, deleteTrade, emptyInvestments, position, recordTrade, withPrice } from '../engine'
 import { activateScope } from '../store/scope'
 import { AccountStore } from '../store/accountStore'
 import { restoreLoss } from '../store/backup'
@@ -22,10 +22,10 @@ const make = (...ids: string[]): AppData => ({ version: 1, settings: defaultSett
   transactions: ids.map(id => ({ id, amount: 10, category: 'groceries', date: '2026-10-18', description: id })) })
 const deferred = <T,>() => { let resolve!: (v: T) => void; const promise = new Promise<T>(r => { resolve = r }); return { promise, resolve } }
 beforeEach(() => { db.values.clear(); db.fail = false; db.crash = false })
-async function fixture(initialize = true) {
+async function fixture(initialize = true, initial: AppData = make(), portfolioSchema?: number) {
   const storage = new AccountStore(scope), lease = activateScope(scope)
   await storage.ready
-  let server: RemoteDocument = { protocol: 2, revision: '1', mode: 'protected', document: make() }
+  let server: RemoteDocument = { protocol: 2, revision: '1', mode: 'protected', document: clone(initial), ...(portfolioSchema === undefined ? {} : { portfolioSchema }) }
   const receipts = new Map<string, { revision: string; document: AppData }>()
   const read = vi.fn(async () => clone(server))
   const write = vi.fn(async (pending: Parameters<SyncJob['write']>[0]) => {
@@ -38,9 +38,133 @@ async function fixture(initialize = true) {
   })
   const job: SyncJob = { lease, storage, read, write, sleep: async () => {} }
   if (initialize) await runSync(job)
-  return { job, storage, read, write, remote: () => server, change: (document: AppData | null) => { server = { ...server, document, revision: String(BigInt(server.revision) + 1n) } } }
+  return { job, storage, read, write, remote: () => server,
+    change: (document: AppData | null) => { server = { ...server, document, revision: String(BigInt(server.revision) + 1n) } },
+    setPortfolioSchema: (schema: number | undefined) => { const { portfolioSchema: _old, ...rest } = server; server = schema === undefined ? rest : { ...server, portfolioSchema: schema } } }
 }
 const add = async (storage: AccountStore, id: string) => { storage.dispatch({ type: 'addTx', tx: make(id).transactions[0] }); await storage.flush() }
+
+const legacyPortfolio = (): AppData => {
+  const data = make(); data.settings.schema = 5
+  data.investments = { ...emptyInvestments(),
+    holdings: [{ id: 'legacy-h', name: 'ETF', units: 10, avgPrice: 100, manualPrice: 105, prices: [{ date: '2026-10-18', price: 105 }] }],
+    deposits: [{ id: 'deposit', name: 'Vincolo', amount: 1000, yearlyRate: 0.02, start: '2026-01-01' }],
+    pac: { monthly: 100, yearlyReturn: 0.04, years: 5 },
+  }
+  return data
+}
+const ledgerPortfolio = (trade?: { id: string; date: string; units: number; price: number }): AppData => {
+  const data = make(), holding = { id: 'ledger-h', name: 'ETF', units: 10, avgPrice: 100, tradeLedgerVersion: 1 as const,
+    opening: { units: 10, cost: 1000 }, trades: trade ? [trade] : [] }
+  data.investments = { ...emptyInvestments(), ledgerSchema: 1, holdings: [holding] }
+  return data
+}
+
+describe('qsync compatibile con portafogli legacy e ledger versionato', () => {
+  it('continua a sincronizzare i normali aggiornamenti schema 5 di prezzo, PAC e deposito senza capability ledger', async () => {
+    const f = await fixture(true, legacyPortfolio()), next = clone(f.storage.getSnapshot().state.data!)
+    next.investments!.holdings[0] = withPrice(next.investments!.holdings[0], 112, '2026-10-19')
+    next.investments!.deposits[0].amount = 1200
+    next.investments!.pac.monthly = 125
+    f.storage.dispatch({ type: 'replace', data: next }); await f.storage.flush()
+    expect(await runSync(f.job)).toBe('ok')
+    expect(f.remote().document?.investments).toEqual(next.investments)
+    expect(f.remote().document?.investments?.holdings[0]).not.toHaveProperty('tradeLedgerVersion')
+    expect(f.remote().document?.investments).not.toHaveProperty('ledgerSchema')
+  })
+
+  it('blocca il ledger v1 senza capability lasciando draft e outbox pendente identici', async () => {
+    const f = await fixture(false), local = ledgerPortfolio({ id: 'buy-local', date: '2026-10-20', units: 1, price: 120 })
+    f.storage.dispatch({ type: 'replace', data: local }); await f.storage.flush()
+    const pending = { id: 'synthetic-op', expected: '1', document: clone(local), localAtStart: make() }
+    await f.storage.updateCloud(f.job.lease, ({ data, cloud }) => { cloud.pending = clone(pending); cloud.status = 'pending'; return { data, cloud } })
+    expect(await runSync(f.job)).toBe('upgrade')
+    expect(f.storage.getSnapshot().state.data).toEqual(local)
+    expect(f.storage.getSnapshot().cloud?.pending).toEqual(pending)
+    expect(f.storage.getSnapshot().cloud).toMatchObject({ status: 'upgrade', portfolioWritesBlocked: true })
+    expect(f.write).not.toHaveBeenCalled()
+    const reopened = new AccountStore(scope); await reopened.ready
+    expect(reopened.getSnapshot().state.data).toEqual(local)
+    expect(reopened.getSnapshot().cloud?.pending).toEqual(pending)
+  })
+
+  it('un receipt scaduto non svuota l’outbox se la rilettura non annuncia più capability', async () => {
+    const initial = ledgerPortfolio(), f = await fixture(true, initial, 1), next = clone(initial)
+    next.investments!.holdings[0] = recordTrade(next.investments!.holdings[0], { id: 'buy-expiry', date: '2026-10-20', units: 1, price: 120 })
+    f.storage.dispatch({ type: 'replace', data: next }); await f.storage.flush()
+    const capable = clone(f.remote()), { portfolioSchema: _schema, ...unsupported } = clone(f.remote())
+    let reads = 0
+    f.job.read = async () => ++reads === 1 ? capable : unsupported
+    f.job.write = async () => { throw new ProtocolError('QSYNC_RECEIPT_EXPIRED', 'QSYNC_RECEIPT_EXPIRED', 409) }
+    expect(await runSync(f.job)).toBe('upgrade')
+    expect(reads).toBe(2)
+    expect(f.storage.getSnapshot().cloud?.pending?.document).toEqual(expect.objectContaining({ investments: expect.objectContaining({ ledgerSchema: 1 }) }))
+    expect(f.storage.getSnapshot().state.data).toEqual(next)
+    expect(f.storage.getSnapshot().cloud?.recovery).toHaveLength(0)
+    expect(f.storage.getSnapshot().cloud?.portfolioWritesBlocked).toBe(true)
+  })
+
+  it('rileva anche il downgrade dei campi nuovi conservati sul server', async () => {
+    const remoteLedger = ledgerPortfolio({ id: 'buy-remote', date: '2026-10-20', units: 1, price: 120 })
+    const f = await fixture(false, remoteLedger), legacyDraft = make()
+    f.storage.dispatch({ type: 'replace', data: legacyDraft }); await f.storage.flush()
+    expect(await runSync(f.job)).toBe('upgrade')
+    expect(f.storage.getSnapshot().state.data).toEqual(legacyDraft)
+    expect(f.write).not.toHaveBeenCalled()
+  })
+
+  it('riconcilia due acquisti offline distinti a livello trade e fa convergere il retry CAS', async () => {
+    const initial = legacyPortfolio(), f = await fixture(true, initial, 1)
+    const local = clone(initial), remote = clone(initial)
+    local.investments!.holdings[0] = recordTrade(local.investments!.holdings[0], { id: 'buy-a', date: '2026-10-20', units: 1, price: 120 })
+    remote.investments!.holdings[0] = recordTrade(remote.investments!.holdings[0], { id: 'buy-b', date: '2026-10-20', units: 1, price: 130 })
+    local.investments!.ledgerSchema = remote.investments!.ledgerSchema = 1
+    f.storage.dispatch({ type: 'replace', data: local }); await f.storage.flush(); f.change(remote)
+    expect(await runSync(f.job)).toBe('ok')
+    const holding = f.remote().document!.investments!.holdings[0]
+    expect(holding.trades!.map(t => t.id)).toEqual(['buy-a', 'buy-b'])
+    expect(position(holding)).toMatchObject({ units: 12, costBasis: 1250 })
+    expect(f.remote().revision).toBe('3')
+  })
+
+  it('ripete lo stesso outbox ledger dopo ACK perso senza duplicare la revisione', async () => {
+    const initial = ledgerPortfolio(), f = await fixture(true, initial, 1), next = clone(initial)
+    next.investments!.holdings[0] = recordTrade(next.investments!.holdings[0], { id: 'buy-retry', date: '2026-10-20', units: 1, price: 120 })
+    f.storage.dispatch({ type: 'replace', data: next }); await f.storage.flush()
+    let first = true
+    f.job.write = async pending => { const receipt = await f.write(pending); if (first) { first = false; throw new TypeError('lost local synthetic response') } return receipt }
+    expect(await runSync(f.job)).toBe('ok')
+    expect(f.write).toHaveBeenCalledTimes(2)
+    expect(f.write.mock.calls[0][0]).toEqual(f.write.mock.calls[1][0])
+    expect(f.remote().revision).toBe('2')
+    expect(f.remote().document!.investments!.holdings[0].trades).toHaveLength(1)
+    const reopened = new AccountStore(scope); await reopened.ready
+    expect(position(reopened.getSnapshot().state.data!.investments!.holdings[0])).toMatchObject({ units: 11, costBasis: 1120 })
+  })
+
+  it('mantiene tombstone e trade indipendente durante sincronizzazione offline', async () => {
+    const base = ledgerPortfolio({ id: 'old-buy', date: '2026-10-18', units: 1, price: 100 }), f = await fixture(true, base, 1)
+    const local = clone(base), remote = clone(base)
+    local.investments!.holdings[0] = deleteTrade(local.investments!.holdings[0], 'old-buy', '2026-10-21T12:00:00.000Z')
+    remote.investments!.holdings[0] = recordTrade(remote.investments!.holdings[0], { id: 'new-buy', date: '2026-10-20', units: 2, price: 90 })
+    f.storage.dispatch({ type: 'replace', data: local }); await f.storage.flush(); f.change(remote)
+    expect(await runSync(f.job)).toBe('ok')
+    expect(f.remote().document!.investments!.holdings[0].trades!.map(t => t.id)).toEqual(['new-buy'])
+    expect(f.remote().document!.investments!.holdings[0].deletedTrades).toEqual({ 'old-buy': '2026-10-21T12:00:00.000Z' })
+  })
+
+  it('non carica in cloud vendite concorrenti eccedenti: conserva entrambe le versioni e chiede scelta', async () => {
+    const base = ledgerPortfolio(), f = await fixture(true, base, 1), local = clone(base), remote = clone(base)
+    local.investments!.holdings[0] = recordTrade(local.investments!.holdings[0], { id: 'sell-a', date: '2026-10-20', units: -6, price: 110 })
+    remote.investments!.holdings[0] = recordTrade(remote.investments!.holdings[0], { id: 'sell-b', date: '2026-10-20', units: -6, price: 111 })
+    f.storage.dispatch({ type: 'replace', data: local }); await f.storage.flush(); f.change(remote)
+    expect(await runSync(f.job)).toBe('conflict')
+    expect(f.write).not.toHaveBeenCalled()
+    expect(f.storage.getSnapshot().cloud?.conflict?.local?.investments?.holdings[0].trades?.map(t => t.id)).toEqual(['sell-a'])
+    expect(f.storage.getSnapshot().cloud?.conflict?.remote.document?.investments?.holdings[0].trades?.map(t => t.id)).toEqual(['sell-b'])
+  })
+})
+
 describe('durable conditional synchronization in the product', () => {
   it('preserves local edits without offering activation when the server has not admitted this account to the pilot', async () => {
     const f = await fixture(); await add(f.storage, 'not-yet-admitted')

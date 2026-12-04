@@ -1,6 +1,7 @@
+import { position, sortedTrades, type Holding, type PricePoint, type Trade } from '../engine'
 import type { AppData } from '../store/types'
 
-export interface RemoteDocument { protocol: number; revision: string; mode: 'legacy' | 'protected' | 'paused'; document: AppData | null; activationAllowed?: boolean }
+export interface RemoteDocument { protocol: number; revision: string; mode: 'legacy' | 'protected' | 'paused'; document: AppData | null; activationAllowed?: boolean; portfolioSchema?: number }
 export interface PendingWrite { id: string; expected: string; document: AppData; localAtStart: AppData | null }
 export interface DataConflict { id: string; paths: string[]; base: RemoteDocument | null; local: AppData | null; remote: RemoteDocument; cause?: 'revision' | 'expired-receipt' }
 export interface RecoveryCopy { id: string; at: string; reason: 'resolution' | 'local-conflict' | 'retry' | 'expired-receipt' | 'restore'; local: AppData | null; remote: AppData | null; base: AppData | null }
@@ -10,6 +11,7 @@ export interface CloudState {
   recovery: RecoveryCopy[]; status: CloudStatus; lastAck?: { operation: string; revision: string }
   available?: boolean; cooldownUntil?: string
   activationBlocked?: boolean
+  portfolioWritesBlocked?: boolean
 }
 export const emptyCloud = (): CloudState => ({ format: 1, base: null, pending: null, conflict: null, recovery: [], status: 'idle' })
 export const clone = <T,>(v: T): T => structuredClone(v)
@@ -44,7 +46,7 @@ const latest = (l: unknown[], r: unknown[]) => [...l, ...r].map(String).sort().s
 const mergeSet = (before: unknown[], left: unknown[], right: unknown[]) =>
   [...new Set([...left, ...right])].filter(x => left.includes(x) && right.includes(x) || !before.includes(x)).map(String).sort()
 /** Lists of records with an `id` that merge item by item, per parent path. */
-const BY_ID: Record<string, string[]> = { '': ['goals'], '/settings': ['events', 'categories', 'rules'] }
+const BY_ID: Record<string, string[]> = { '': ['goals'], '/settings': ['events', 'categories', 'rules'], '/investments': ['holdings', 'deposits'] }
 
 /** A value changed differently on both copies is asked once, by its path, then taken from the chosen copy. */
 function decide(b: unknown[], l: unknown[], r: unknown[], path: string, m: Merge): unknown[] | null {
@@ -66,6 +68,11 @@ function mergeFields(base: Fields, local: Fields, remote: Fields, prefix: string
     const b = slot(base, key), l = slot(local, key), r = slot(remote, key), path = prefix + '/' + key
     if (key.endsWith('UpdatedAt')) { put(out, key, latest(l, r)); continue }
     if (key === 'settings' && !prefix && [b, l, r].every(s => isFields(s[0]))) { out[key] = mergeSettings(b[0] as Fields, l[0] as Fields, r[0] as Fields, m); continue }
+    if (key === 'investments' && !prefix && [b, l, r].every(s => !s.length || isFields(s[0]))) {
+      const merged = mergeFields((b[0] ?? {}) as Fields, (l[0] ?? {}) as Fields, (r[0] ?? {}) as Fields, '/investments', [], m)
+      if (Object.keys(merged).length) out[key] = merged; else delete out[key]
+      continue
+    }
     if (BY_ID[prefix]?.includes(key) && [b, l, r].every(s => !s.length || Array.isArray(s[0])) && !pick(b, l, r)) {
       // a list missing on one copy (e.g. no goals yet) counts as empty
       const list = mergeById(...[b, l, r].map(s => (s[0] ?? []) as Fields[]) as [Fields[], Fields[], Fields[]], path, m)
@@ -107,6 +114,102 @@ function mergeById(base: Fields[], local: Fields[], remote: Fields[], path: stri
 /** Fields that follow another field of the same item: the price history follows the amount it explains. */
 const FOLLOWS: Record<string, string> = { prices: 'amount' }
 
+type Side = 'local' | 'remote' | 'same' | 'asked'
+interface TradeLedger { trades: Trade[]; deletedTrades: Record<string, string>; hasTrades: boolean; hasDeletes: boolean }
+function mergeTradeLedger(base: Fields, local: Fields, remote: Fields, at: string, m: Merge): TradeLedger {
+  const docs = [base, local, remote], hasTrades = docs.some(d => Object.hasOwn(d, 'trades'))
+  const hasDeletes = docs.some(d => Object.hasOwn(d, 'deletedTrades'))
+  const lists = docs.map(d => Array.isArray(d.trades) ? d.trades as Fields[] : [])
+  const tombs = docs.map(d => isFields(d.deletedTrades) ? d.deletedTrades : {})
+  const maps = lists.map(() => new Map<string, Fields>())
+  let valid = true
+  for (let i = 0; i < lists.length; i++) for (const trade of lists[i]) {
+    if (!isFields(trade) || typeof trade.id !== 'string' || !trade.id || typeof trade.date !== 'string'
+      || typeof trade.units !== 'number' || !Number.isFinite(trade.units) || typeof trade.price !== 'number' || !Number.isFinite(trade.price)) { valid = false; continue }
+    if (maps[i].has(trade.id)) valid = false
+    maps[i].set(trade.id as string, trade)
+  }
+  if (!docs.every(d => !Object.hasOwn(d, 'deletedTrades') || isFields(d.deletedTrades))) valid = false
+  if (!valid) m.paths.push(at + '/trades')
+  const ids = new Set([...maps.flatMap(map => [...map.keys()]), ...tombs.flatMap(t => Object.keys(t))])
+  const trades: Trade[] = [], deletedTrades: Record<string, string> = Object.create(null)
+  for (const id of ids) {
+    const state = (side: number) => ({ trade: maps[side].get(id) ?? null, deletedAt: Object.hasOwn(tombs[side], id) ? tombs[side][id] : null })
+    const b = state(0), l = state(1), r = state(2), path = at + '/trades/' + id
+    let next: ReturnType<typeof state> | null
+    if (equal(l, r) || equal(r, b)) next = l
+    else if (equal(l, b)) next = r
+    else if (!l.trade && !r.trade && typeof l.deletedAt === 'string' && typeof r.deletedAt === 'string') {
+      next = { trade: null, deletedAt: l.deletedAt > r.deletedAt ? l.deletedAt : r.deletedAt }
+    } else if (m.choices[path]) next = m.choices[path] === 'local' ? l : r
+    else { m.paths.push(path); continue }
+    if (typeof next.deletedAt === 'string') deletedTrades[id] = next.deletedAt
+    if (next.trade && typeof next.deletedAt !== 'string') trades.push(next.trade as unknown as Trade)
+  }
+  return { trades: sortedTrades(trades), deletedTrades, hasTrades, hasDeletes }
+}
+
+interface ManualPrice { value: unknown[]; side: Side; date?: string }
+function manualPriceDate(document: Fields, value: unknown[]): string | undefined {
+  if (!value.length || typeof value[0] !== 'number' || !Number.isFinite(value[0]) || !Array.isArray(document.prices)) return undefined
+  return document.prices.filter((point): point is Fields => isFields(point) && typeof point.date === 'string'
+    && point.price === value[0]).map(point => point.date as string).sort().at(-1)
+}
+function selectManualPrice(base: Fields, local: Fields, remote: Fields, at: string, m: Merge) {
+  const b = slot(base, 'manualPrice'), l = slot(local, 'manualPrice'), r = slot(remote, 'manualPrice')
+  let value: unknown[], side: Side, date: string | undefined
+  if (equal(l, r) || equal(r, b)) { value = l; side = equal(l, r) ? 'same' : 'local' }
+  else if (equal(l, b)) { value = r; side = 'remote' }
+  else {
+    const localDate = manualPriceDate(local, l), remoteDate = manualPriceDate(remote, r)
+    if (localDate && remoteDate && localDate !== remoteDate) {
+      side = localDate > remoteDate ? 'local' : 'remote'; value = side === 'local' ? l : r
+    } else {
+      if (m.choices[at + '/manualPrice']) { side = m.choices[at + '/manualPrice']; value = side === 'local' ? l : r }
+      else { m.paths.push(at + '/manualPrice'); side = 'asked'; value = l }
+    }
+  }
+  if (side === 'local' || side === 'remote') date = manualPriceDate(side === 'local' ? local : remote, value)
+  else if (side === 'same') date = manualPriceDate(local, value) ?? manualPriceDate(remote, value)
+  else date = manualPriceDate(local, value)
+  if (side === 'asked' && m.choices[at + '/manualPrice']) {
+    side = m.choices[at + '/manualPrice']; value = side === 'local' ? l : r
+    date = manualPriceDate(side === 'local' ? local : remote, value)
+  }
+  return { value, side, date }
+}
+
+/*
+ * Manual price and its existing date history form one schema-5 contract. A different-day
+ * update can be ordered by that history; two different prices for the same day remain a choice.
+ */
+function mergePricePoints(base: Fields, local: Fields, remote: Fields, at: string, m: Merge, manual: ManualPrice): PricePoint[] {
+  const docs = [base, local, remote], raw = docs.map(d => Array.isArray(d.prices) ? d.prices as Fields[] : [])
+  const maps = raw.map(() => new Map<string, Fields>())
+  let valid = true
+  for (let i = 0; i < raw.length; i++) for (const point of raw[i]) {
+    if (!isFields(point) || typeof point.date !== 'string' || typeof point.price !== 'number' || !Number.isFinite(point.price) || point.price <= 0) { valid = false; continue }
+    if (maps[i].has(point.date as string)) valid = false
+    maps[i].set(point.date as string, point)
+  }
+  if (!valid) m.paths.push(at + '/prices')
+  const chosenSide = manual.side === 'remote' ? 2 : 1
+  const source = docs[chosenSide], chosenPoint = manual.date && Array.isArray(source.prices)
+    ? (source.prices as Fields[]).find(point => point.date === manual.date && point.price === manual.value[0]) : undefined
+  const dates = new Set(maps.flatMap(map => [...map.keys()])), result: PricePoint[] = []
+  for (const date of dates) {
+    const b = maps[0].get(date), l = maps[1].get(date), r = maps[2].get(date), path = at + '/prices/' + date
+    let next: Fields | undefined
+    if (date === manual.date && chosenPoint) next = chosenPoint
+    else if (equal(l, r) || equal(r, b)) next = l
+    else if (equal(l, b)) next = r
+    else if (m.choices[path]) next = m.choices[path] === 'local' ? l : r
+    else { m.paths.push(path); continue }
+    if (next) result.push(next as unknown as PricePoint)
+  }
+  return result.sort((a, b) => a.date.localeCompare(b.date))
+}
+
 /**
  * Two edits of the same item combine field by field; the paid dates (`done`) merge as a set. Only a field changed
  * differently on both copies is asked (`<item>/<field>`): the other copy's independent edits to the same item stay.
@@ -115,7 +218,25 @@ const FOLLOWS: Record<string, string> = { prices: 'amount' }
 function mergeItem(base: Fields, local: Fields, remote: Fields, at: string, m: Merge): unknown[] {
   const out = clone(local), kept: Record<string, 'local' | 'remote' | 'same' | 'asked'> = {}
   const all = [...keys(base, local, remote)]
+  const ledgerAware = [base, local, remote].some(h => h.tradeLedgerVersion === 1 || isFields(h.opening))
+  const ledger = all.some(key => key === 'trades' || key === 'deletedTrades') ? mergeTradeLedger(base, local, remote, at, m) : null
+  if (ledger) {
+    if (ledger.hasTrades) out.trades = ledger.trades; else delete out.trades
+    if (ledger.hasDeletes) out.deletedTrades = ledger.deletedTrades; else delete out.deletedTrades
+    kept.trades = 'same'
+  }
+  const hasManualPrice = all.includes('manualPrice')
+  const manual = hasManualPrice ? selectManualPrice(base, local, remote, at, m) : null
+  if (manual) {
+    if (manual.value.length) out.manualPrice = manual.value[0]; else delete out.manualPrice
+    kept.manualPrice = manual.side
+  }
+  if (all.includes('prices')) {
+    const history = mergePricePoints(base, local, remote, at, m, manual ?? { value: [], side: 'same' })
+    if (base.prices || local.prices || remote.prices) out.prices = history; else delete out.prices
+  }
   for (const key of [...all.filter(k => !FOLLOWS[k]), ...all.filter(k => FOLLOWS[k])]) {
+    if (['trades', 'deletedTrades', 'prices', 'manualPrice'].includes(key) || ledgerAware && ['units', 'avgPrice'].includes(key)) continue
     const b = slot(base, key), l = slot(local, key), r = slot(remote, key)
     if (key === 'done' && [b, l, r].every(s => Array.isArray(s[0]))) { out.done = mergeSet(b[0] as unknown[], l[0] as unknown[], r[0] as unknown[]); continue }
     if (/^updatedAt$|UpdatedAt$/.test(key)) { put(out, key, latest(l, r)); continue }
@@ -136,6 +257,10 @@ function mergeItem(base: Fields, local: Fields, remote: Fields, at: string, m: M
     kept[key] = equal(l, r) ? 'same' : equal(value, l) ? 'local' : 'remote'
     put(out, key, value)
   }
+  if (ledgerAware) {
+    const derived = position(out as unknown as Holding)
+    out.units = derived.units; out.avgPrice = derived.avgPrice
+  }
   return [out]
 }
 
@@ -152,6 +277,22 @@ function keepUsedCategories(base: AppData, local: AppData, remote: AppData, docu
   const used = [...touched(s.events, base.settings.events), ...touched(document.transactions, base.transactions), ...touched(s.rules ?? [], base.settings.rules),
     ...touched(Array.isArray(document.inbox) ? document.inbox : [], base.inbox)]   // anche i movimenti importati da confermare
   for (const { category } of used) if (category && !have.has(category) && known.has(category)) { s.categories.push(clone(known.get(category)!)); have.add(category) }
+}
+
+/** Concurrent sales that overdraw a shared balance are an explicit conflict; keep both source documents intact. */
+function guardPortfolioOverdraw(local: AppData, remote: AppData, document: AppData, m: Merge) {
+  for (const holding of document.investments?.holdings ?? []) {
+    if (position(holding).oversoldUnits <= 0) continue
+    const path = `/investments/holdings/${holding.id}/trades`, choice = m.choices[path]
+    if (choice) {
+      const source = (choice === 'local' ? local : remote).investments?.holdings.find(h => h.id === holding.id)
+      if (source) for (const key of ['opening', 'tradeLedgerVersion', 'trades', 'deletedTrades', 'units', 'avgPrice'] as const) {
+        if (Object.hasOwn(source, key)) (holding as unknown as Fields)[key] = clone(source[key])
+        else delete (holding as unknown as Fields)[key]
+      }
+    }
+    if (position(holding).oversoldUnits > 0) m.paths.push(path)
+  }
 }
 
 export function reconcile(base: AppData | null, local: AppData | null, remote: AppData | null, choices: Choices = {}): { document: AppData | null; paths: string[] } {
@@ -180,7 +321,8 @@ export function reconcile(base: AppData | null, local: AppData | null, remote: A
   if (base.activity || local.activity || remote.activity) document.activity = mergeSet(base.activity ?? [], local.activity ?? [], remote.activity ?? []).slice(-400)
   else delete document.activity
   keepUsedCategories(base, local, remote, document)
-  return { document, paths: m.paths }
+  guardPortfolioOverdraw(local, remote, document, m)
+  return { document, paths: [...new Set(m.paths)].sort() }
 }
 
 /** Selezione esplicita; la versione scartata viene archiviata dal chiamante prima dell'upload. */

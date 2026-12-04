@@ -15,6 +15,10 @@ it('accepts only the protected clean-start protocol from the server', async () =
   const sb = { rpc: () => ({ abortSignal: () => Promise.resolve({ data: { protocol: 2, revision: '0', mode: 'protected', document: null }, error: null, status: 200 }) }) } as unknown as SupabaseClient
   await expect(readRemote(sb)).resolves.toMatchObject({ protocol: 2, revision: '0', mode: 'protected', document: null })
 })
+it('accepts an explicit nonnegative portfolio capability without assuming one when absent', async () => {
+  const sb = { rpc: () => ({ abortSignal: () => Promise.resolve({ data: { protocol: 2, revision: '0', mode: 'protected', document: null, portfolioSchema: 1 }, error: null, status: 200 }) }) } as unknown as SupabaseClient
+  await expect(readRemote(sb)).resolves.toMatchObject({ portfolioSchema: 1 })
+})
 it('sends only the conditional RPC contract; identity is never supplied in a body', async () => {
   const rpc = vi.fn((_name, _body) => ({ abortSignal: () => Promise.resolve({ error: null, status: 200, data: { protocol: 2, status: 'applied', operation: operation.id, revision: '9007199254740994', replay: false } }) }))
   expect((await writeRemote({ rpc } as unknown as SupabaseClient, operation)).revision).toBe('9007199254740994')
@@ -57,6 +61,8 @@ it('bounds the complete SDK operation even when token acquisition never finishes
 })
 it.each([{ protocol: 1, revision: '1', mode: 'protected', document }, { protocol: 2, revision: Number('9007199254740993'), mode: 'protected', document },
   { protocol: 2, revision: '1', mode: 'legacy', document, activationAllowed: 'yes' },
+  { protocol: 2, revision: '1', mode: 'protected', document, portfolioSchema: -1 },
+  { protocol: 2, revision: '1', mode: 'protected', document, portfolioSchema: 1.5 },
   { protocol: 2, revision: '1', mode: 'protected', document: { ...document, version: 99 } }])('rejects incompatible remote responses without inventing a revision', async data => {
   const sb = { rpc: () => ({ abortSignal: () => Promise.resolve({ data, error: null, status: 200 }) }) } as unknown as SupabaseClient
   await expect(readRemote(sb)).rejects.toMatchObject({ code: 'QSYNC_UPGRADE_REQUIRED' })

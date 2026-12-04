@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultSettings } from '../engine'
+import { defaultSettings, deleteTrade, emptyInvestments, position, recordTrade, withPrice } from '../engine'
 import type { AppData } from '../store/types'
 import { clone, reconcile } from './protocol'
 const tx = (id: string, amount = 1) => ({ id, amount, date: '2026-10-18', description: id, category: 'groceries' })
@@ -41,5 +41,77 @@ describe('three-way synchronization', () => {
     const result = reconcile(base, local, remote)
     expect(result.paths).toEqual([]); expect(Object.hasOwn(result.document!.deleted!, '__proto__')).toBe(true)
     expect(Object.hasOwn(result.document!.deleted!, 'constructor')).toBe(true)
+  })
+  it('merges two offline trade additions by ID deterministically in either device order', () => {
+    const h = { id: 'legacy', name: 'ETF', units: 10, avgPrice: 100 }, base = make() as AppData
+    base.investments = { ...emptyInvestments(), holdings: [h] }
+    const local = clone(base), remote = clone(base)
+    local.investments!.holdings[0] = recordTrade(local.investments!.holdings[0], { id: 'buy-a', date: '2026-10-20', units: 1, price: 120 })
+    remote.investments!.holdings[0] = recordTrade(remote.investments!.holdings[0], { id: 'buy-b', date: '2026-10-20', units: 1, price: 130 })
+    local.investments!.ledgerSchema = remote.investments!.ledgerSchema = 1
+    const ab = reconcile(base, local, remote), ba = reconcile(base, remote, local)
+    expect(ab.paths).toEqual([]); expect(ba.paths).toEqual([])
+    expect(ab.document).toEqual(ba.document)
+    const holding = ab.document!.investments!.holdings[0]
+    expect(holding.trades!.map(t => t.id)).toEqual(['buy-a', 'buy-b'])
+    expect(position(holding)).toMatchObject({ units: 12, costBasis: 1250 })
+    expect(position(holding).avgPrice).toBeCloseTo(1250 / 12, 12)
+    expect(holding.units).toBe(12) // snapshot legacy coerente col ledger
+  })
+  it('conserva entrambi i lati di vendite concorrenti eccedenti e richiede una scelta', () => {
+    const base = make() as AppData
+    base.investments = { ...emptyInvestments(), ledgerSchema: 1, holdings: [{ id: 'h', name: 'ETF', units: 10, avgPrice: 100 }] }
+    const local = clone(base), remote = clone(base)
+    local.investments!.holdings[0] = recordTrade(local.investments!.holdings[0], { id: 'sell-a', date: '2026-10-20', units: -6, price: 110 })
+    remote.investments!.holdings[0] = recordTrade(remote.investments!.holdings[0], { id: 'sell-b', date: '2026-10-20', units: -6, price: 111 })
+    const path = '/investments/holdings/h/trades', conflict = reconcile(base, local, remote)
+    expect(conflict.paths).toEqual([path])
+    expect(conflict.document!.investments!.holdings[0].trades!.map(t => t.id)).toEqual(['sell-a', 'sell-b'])
+    expect(local.investments!.holdings[0].trades!.map(t => t.id)).toEqual(['sell-a'])
+    expect(remote.investments!.holdings[0].trades!.map(t => t.id)).toEqual(['sell-b'])
+    const selected = reconcile(base, local, remote, { [path]: 'remote' })
+    expect(selected.paths).toEqual([])
+    expect(selected.document!.investments!.holdings[0].trades!.map(t => t.id)).toEqual(['sell-b'])
+    expect(position(selected.document!.investments!.holdings[0])).toMatchObject({ units: 4, oversoldUnits: 0 })
+  })
+  it('un delete trade convergente resta tombstone e non risorge con una terza aggiunta', () => {
+    const base = make() as AppData
+    const holding = recordTrade({ id: 'h', name: 'ETF', units: 10, avgPrice: 100 }, { id: 'old', date: '2026-10-18', units: 1, price: 120 })
+    base.investments = { ...emptyInvestments(), ledgerSchema: 1, holdings: [holding] }
+    const local = clone(base), remote = clone(base)
+    local.investments!.holdings[0] = deleteTrade(local.investments!.holdings[0], 'old', '2026-10-21T12:00:00.000Z')
+    remote.investments!.holdings[0] = recordTrade(remote.investments!.holdings[0], { id: 'new', date: '2026-10-20', units: 2, price: 90 })
+    const merged = reconcile(base, local, remote)
+    expect(merged.paths).toEqual([])
+    expect(merged.document!.investments!.holdings[0].trades!.map(t => t.id)).toEqual(['new'])
+    expect(merged.document!.investments!.holdings[0].deletedTrades).toEqual({ old: '2026-10-21T12:00:00.000Z' })
+    expect(reconcile(base, merged.document, remote).document!.investments!.holdings[0].trades!.map(t => t.id)).toEqual(['new'])
+  })
+  it('unisce lo storico manuale e segue l’aggiornamento più recente senza aggiungere campi schema', () => {
+    const base = make() as AppData
+    const h = withPrice({ id: 'h', name: 'ETF', units: 1, avgPrice: 100 }, 100, '2026-10-18')
+    base.investments = { ...emptyInvestments(), holdings: [h] }
+    const local = clone(base), remote = clone(base)
+    local.investments!.holdings[0] = withPrice(local.investments!.holdings[0], 110, '2026-10-19')
+    remote.investments!.holdings[0] = withPrice(remote.investments!.holdings[0], 120, '2026-10-20')
+    const merged = reconcile(base, local, remote)
+    const result = merged.document!.investments!.holdings[0]
+    expect(merged.paths).toEqual([])
+    expect(result.manualPrice).toBe(120); expect(result).not.toHaveProperty('manualPriceDate')
+    expect(result.prices).toEqual([{ date: '2026-10-18', price: 100 }, { date: '2026-10-19', price: 110 }, { date: '2026-10-20', price: 120 }])
+  })
+  it('stesso giorno con prezzo diverso è conflitto e la scelta mantiene prezzo e storico coerenti', () => {
+    const base = make() as AppData
+    base.investments = { ...emptyInvestments(), holdings: [withPrice({ id: 'h', name: 'ETF', units: 1, avgPrice: 100 }, 100, '2026-10-18')] }
+    const local = clone(base), remote = clone(base)
+    local.investments!.holdings[0] = withPrice(local.investments!.holdings[0], 110, '2026-10-20')
+    remote.investments!.holdings[0] = withPrice(remote.investments!.holdings[0], 120, '2026-10-20')
+    const path = '/investments/holdings/h/manualPrice', first = reconcile(base, local, remote)
+    expect(first.paths).toEqual([path])
+    const resolved = reconcile(base, local, remote, { [path]: 'remote' })
+    expect(resolved.paths).toEqual([])
+    expect(resolved.document!.investments!.holdings[0].manualPrice).toBe(120)
+    expect(resolved.document!.investments!.holdings[0]).not.toHaveProperty('manualPriceDate')
+    expect(resolved.document!.investments!.holdings[0].prices!.at(-1)).toEqual({ date: '2026-10-20', price: 120 })
   })
 })

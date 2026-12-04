@@ -80,6 +80,7 @@ const es: Dict = {
   'cloud.exportAll': "Exportar todas las copias de recuperación",
   'cloud.activationHint': "La activación protege esta cuenta frente a versiones antiguas de la aplicación. Actualiza tus otros dispositivos antes de sincronizarlos y conserva sus copias locales.",
   'cloud.upgradeHint': "Puedes seguir trabajando en local y exportar tus copias. Para sincronizar necesitas una aplicación y un servidor compatibles.",
+  'cloud.portfolioUpgradeHint': "Estos movimientos de inversión usan un formato que el servidor no ha confirmado que pueda proteger. Se conservan la copia local y cualquier envío pendiente; exporta los datos y usa una aplicación y un servidor compatibles antes de sincronizar.",
   'cloud.activate': "Activar la sincronización segura",
   'cloud.actionError': "No se ha podido completar la operación. Las copias se conservan: expórtalas y vuelve a intentarlo.",
   'cloud.archive': "Archivo de recuperación ({count})",
