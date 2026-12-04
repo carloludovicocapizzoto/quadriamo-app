@@ -5,7 +5,7 @@ import { local } from '../../storage'
 
 const HINT = 'q.swipeHint'
 // zone che scorrono già di lato o dove si scrive: lì il gesto non cambia mese
-const SKIP = 'input, textarea, select, .filter-row, .goals, .chips, .hc-donut, .hc-bars, dialog, .bs-root'
+const SKIP = 'input, textarea, select, .text-tabs, .goals, .chips, .hc-donut, .hc-bars, dialog, .bs-root'
 
 /**
  * Scorrere col dito a destra/sinistra per andare al periodo prima/dopo (come i calendari e le app delle banche).

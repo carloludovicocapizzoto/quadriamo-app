@@ -11,6 +11,7 @@ import { Money } from '../kit/Money'
 import { Outcome } from '../Outcome'
 import { tap, useCountUp } from '../kit/motion'
 import { Sheet } from '../kit/Sheet'
+import { celebrate } from '../quadrino/ask'
 import { AmountInput } from '../kit/AmountInput'
 import { amountText } from '../kit/amount'
 
@@ -67,8 +68,8 @@ function GoalDetail({ goal, today, currency, onClose }: { goal: Goal; today: str
   const { dispatch } = useStore()
   const [edit, setEdit] = useState(false)
   const [raw, setRaw] = useState('')
-  const [party, setParty] = useState(false)
   const s = goalStatus(goal, today)
+  const [allHist, setAllHist] = useState(false)
   const saved = useCountUp(s.saved)
   const add = (amount: number) => {
     if (!amount) return
@@ -76,7 +77,7 @@ function GoalDetail({ goal, today, currency, onClose }: { goal: Goal; today: str
     const before = s.done
     dispatch({ type: 'goalMoney', id: goal.id, amount, date: today })
     setRaw('')
-    if (!before && s.saved + amount >= goal.target) { setParty(true); setTimeout(() => setParty(false), 3200) }
+    if (!before && s.saved + amount >= goal.target) celebrate({ kind: 'goal', name: goal.name })   // Quadrino fa festa
   }
   if (edit) return <GoalForm goal={goal} today={today} currency={currency} onDone={() => setEdit(false)} onDelete={() => { dispatch({ type: 'deleteGoal', id: goal.id }); onClose() }} />
   const typed = parseAmount(raw, lang)
@@ -96,26 +97,26 @@ function GoalDetail({ goal, today, currency, onClose }: { goal: Goal; today: str
       </div>
 
       {!s.done && <>
-        <div className="gd-quick">{[10, 50, 100].map(n => <button key={n} className="chip big" onClick={() => add(n)}>+{money(n, currency).replace(/[,.]00/, '')}</button>)}</div>
         <div className="gd-input">
           <AmountInput placeholder={t('goal.amountPh')} value={raw} onChange={setRaw} aria-label={t('goal.amountPh')} />
           <button className="btn primary" disabled={!typed || typed <= 0} onClick={() => add(typed ?? 0)}><Icon name="plus" size={16} />{t('goal.add')}</button>
           <button className="btn" disabled={!typed || typed <= 0 || typed > s.saved} onClick={() => add(-(typed ?? 0))} aria-label={t('goal.take')}><Icon name="minus" size={16} /></button>
         </div>
+        <div className="gd-quick">{[10, 50, 100].map(n => <button key={n} className="chip" onClick={() => add(n)}>+{money(n, currency).replace(/[,.]00/, '')}</button>)}</div>
         <p className="small muted">{t('goal.hint')}</p>
       </>}
 
       {goal.contributions.length > 0 && <>
         <p className="day-label">{t('goal.history')}</p>
-        <ul className="gd-hist">{[...goal.contributions].reverse().slice(0, 12).map(c => (
+        <ul className="gd-hist">{[...goal.contributions].reverse().slice(0, allHist ? 12 : 3).map(c => (
           <li key={c.id}><span>{date(c.date, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
             <b className={c.amount < 0 ? 'bad-text' : 'good-text'}>{c.amount < 0 ? '−' : '+'}{money(Math.abs(c.amount), currency)}</b></li>))}
         </ul>
+        {goal.contributions.length > 3 && <button className="link-btn" onClick={() => { tap(); setAllHist(v => !v) }}>
+          {allHist ? t('cat.showLess') : t('goal.showAllHist', { n: Math.min(goal.contributions.length, 12) })}</button>}
       </>}
       <button className="btn wide top-gap" onClick={() => setEdit(true)}><Icon name="edit" size={16} />{t('goal.edit')}</button>
 
-      {party && <div className="streak-pop big goal-party" role="status" onClick={() => setParty(false)}>
-        <span className="party-ico"><Icon name="check" size={36} /></span><b>{t('goal.partyTitle')}</b><span>{goal.name}</span></div>}
     </div>
   )
 }

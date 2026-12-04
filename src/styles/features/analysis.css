@@ -29,7 +29,8 @@
 /* ---------- mese ---------- */
 /* come finisce il mese: il protagonista, senza riquadro */
 .outcome { margin: var(--s6) 0 var(--s4); container-type: inline-size; }
-.outcome-amount { display: block; font-size: min(var(--t-hero), calc(100cqi / (var(--amount-len, 9) * .5))); font-weight: 600; letter-spacing: -.045em; line-height: 1; }
+.outcome-amount { display: block; font-size: min(var(--t-hero), calc(170cqi / var(--len, 6))); white-space: nowrap; font-weight: 600; letter-spacing: -.045em; line-height: 1; }
+.outcome-amount .cur { font-size: .5em; letter-spacing: -.02em; color: var(--muted); margin: 0 .08em; }
 .outcome-amount.bad { color: var(--bad); }
 .outcome-label { margin: var(--s3) 0 0; color: var(--muted); font-size: 15px; }
 .outcome .checks { margin-top: var(--s3); }
@@ -48,11 +49,8 @@
 /* le quattro parti come righe: il blocco che si svuota, quanto resta */
 .part-rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .part-rows > li { border-bottom: 1px solid var(--line); }
-.part-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: var(--s3); align-items: center; width: 100%; min-height: 64px; padding: var(--s3) 0;
+.part-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s2) var(--s3); align-items: center; width: 100%; min-height: 64px; padding: var(--s3) 0;
   border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-.part-block { position: relative; width: 28px; height: 36px; border-radius: var(--r-sm); overflow: hidden; background: color-mix(in srgb, var(--bc) 16%, transparent); }
-.part-block > span { position: absolute; inset: 0; background: var(--bc); transform-origin: bottom; transition: transform var(--d-spring) var(--spring-gentle); }
-.part-block.over { background: none; box-shadow: inset 0 0 0 1.5px var(--bad); }
 .part-main { display: grid; min-width: 0; }
 .part-main small { font-size: var(--t-sm); color: var(--muted); }
 .part-left { font-weight: 600; font-size: var(--t-body); white-space: nowrap; }
@@ -63,16 +61,13 @@
 .hc-tip { font-size: var(--t-sm); color: var(--muted); margin: 0 0 var(--s2); min-height: 1.5em; }
 .hc-bars { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 120px; border-bottom: 1px solid var(--line); }
 .hc-bars .col { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; background: none; border: 0; padding: 0; cursor: pointer; }
-.hc-bars .bar { width: 100%; background: var(--fill-2); border-radius: 2px 2px 0 0; transition: background var(--d-fast); }
+.hc-bars .bar { width: 100%; background: color-mix(in srgb, var(--text) 30%, transparent); border-radius: 2px 2px 0 0; transition: background var(--d-fast); }
 .hc-bars .col.on .bar, .hc-bars .col:hover .bar { background: var(--text); }
 .hc-bars .col.today::after { content: ''; position: absolute; bottom: -5px; width: 4px; height: 4px; border-radius: 50%; background: var(--text); }
 .hc-bars .col { position: relative; justify-content: center; }
-.hc-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
-.hc-line polyline { fill: none; stroke: var(--b1); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .hc-legend-line { margin: var(--s3) 0 0; }
 .hc-legend-line i { display: inline-block; vertical-align: middle; margin-right: 4px; }
 .lg-bar { width: 8px; height: 8px; border-radius: 2px; background: var(--fill-2); }
-.lg-line { width: 14px; height: 2px; background: var(--b1); }
 
 /* per categoria: nome e importo, sotto una barra sottile */
 .by-cat { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
@@ -118,6 +113,7 @@
 .cap-trend { display: block; width: 100%; height: 48px; margin-top: var(--s4); overflow: visible; }
 .cap-trend polyline { fill: none; stroke: var(--text); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .cap-big { margin: var(--s3) 0; }
+.cap-title { margin-top: var(--s6); }
 .cap-line { margin-bottom: var(--s2); }
 
 /* Analisi sugli schermi larghi: la pagina si allarga e i blocchi del mese si affiancano */
@@ -128,3 +124,143 @@
   .ana-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ana-grid > .ana-wide { grid-column: 1 / -1; }
 }
+
+/* titoli: l'andamento in piccolo accanto al valore */
+.inv-items .spark { width: 64px; height: 24px; flex: none; margin: 0 var(--s3); }
+/* la scheda del titolo */
+.holding { display: grid; gap: var(--s3); }
+.holding .sec-title { margin: var(--s4) 0 0; }
+.price-chart { width: 100%; height: 96px; }
+.holding .row .trade-del { margin-left: var(--s1); width: 44px; height: 44px; flex: none; background: none; color: var(--muted); font-size: var(--t-body); }
+.trade-form { display: grid; gap: var(--s3); }
+.holding-more > summary { list-style: none; cursor: pointer; }
+.holding-more > summary::-webkit-details-marker { display: none; }
+.holding-more > summary .row-main > span::after { content: ' ›'; color: var(--muted); }
+.holding .txs-rows { margin-top: 0; }
+.trade-form .segmented { margin: 0; }
+
+/* ---------- il mese, in una colonna ---------- */
+.ana-flow, .ana-main, .ana-side { display: grid; gap: var(--s6); align-content: start; min-width: 0; }
+.ana-flow section > .sec-title:first-child { margin-top: 0; }
+@container (min-width: 900px) {
+  .ana-flow { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); column-gap: var(--s8); align-items: start; }
+  .ana-main { position: sticky; top: var(--s4); }
+}
+.ana-flow .outcome { margin: 0; }
+/* la barra delle entrate: già speso (inchiostro), in arrivo (tratteggio), libero (vuoto) */
+.month-bar { display: grid; gap: var(--s2); margin: var(--s4) 0 0; }
+.month-bar-track { display: flex; height: 12px; border-radius: 6px; background: var(--fill); overflow: hidden; }
+.month-bar-track i { display: block; height: 100%; }
+.mb-spent { background: var(--text); }
+.mb-up { background: repeating-linear-gradient(135deg, var(--text) 0 2px, transparent 2px 5px); }
+.mb-free { background: var(--fill); box-shadow: inset 0 0 0 1px var(--line); }
+.month-bar-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); font-size: var(--t-sm); color: var(--muted); }
+.month-bar-legend li { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.month-bar-legend b { width: 10px; height: 10px; border-radius: 3px; }
+.month-bar p { margin: 0; }
+/* le quattro parti: nome e quanto resta, sotto la barra di quanto è già speso */
+.part-main > span { display: inline-flex; align-items: center; gap: var(--s2); }
+.part-dot { width: 10px; height: 10px; border-radius: 3px; background: var(--bc); flex: none; }
+.part-left-wrap { display: grid; justify-items: end; }
+.part-left-wrap small { font-size: var(--t-cap); color: var(--muted); }
+.part-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--bc) 22%, transparent); overflow: hidden; }
+.part-bar > span { display: block; height: 100%; background: var(--bc); transform-origin: left; transition: transform var(--d-spring) var(--spring-gentle); }
+.part-bar.over { background: var(--bad); }
+.part-bar.over > span { background: var(--bad); }
+.by-cat-more { margin-top: var(--s3); }
+/* sotto il grafico dei giorni: primo giorno, oggi, ultimo */
+.hc-axis { position: relative; display: flex; justify-content: space-between; margin-top: var(--s2); }
+.hc-axis-today { position: absolute; transform: translateX(-50%); font-weight: 600; color: var(--text); }
+.ana-receipt { margin: 0; }
+/* investimenti, compatti: il totale, un elenco solo, un pulsante per aggiungere */
+.inv-flow { display: grid; gap: var(--s4); max-width: 680px; }
+.inv-flow .outcome { margin: var(--s4) 0 0; }
+.inv-list { margin: 0; }
+.inv-list .spark { width: 56px; height: 22px; flex: none; margin: 0 var(--s3); }
+.inv-flow .inv-add { justify-self: start; }
+.inv-add-pick { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.inv-flow .group-foot { margin: 0; }
+.inv-rest { display: grid; gap: var(--s4); min-width: 0; }
+
+/* il grafico dell'andamento: sul telefono sotto il totale, sul computer a lato dell'elenco (sempre in vista) */
+.inv-chart { min-width: 0; }
+.inv-chart-title { margin: 0 0 var(--s2); font-size: var(--t-sm); font-weight: 600; color: var(--muted); }
+.inv-chart-read { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin: 0; min-height: 22px; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.inv-chart-read.idle span:first-child { color: var(--muted); }
+.inv-chart-read b { font-weight: 600; }
+.inv-chart-area { position: relative; margin-top: var(--s2); height: 200px; touch-action: pan-y; cursor: crosshair; }
+.inv-chart-area svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.inv-chart-area polyline { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.inv-chart-val { stroke: var(--text); stroke-width: 2.5; }
+.inv-chart-val.down { stroke: var(--bad); }
+.inv-chart-in { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.inv-chart-cursor { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.inv-chart-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--text); box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
+.inv-chart-axis { display: flex; justify-content: space-between; margin: var(--s1) 0 0; font-size: var(--t-cap); color: var(--muted); }
+.inv-chart-legend { display: flex; gap: var(--s4); margin: var(--s2) 0 0; font-size: var(--t-cap); color: var(--muted); }
+.inv-chart-legend span { display: inline-flex; align-items: center; gap: var(--s1); }
+.inv-chart-legend i { display: inline-block; width: 16px; border-top: 2.5px solid var(--text); }
+.inv-chart-legend i.dash { border-top: 1.5px dashed var(--muted); }
+@media (min-width: 1024px) {
+  /* il grafico è il protagonista: due terzi della larghezza; totale ed elenco, più piccoli, nella colonna a sinistra */
+  .inv-flow.has-chart { max-width: none; grid-template-columns: minmax(300px, 1fr) minmax(0, 1.7fr); column-gap: var(--s8); align-items: start; }
+  .inv-flow.has-chart .inv-top { grid-column: 1; }
+  .inv-flow.has-chart .inv-top .outcome-amount { font-size: calc(var(--t-hero) * .62); }
+  .inv-flow.has-chart .inv-rest { grid-column: 1; }
+  .inv-flow.has-chart .inv-chart { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: var(--s6); margin-top: var(--s4);
+    padding: var(--s6); border-radius: var(--r-lg); background: var(--fill); }
+  .inv-flow.has-chart .inv-chart-title { font-size: var(--t-title); color: var(--text); margin-bottom: var(--s3); }
+  .inv-flow.has-chart .inv-chart-read { font-size: var(--t-body); }
+  .inv-flow.has-chart .inv-chart-read b { font-size: var(--t-title); }
+  .inv-flow.has-chart .inv-chart-area { height: 380px; }
+}
+
+
+/* Analisi, la pagina generale: come va il mese e le quattro parti; il menu delle analisi (a destra sul computer) */
+.ana-ov { display: grid; gap: var(--s8); }
+.ana-ov-main { min-width: 0; }
+.ana-ov-eyebrow { margin: 0; font-size: var(--t-sm); font-weight: 600; color: var(--muted); }
+.ana-ov .outcome { margin-top: var(--s1); }
+.ana-ov-parts { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; }
+.ana-ov-part { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: var(--s3); align-items: center;
+  min-height: 44px; cursor: pointer; font-size: var(--t-sm); border-radius: var(--r-md); }
+.ana-ov-part > span:first-child { display: inline-flex; align-items: center; gap: var(--s2); }
+.ana-ov-part small { color: var(--muted); }
+.ana-ov-part > span:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ana-ov-bar { height: 8px; border-radius: 4px; background: var(--fill); overflow: hidden; }
+.ana-ov-bar i { display: block; height: 100%; background: var(--bc); border-radius: 4px; transform-origin: left;
+  animation: grow 520ms var(--spring-gentle) both; animation-delay: calc(200ms + var(--i, 0) * 70ms); }
+.ana-ov-part:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.ana-ov-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--s3); margin-top: var(--s6); }
+.ana-ov-stat { all: unset; box-sizing: border-box; display: grid; gap: 2px; padding: var(--s4); border-radius: var(--r-lg); background: var(--fill); cursor: pointer; min-height: 44px; }
+.ana-ov-stat small { font-size: var(--t-sm); color: var(--muted); }
+.ana-ov-stat small.bad-text { color: var(--bad); }
+.ana-ov-stat b { font-size: var(--t-title); font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.ana-ov-stat:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.ana-ov-menu .group-title { margin-top: 0; }
+.ana-ov-row { min-height: 64px; }
+.ana-ov-ico { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: var(--r-md); background: var(--fill); margin-right: var(--s3); }
+.ana-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--bad); color: var(--on-accent); font-size: var(--t-cap); font-weight: 600; }
+@media (min-width: 1024px) {
+  .ana-ov { grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); gap: var(--s12); align-items: start; }
+  .ana-ov-menu { position: sticky; top: var(--s6); }
+}
+
+/* dentro un'analisi: «‹ Analisi» per tornare e il menu a tendina per passare a un'altra */
+.ana-top { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); margin-bottom: var(--s4); }
+.ana-back { display: inline-flex; align-items: center; gap: var(--s1); min-height: 44px; font-weight: 600; }
+.ana-pick { position: relative; }
+.ana-pick-btn { display: inline-flex; align-items: center; gap: var(--s1); min-height: 44px; font-weight: 600; }
+.ana-pick-list { position: absolute; right: 0; top: calc(100% + var(--s2)); z-index: 20; min-width: 240px; list-style: none; margin: 0; padding: var(--s1);
+  border-radius: var(--r-lg); background: var(--surface); box-shadow: 0 10px 30px rgba(0,0,0,.16); border: 1px solid var(--line); }
+.ana-pick-list button { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: var(--s2); min-height: 44px; padding: 0 var(--s3); border-radius: var(--r-md); cursor: pointer; }
+.ana-pick-list button span:first-child { flex: 1; }
+.ana-pick-list button.on { background: var(--fill); font-weight: 600; }
+.ana-pick-list button:hover { background: var(--fill); }
+.ana-pick-list button:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.ana-pick-chev { transform: rotate(90deg); transition: transform .2s; }
+.ana-pick-btn[aria-expanded="true"] .ana-pick-chev { transform: rotate(-90deg); }
+
+/* il grafico degli investimenti si disegna una volta all'apertura, da sinistra a destra (il tratteggio dell'investito c'è già) */
+.inv-chart-val { animation: reveal 800ms var(--ease) 200ms both; }
+.inv-chart-dot { animation: pop var(--d-spring) var(--spring-snappy) 900ms both; }

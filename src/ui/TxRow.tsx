@@ -5,7 +5,7 @@ import { useI18n } from '../i18n/core'
 import { BUCKET_COLORS, bucketName, categoryName } from './names'
 
 /** Una riga di movimento: tocco per modificarla (i ricorrenti si modificano nelle Impostazioni). */
-export function TxRow({ tx, settings, onOpen }: { tx: ClassifiedTx; settings: Settings; onOpen: (tx: ClassifiedTx) => void }) {
+export function TxRow({ tx, settings, onOpen, className }: { tx: ClassifiedTx; settings: Settings; onOpen: (tx: ClassifiedTx) => void; className?: string }) {
   const { t, money, date } = useI18n()
   // con tutti i movimenti si vede anche il secondo pagamento collegato alla stessa scadenza
   const issues = rowIssues(tx, settings, useContext(StoreContext)?.state.data?.transactions)
@@ -17,7 +17,7 @@ export function TxRow({ tx, settings, onOpen }: { tx: ClassifiedTx; settings: Se
   const sign = tx.type === 'income' ? '+' : '−'
   const amount = tx.amountIn ?? tx.amount
   return (
-    <li>
+    <li className={className}>
       <button className={`tx${issues.length ? ' tx-bad' : ''}${tx.upcoming ? ' tx-upcoming' : ''}`} onClick={() => onOpen(tx)}>
         {/* il blocco della parte da cui escono i soldi: inchiostro se pagato prima delle parti (affitto); le entrate non ne hanno */}
         <span className="tx-block" title={bucket ? bucketName(bucket, t) : undefined}

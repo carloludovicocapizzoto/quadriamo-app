@@ -6,7 +6,7 @@
 /* ---------- intestazione prima dell'app (benvenuto, accesso, configurazione) ---------- */
 .top { display: flex; justify-content: space-between; align-items: center; padding: var(--top-gap) 0 18px; }
 .logo { font-size: 26px; }
-.logo span { color: var(--accent); }
+.logo span { color: var(--b1); }   /* il punto del marchio è sempre arancio, come nel sito e nella barra laterale */
 .top a.logo { text-decoration: none; color: inherit; }
 .top select.lang { width: auto; }
 .beta { font-size: var(--t-cap); font-weight: 600; color: var(--muted); vertical-align: 6px; margin-left: 2px; }
@@ -22,23 +22,23 @@
 .tabbar { position: fixed; z-index: 30; left: 50%; bottom: var(--bar-gap); transform: translateX(-50%);
   width: min(calc(100% - 2 * var(--s3)), 440px); height: var(--bar-h); isolation: isolate; display: flex; padding: 0 var(--s1);
   overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
-  border-radius: 28px; background: var(--glass); border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
+  border-radius: var(--r-full); background: var(--glass); border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
   -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
 .tabbar::-webkit-scrollbar { display: none; }
-.tabbar > button { flex: 1 1 0; min-width: 0; scroll-snap-align: center; height: 100%; border: 0; background: none; display: grid; justify-items: center; align-content: center; gap: 1px;
-  cursor: pointer; color: var(--muted); font: inherit; font-size: 11px; font-weight: 500; letter-spacing: .01em; -webkit-tap-highlight-color: transparent; transition: color var(--d-fast); }
+.tabbar > button { flex: 1 0 64px; min-width: 0; scroll-snap-align: center; height: 100%; border: 0; background: none; display: grid; justify-items: center; align-content: center; gap: 1px;
+  cursor: pointer; color: var(--muted); font: inherit; font-size: var(--t-cap); font-weight: 400; letter-spacing: .01em; -webkit-tap-highlight-color: transparent; transition: color var(--d-fast); }
+.tabbar > button.on { color: var(--text); font-weight: var(--w-strong); }
 .tabbar .nav-label { white-space: nowrap; }
-.tabbar > button.on { color: var(--text); }
 /* la voce attiva ha una pillola chiara dietro (non il + , che è già un blocco) */
 .tabbar > button { position: relative; }
-.tabbar > button.on:not(.tab-add)::before { content: ''; position: absolute; inset: 5px 2px; border-radius: 22px; background: var(--fill-2); z-index: -1; }
+.tabbar > button.on:not(.tab-add)::before { content: ''; position: absolute; inset: 5px 2px; border-radius: var(--r-full); background: var(--fill-2); z-index: -1; }
 .nav-ico { position: relative; display: grid; place-items: center; width: 44px; height: 30px; transition: transform var(--d-base) var(--spring-snappy); }
 .tabbar > button:active .nav-ico { transform: scale(.88); }
 .nav-badge { position: absolute; top: -2px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--bad); color: var(--on-accent);
   font-size: var(--t-cap); font-style: normal; font-weight: 600; display: grid; place-items: center; }
 .tabbar > .tab-add { color: var(--text); }
 /* il + è un blocco quadrato, come i quattro blocchi dell'app; il raggio segue quello della barra (interno = esterno − distanza) */
-.tab-add .nav-ico { width: 32px; height: 32px; margin: -1px 0; border-radius: 10px; color: var(--on-accent); background: var(--accent); }
+.tab-add .nav-ico { width: 32px; height: 32px; margin: -1px 0; border-radius: var(--r-md); color: var(--on-accent); background: var(--accent); }
 
 /* ---------- pagine ---------- */
 .screen { padding-top: 0; }
@@ -74,18 +74,20 @@
 html { scroll-padding-bottom: calc(var(--bar-h) + var(--bar-gap) + var(--s4) + env(safe-area-inset-bottom)); }
 @media (min-width: 768px) { html { scroll-padding-bottom: calc(72px + var(--bar-gap) + var(--s4) + env(safe-area-inset-bottom)); } }
 @media (min-width: 1024px) { html { scroll-padding-bottom: var(--s4); } }
-/* con la tastiera la voce raggiunta ha il contorno dell'accento, dentro la barra (P2-004: il solo cambio di colore non si vedeva);
-   il clic del mouse o il tocco non lo mostrano, perché non attivano :focus-visible */
-.tabbar > button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r-md); color: var(--text); }
+/* con la tastiera (Mac, iPad): un contorno d'inchiostro sulla voce raggiunta; dopo un clic nessun contorno (solo :focus-visible) */
+.tabbar > button { border-radius: var(--r-full); }
+.tabbar > button:focus-visible { color: var(--text); outline: 2px solid var(--text); outline-offset: -4px; }
+/* alcuni Chrome lo mostrano anche dopo un clic: se l'ultimo gesto è stato mouse o dito, niente contorno */
+:root[data-input="pointer"] .tabbar > button:focus-visible { outline: none; }
 
 /* iPad e computer: la barra cresce con lo schermo (più alta, più larga, icone ed etichette più grandi) */
 @media (min-width: 768px) {
-  .tabbar { --bar-h: 72px; width: min(calc(100% - 2 * var(--s6)), 560px); border-radius: 32px; }
-  .tabbar > button { flex-basis: 88px; font-size: 12px; gap: 3px; }
+  .tabbar { --bar-h: 72px; width: min(calc(100% - 2 * var(--s6)), 560px); }
+  .tabbar > button { flex-basis: 88px; font-size: var(--t-sm); gap: 3px; }
   .tabbar .nav-ico { width: 52px; height: 34px; }
   .tabbar .nav-ico > .ico { width: 28px; height: 28px; }
-  .tab-add .nav-ico { width: 38px; height: 38px; border-radius: 12px; }
-  .tabbar > button.on:not(.tab-add)::before { inset: 6px 4px; border-radius: 26px; }
+  .tab-add .nav-ico { width: 38px; height: 38px; border-radius: var(--r-md); }
+  .tabbar > button.on:not(.tab-add)::before { inset: 6px 4px; }
   .app2 { padding-bottom: calc(72px + var(--bar-gap) + var(--s8)); }
 }
 @media (min-width: 1200px) { .tabbar { --bar-h: 76px; width: 600px; } }
@@ -111,7 +113,7 @@ html { scroll-padding-bottom: calc(var(--bar-h) + var(--bar-gap) + var(--s4) + e
   .tabbar { --bar-h: auto; left: var(--s3); top: var(--s3); bottom: var(--s3); transform: none; width: 224px; height: auto;
     flex-direction: column; align-items: stretch; gap: 2px; padding: var(--s4) var(--s2); border-radius: var(--r-lg); overflow-x: hidden; overflow-y: auto; scroll-snap-type: none; }
   .tabbar > button { flex: 0 0 auto; height: 44px; display: flex; justify-content: flex-start; align-items: center; gap: 12px; padding: 0 12px;
-    font-size: 15px; font-weight: 500; letter-spacing: 0; border-radius: var(--r-md); }
+    font-size: var(--t-body); letter-spacing: 0; border-radius: var(--r-md); }
   .tabbar .nav-ico, .tabbar .nav-ico > .ico { width: 24px; height: 24px; }
   .tabbar > button.on:not(.tab-add)::before { inset: 0; border-radius: var(--r-md); }
   .tabbar > button:not(.on):not(.tab-add):hover { background: var(--fill); }
@@ -126,4 +128,27 @@ html { scroll-padding-bottom: calc(var(--bar-h) + var(--bar-gap) + var(--s4) + e
 }
 @media (min-width: 1024px) {
   .app2 > main > .screen-wide { max-width: 1080px; }
+}
+
+/* barra laterale (computer): le voci della scheda aperta, rientrate sotto il suo nome, e il mese in breve in fondo */
+.nav-sub, .nav-glance { display: none; }
+@media (min-width: 1024px) {
+  .nav-sub { display: grid; gap: 1px; list-style: none; margin: 2px 0 var(--s2); padding: 0 0 0 40px; }
+  .nav-sub button { position: relative; width: 100%; min-height: 36px; padding: 0 10px; border: 0; border-radius: var(--r-sm); background: none; color: var(--muted);
+    font: inherit; font-size: var(--t-sm); text-align: left; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+  .nav-sub button:hover { background: var(--fill); color: var(--text); }
+  .nav-sub button.on { background: var(--fill); color: var(--text); font-weight: var(--w-strong); }
+  .nav-sub .nav-badge { position: static; }
+  .nav-glance { display: grid; gap: var(--s2); margin-top: auto; padding-top: var(--s4); }
+  .nav-glance button { width: 100%; border: 0; background: var(--fill); color: var(--text); font: inherit; text-align: left; cursor: pointer;
+    border-radius: var(--r-md); padding: var(--s3); display: grid; gap: var(--s2); font-size: var(--t-cap); }
+  .nav-glance button:hover { background: var(--fill-2); }
+  .nav-glance-title { font-weight: var(--w-strong); font-size: var(--t-sm); }
+  .nav-glance-part { display: grid; gap: 4px; }
+  .nav-glance-part > span { display: flex; justify-content: space-between; gap: var(--s2); color: var(--muted); }
+  .nav-glance-part b { color: var(--text); font-weight: var(--w-strong); white-space: nowrap; }
+  .nav-glance-part > i { display: block; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--bc) 18%, transparent); overflow: hidden; }
+  .nav-glance-part > i > i { display: block; height: 100%; border-radius: 2px; background: var(--bc); }
+  .nav-glance-next { gap: 2px !important; color: var(--muted) !important; }
+  .nav-glance-next b { color: var(--text); font-weight: var(--w-strong); }
 }

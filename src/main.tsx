@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/index.css'
 import { applyPrefs } from './app/prefs'
+import { installDepth } from './app/depth'
 import { watchDiagnostics } from './app/diagnostics'
 import { watchErrors } from './app/errors'
 import { watchSessions } from './beta/sessions'
@@ -14,6 +15,7 @@ import { prepareI18n } from './i18n/core'
 import { SessionProvider } from './sync/SessionProvider'
 import { AccountBoundary } from './sync/AccountBoundary'
 
+installDepth()
 applyPrefs()   // tema, movimento e testo prima del primo disegno: niente lampo di colore
 watchDiagnostics()  // diario tecnico in memoria: schermate, azioni, rallentamenti
 watchErrors()       // gli errori sui telefoni degli utenti arrivano all'area admin, con il diario

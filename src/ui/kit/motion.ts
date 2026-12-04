@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { getPrefs, reducedMotion as reduced } from '../../app/prefs'
 
@@ -25,26 +25,61 @@ export function useCountUp(value: number, ms = 500): number {
   return still ? value : shown
 }
 
+/**
+ * Le righe arrivate adesso (non quelle già lì all'apertura): servono a far entrare solo la spesa appena aggiunta.
+ * Restituisce una funzione: vera per una chiave comparsa da meno di `ms` millisecondi.
+ */
+export function useArrivals(keys: string[], ms = 800): (key: string) => boolean {
+  const seen = useRef<Set<string> | null>(null)
+  const born = useRef(new Set<string>())
+  const sig = keys.join('|')
+  const [, bump] = useState(0)
+  useLayoutEffect(() => {
+    const prev = seen.current
+    seen.current = new Set(sig ? sig.split('|') : [])
+    if (!prev || reduced()) return
+    const fresh = [...seen.current].filter(k => !prev.has(k))
+    if (!fresh.length) return
+    fresh.forEach(k => born.current.add(k))
+    bump(x => x + 1)
+    setTimeout(() => { fresh.forEach(k => born.current.delete(k)); bump(x => x + 1) }, ms)
+  }, [sig, ms])
+  return k => born.current.has(k)
+}
+
+/**
+ * Le righe appena tolte (un pagamento segnato come fatto) restano ancora un attimo, con `leaving`, al loro posto:
+ * escono e le altre salgono a chiudere il buco. Con «Riduci movimento» spariscono subito.
+ */
+export function useLeaving<T>(items: T[], key: (x: T) => string, ms = 760): { item: T; leaving: boolean }[] {
+  const prev = useRef(items)
+  const [gone, setGone] = useState<{ item: T; i: number }[]>([])
+  const sig = items.map(key).join('|')
+  useLayoutEffect(() => {
+    const now = new Set(sig ? sig.split('|') : [])
+    const lost = prev.current.map((item, i) => ({ item, i })).filter(x => !now.has(key(x.item)))
+    prev.current = items
+    if (!lost.length || reduced()) return
+    setGone(g => [...g, ...lost])
+    setTimeout(() => setGone(g => g.filter(x => !lost.includes(x))), ms)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig])
+  const out = items.map(item => ({ item, leaving: false }))
+  for (const g of [...gone].sort((a, b) => a.i - b.i)) if (!out.some(o => key(o.item) === key(g.item))) out.splice(Math.min(g.i, out.length), 0, { item: g.item, leaving: true })
+  return out
+}
+
 /** Piccola vibrazione al tocco dove il telefono la supporta (Android). */
 export const tap = () => { if (!getPrefs().haptics) return; try { navigator.vibrate?.(8) } catch { /* niente */ } }
 
 type WithTransitions = Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } }
 /**
- * Una voce che diventa la pagina: l'elemento con data-morph="key" (la voce toccata) si sposta e cresce fino a
- * diventare l'elemento con la stessa chiave nella pagina nuova (il titolo), e al ritorno fa la strada inversa.
- * Spiega dove sei entrato. Senza View Transitions o con "Riduci movimento": cambio immediato, come prima.
+ * Entrare in una voce o tornare indietro, senza testo che vola da un punto all'altro (tolto il 3 dicembre 2026, a Carlo
+ * non piaceva). Entrando, la pagina nuova scivola appena da destra (classe .sub-in, ci pensa il CSS); tornando indietro
+ * la pagina di prima ricompare con una breve dissolvenza. Con "Riduci movimento": cambio immediato.
  */
-export function morph(key: string, update: () => void) {
+export function turnPage(update: () => void, dir: 'in' | 'back') {
   const d = document as WithTransitions
-  if (reduced() || !d.startViewTransition) { update(); return }
-  const el = () => document.querySelector<HTMLElement>(`[data-morph="${CSS.escape(key)}"]`)
-  const name = (x: HTMLElement | null, v: string) => { if (x) x.style.viewTransitionName = v }
-  name(el(), 'morph')
-  document.documentElement.classList.add('morphing')
-  const tr = d.startViewTransition(() => {
-    name(el(), '')
-    flushSync(update)
-    name(el(), 'morph')
-  })
-  void tr.finished.finally(() => { name(el(), ''); document.documentElement.classList.remove('morphing') })
+  if (dir === 'in' || reduced() || !d.startViewTransition) { update(); return }
+  d.startViewTransition(() => flushSync(update))
 }

@@ -48,6 +48,7 @@ export interface Settings {
   persona?: 'student' | 'worker' | 'other'   // risposta a "Chi sei?" al primo avvio
   schema?: number                   // aggiornamenti dei dati già applicati (vedi migrate)
   capital?: import('./capital').Capital | null   // capitale iniziale (engine/capital): separato dal budget del mese
+  savingsInInvest?: boolean         // i risparmi contano nella parte Investimenti (un blocco solo) invece di avere il loro
   homeWidgetSizes?: Record<string, 's' | 'm' | 'l'>   // taglia scelta per ogni widget (vuoto = quella di partenza)
   homeFavs?: string[]               // widget preferiti: sempre in cima alla Home
   notify?: import('./reminders').NotifyPrefs   // preferenze delle notifiche (vuoto = quelle di partenza)
@@ -59,6 +60,8 @@ export const SPLIT = 'split' as const   // entrata divisa secondo la regola
 export const FIRST = 'first' as const
 /** Entrata divisa "a modo mio": quote scelte dall'utente (sul movimento o sulla categoria) invece della regola. */
 export const CUSTOM = 'custom' as const
+/** Spesa pagata con i risparmi (il capitale): non tocca le quattro parti né il mese, abbassa i risparmi (engine/savings). */
+export const SAVINGS = 'savings' as const
 
 export interface Transaction {
   id: string

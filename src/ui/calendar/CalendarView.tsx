@@ -1,10 +1,9 @@
-import { ENV } from '../../env'
-// Analisi → Calendario: quello che succederà ai tuoi soldi, da capire in pochi secondi. Nel mese: il riepilogo (quanto resta
-// a fine mese, entrate, uscite, già pagato, da pagare), la griglia con un punto per tipo (uscite, entrate, risparmi,
+// Analisi → Calendario: quello che succederà ai tuoi soldi, da capire in pochi secondi. Nel mese: una riga con quanto c'è
+// ancora da pagare e quanto entra, la griglia con un punto per tipo (uscite, entrate, risparmi,
 // promemoria) e i giorni più pesanti in evidenza, poi la settimana del giorno scelto come timeline. Le altre viste
 // (giorno, settimana, agenda) usano la stessa timeline.
 import { useMemo, useState } from 'react'
-import { GOAL_EVENT, addDays, agenda, daysBetween, linkedOccurrences, forecastMonth, goalEvents, goalStatus, makeDate, monthOf, parseDate, periodSummary, toneOf, type CalEvent, type MonthResult, type Settings } from '../../engine'
+import { GOAL_EVENT, addDays, agenda, daysBetween, goalEvents, goalStatus, linkedOccurrences, makeDate, parseDate, periodSummary, toneOf, type CalEvent, type MonthResult, type Settings } from '../../engine'
 import { useI18n } from '../../i18n/core'
 import type { Dict } from '../../i18n/en'
 import { navigate } from '../../app/router'
@@ -17,7 +16,6 @@ import { tap } from '../kit/motion'
 import { Sheet } from '../kit/Sheet'
 import { EventDetail } from './EventDetail'
 import { EventForm } from './EventForm'
-import { MonthSummary } from './MonthSummary'
 import { Suggestions } from './Suggestions'
 import { Timeline, type Item } from './Timeline'
 import { blankEvent, useEvents } from './useEvents'
@@ -31,7 +29,7 @@ const AGENDA_DAYS = 60
 /** Il lunedì della settimana di `iso`. */
 const monday = (iso: string) => addDays(iso, -((new Date(iso + 'T00:00:00Z').getUTCDay() + 6) % 7))
 
-export function CalendarView({ settings, today, current }: { settings: Settings; today: string; current: MonthResult }) {
+export function CalendarView({ settings, today }: { settings: Settings; today: string; current: MonthResult }) {
   const { t, date, lang, money } = useI18n()
   const { events: own, save, remove, toggleDone } = useEvents()
   // con le scadenze degli obiettivi (si toccano per aprire l'obiettivo)
@@ -90,17 +88,17 @@ export function CalendarView({ settings, today, current }: { settings: Settings;
     </Sheet>
   </>
 
-  // il mese di calendario mostrato: i suoi conti; quanto resta a fine mese solo se è il periodo di budget in corso
+  // il periodo mostrato: quanto c'è ancora da pagare e quanto entra (com'è andato il mese lo dice già Analisi → Mese)
   const monthItems = items.filter(x => x.date.slice(0, 7) === day.slice(0, 7))
   const sum = periodSummary(mode === 'month' ? monthItems : items, today)
-  const viewed = monthOf(day, settings.monthStartDay)
-  const leftOver = !ENV.flags.monthlyPlan && viewed.year === current.ym.year && viewed.month === current.ym.month ? forecastMonth(current, today)?.projectedLeftOver ?? null : null
   const heavy = new Set(sum.heavy)
   return (
     <div className="calendar">
-      {/* le viste come pillole leggere: sopra ci sono già le schede di Analisi */}
-      <div className="chips cal-modes" role="tablist" aria-label={t('cal.title')}>
-        {MODES.map(m => <button key={m} type="button" role="tab" aria-selected={mode === m} className={`chip${mode === m ? ' on' : ''}`}
+      {/* sugli schermi larghi: a sinistra la griglia del mese, a destra la settimana e il resto; sul telefono uno sotto l'altro */}
+      <div className="cal-main">
+      {/* le viste come parole semplici: sopra ci sono già le schede di Analisi */}
+      <div className="text-tabs cal-modes" role="tablist" aria-label={t('cal.title')}>
+        {MODES.map(m => <button key={m} type="button" role="tab" aria-selected={mode === m} className={mode === m ? 'on' : ''}
           onClick={() => { tap(); setMode(m) }}>{t(k(`cal.view.${m}`))}</button>)}
       </div>
 
@@ -111,11 +109,11 @@ export function CalendarView({ settings, today, current }: { settings: Settings;
       </div>}
       {mode !== 'agenda' && day !== today && <button className="link-btn cal-today" onClick={() => { tap(); setDay(today) }}>{t('cal.today')}</button>}
 
-      {mode === 'month' ? <MonthSummary s={sum} leftOver={leftOver} currency={cur} />
-        : (sum.toPay > 0 || sum.income > 0) && <dl className="cal-sum">
-          {sum.toPay > 0 && <div><dt>{t('cal.out')}</dt><dd><Money value={sum.toPay} currency={cur} /></dd></div>}
-          {sum.income > 0 && <div><dt>{t('cal.in')}</dt><dd><Money value={sum.income} currency={cur} /></dd></div>}
-        </dl>}
+      {(sum.toPay > 0 || sum.income > 0) && <dl className="cal-sum">
+        <div><dt>{t('cal.toPay')}</dt><dd><Money value={sum.toPay} currency={cur} /></dd>
+          {sum.overdue > 0 && <dd className="cal-late">{t('cal.overdueOf', { amount: money(sum.overdue, cur) })}</dd>}</div>
+        {sum.income > 0 && <div><dt>{t('cal.in')}</dt><dd><Money value={sum.income} currency={cur} /></dd></div>}
+      </dl>}
 
       {mode === 'month' && <div className="cal-month" role="grid" aria-label={title}>
         {weekdays.map((w, i) => <span key={i} className="cal-wd" aria-hidden="true">{w}</span>)}
@@ -135,6 +133,8 @@ export function CalendarView({ settings, today, current }: { settings: Settings;
         {heavy.size > 0 && <span className="heavy-key">{t('cal.heavy')}</span>}
       </p>}
 
+      </div>
+      <div className="cal-side">
       {mode === 'month' ? <>
         <h3 className="cal-week-title">{t('cal.week', { from: date(monday(day), { day: 'numeric', month: 'short' }), to: date(addDays(monday(day), 6), { day: 'numeric', month: 'short' }) })}</h3>
         {/* della settimana, solo i giorni con qualcosa e quello scelto */}
@@ -145,6 +145,8 @@ export function CalendarView({ settings, today, current }: { settings: Settings;
 
       <Suggestions today={today} onAdd={setEdit} />
       <button className="link-btn cal-add" onClick={() => { tap(); setEdit(blankEvent(mode === 'agenda' ? today : day)) }}>+ {t('cal.add')}</button>
+
+      </div>
 
       <Sheet open={!!open} onClose={() => setOpen(null)}>
         {open && <EventDetail event={events.find(e => e.id === open.event.id) ?? open.event} date={open.date} currency={cur} today={today}

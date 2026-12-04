@@ -92,9 +92,9 @@ export default defineConfig(({ mode }) => ({
         scope: base,
         display: 'standalone',
         // Android colora la zona della barra di navigazione (e la schermata di avvio) con background_color:
-        // il blu notte della Home scura, così non resta una fascia chiara sotto l'app; theme_color è la barra di stato
-        background_color: '#0B141D',
-        theme_color: '#1C3F52',
+        // il carbone caldo della versione scura, così non resta una fascia chiara sotto l'app; theme_color è la barra di stato
+        background_color: '#1A1714',
+        theme_color: '#241F1A',
         shortcuts: [
           { name: 'Aggiungi spesa · Add expense', short_name: '+', url: `${base}app/?add=1`,
             icons: [{ src: 'icons/icon-192.png', sizes: '192x192' }] },

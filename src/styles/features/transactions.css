@@ -42,22 +42,28 @@
 .txs-head { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; margin-bottom: var(--s3); }
 .txs-head h2 { font-size: var(--t-body); font-weight: 600; letter-spacing: 0; text-align: center; margin: 0; }
 .icon-btn.ghost { width: 40px; height: 40px; border: 0; background: none; color: var(--muted); }
-.txs-kind { margin-bottom: var(--s6); }
-.txs-amount { display: flex; align-items: baseline; justify-content: center; gap: var(--s1); margin: var(--s4) 0 var(--s8); }
+.txs-kind { margin-bottom: var(--s3); }
+.txs-amount { display: flex; align-items: baseline; justify-content: center; gap: var(--s1); margin: var(--s3) 0 var(--s5); }
 .txs-amount .amount-input { width: auto; min-width: 2ch; max-width: 80%; field-sizing: content; text-align: center; border: 0; background: none; padding: 0;
-  font-weight: 600; letter-spacing: -.045em; font-size: var(--t-hero); line-height: 1; min-height: 0; color: var(--text); }
+  font-weight: 600; letter-spacing: -.045em; font-size: var(--t-hero-sm); line-height: 1; min-height: 0; color: var(--text); }
+.txs-amount .amount-input.long { font-size: var(--t-title); }
+.txs-amount .amount-input.longer { font-size: var(--t-h2); }
 .txs-amount .amount-input::placeholder { color: var(--faint); }
 .txs-amount .amount-input:focus-visible { border: 0; }
 .txs-amount .amount-input[aria-invalid="true"] { color: var(--bad); }
 /* la valuta: secondaria come il simbolo del numero del giorno, si cambia toccandola */
-.txs-cur { width: auto; min-height: 32px; padding: 0 18px 0 2px; border: 0; background-color: transparent; background-position: right 2px center;
-  font-size: var(--t-h2); font-weight: 600; color: var(--muted); }
+.txs-cur { position: relative; display: inline-flex; align-items: center; gap: var(--s1); min-height: 44px; padding: 0 var(--s1);
+  font-size: var(--t-h2); font-weight: 600; color: var(--muted); cursor: pointer; border-radius: var(--r-md); }
+.txs-cur > .ico { transform: rotate(90deg); }
+/* l'elenco vero resta sotto, invisibile ma toccabile: si apre quello del sistema */
+.txs-cur > select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; min-height: 0; }
+.txs-cur:has(select:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
 .txs-fx { text-align: center; margin: calc(-1 * var(--s6)) 0 var(--s6); }
 .txs-label { margin: var(--s5) 0 var(--s2); font-size: var(--t-sm); color: var(--muted); }
 
 /* categorie: nomi con il blocco della loro parte; quella scelta è in inchiostro */
 .cat-pick { display: flex; flex-wrap: wrap; gap: var(--s2); }
-.cat-pick > button { display: inline-flex; align-items: center; gap: var(--s2); min-height: 40px; padding: 0 14px; border: 0; border-radius: var(--r-md);
+.cat-pick > button { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-md);
   background: var(--fill); color: var(--text); font: inherit; font-size: 15px; cursor: pointer; -webkit-tap-highlight-color: transparent;
   transition: background var(--d-fast), color var(--d-fast), transform 120ms var(--ease); }
 .cat-pick i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
@@ -80,11 +86,14 @@
 .txs-rows { margin-top: var(--s6); border-top: 1px solid var(--line); }
 .txs-row { display: grid; grid-template-columns: minmax(96px, max-content) minmax(40%, 1fr); gap: var(--s3); align-items: center; min-height: 52px; border-bottom: 1px solid var(--line); }
 .txs-row > span:first-child { font-size: 15px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.txs-row > .switch { justify-self: end; }
 .txs-row > .row-value, .txs-row > .row-switch { justify-self: end; }
 .txs-row input, .txs-row select { border: 0; background-color: transparent; padding: 0 22px 0 0; min-height: 44px; text-align: right; border-radius: 0; }
 .txs-row input { padding-right: 0; }
 .txs-row input:focus-visible, .txs-row select:focus-visible { border: 0; }
 .txs-date { display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: nowrap; min-width: 0; }
+/* la riga della data: l'etichetta è corta (Data, Date, Fecha), quindi prende solo il suo spazio e lascia posto a Oggi, Ieri e alla data intera */
+.txs-row:has(> .txs-date) { grid-template-columns: max-content minmax(0, 1fr); }
 .txs-hint { margin: var(--s2) 0 0; }
 .txs-actions { position: sticky; bottom: calc(-1 * (var(--s6) + env(safe-area-inset-bottom))); display: grid; justify-items: center; gap: var(--s1);
   padding: var(--s4) 0 calc(var(--s6) + env(safe-area-inset-bottom)); margin-top: var(--s4); background: var(--bg); }
@@ -95,8 +104,15 @@
 .txs-day { position: relative; flex: none; display: inline-flex; align-items: center; min-height: 30px; padding-left: 4px; font-size: 15px;
   color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .txs-row .txs-day input { position: absolute; inset: 0; width: 100%; min-height: 0; padding: 0; opacity: 0; cursor: pointer; }
-.txs-date .mini-chip { flex: none; }
-.search { position: relative; display: flex; align-items: center; margin-bottom: var(--s3); }
+.txs-date .mini-chip { flex: none; position: relative; }
+/* «Oggi» e «Ieri» restano piccoli a vedersi, ma rispondono al tocco su 44 punti */
+.txs-date .mini-chip::after { content: ''; position: absolute; inset: -7px -2px; }
+.search-bar { display: flex; gap: var(--s2); margin-bottom: var(--s3); }
+.search { position: relative; flex: 1; display: flex; align-items: center; }
+.search-bar .filter-btn { position: relative; flex: none; width: 46px; height: 46px; display: grid; place-items: center; border: 0; border-radius: var(--r-md); cursor: pointer;
+  color: var(--text); background: color-mix(in srgb, var(--muted) 11%, transparent); }
+.search-bar .filter-btn em { position: absolute; top: 4px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--r-md); display: grid; place-items: center;
+  font-style: normal; font-size: 10.5px; font-weight: 600; background: var(--accent); color: var(--on-accent); }
 /* stesso campo della ricerca nelle Notizie: 44 px, fondo --fill, bordo che si accende */
 .search > .ico { position: absolute; left: 14px; color: var(--muted); pointer-events: none; }
 .search input { height: 44px; min-height: 44px; padding: 0 40px 0 42px; border-radius: var(--r-md); border: 1.5px solid transparent;
@@ -105,6 +121,7 @@
 .search input::-webkit-search-cancel-button { display: none; }
 .search-x { position: absolute; right: 8px; width: 30px; height: 30px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer;
   color: var(--surface); background: color-mix(in srgb, var(--muted) 70%, transparent); }
+.search-bar .filter-btn.on { box-shadow: inset 0 0 0 1.5px var(--text); }
 .pill-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -4px 0 var(--s3); }
 /* i filtri attivi: piccole etichette da togliere, angoli come i chip (niente bolle) */
 .apill { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 8px 0 12px; border-radius: var(--r-md); border: 0; cursor: pointer;
@@ -132,3 +149,25 @@
 .import-review .group:first-child { margin-top: 0; }
 /* collegamento a una spesa fissa: la domanda e il pulsante sulla stessa riga */
 .txs-link .link-btn { min-height: 0; padding: 0; font-size: inherit; }
+
+/* movimenti a riquadri: un quadrato per voce, i più pesanti per primi (niente ombre: carta e inchiostro) */
+.tiles-switch { margin-bottom: var(--s1); }
+.tiles-days { margin-bottom: var(--s2); }
+.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: var(--s2); }
+.tile { position: relative; display: grid; align-content: end; gap: 2px; width: 100%; aspect-ratio: 1; padding: var(--s3); border: 0; border-radius: var(--r-md);
+  background: var(--fill); color: var(--text); font: inherit; text-align: left; cursor: pointer; overflow: hidden; transition: transform 120ms var(--ease); }
+.tile:active { transform: scale(.97); }
+.tile > i { position: absolute; top: var(--s3); left: var(--s3); width: 12px; height: 12px; border-radius: 3px; background: var(--c); }
+.tile-name { font-size: var(--t-sm); line-height: 1.25; color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.tile-amount { font-size: var(--t-body); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; overflow-wrap: anywhere; line-height: 1.15; }
+.tile-amount .cur { font-size: .7em; color: var(--muted); }
+.tile-count { font-size: var(--t-cap); color: var(--muted); }
+
+/* il foglio del movimento, compatto: più stretto sul computer, righe e pulsanti più bassi */
+.bs:has(.tx-sheet) { width: min(460px, 100%); }
+.tx-sheet .txs-row { min-height: 46px; }
+.tx-sheet .cat-pick > button { min-height: 40px; padding: 0 12px; font-size: var(--t-sm); }
+.tx-sheet .cat-pick > button::after { content: ''; position: absolute; inset: -2px 0; }
+.tx-sheet .cat-pick > button { position: relative; }
+.cat-pick > .cat-more { background: none; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+.tx-sheet .txs-actions { padding-top: var(--s3); margin-top: var(--s3); }

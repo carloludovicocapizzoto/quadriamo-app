@@ -54,12 +54,12 @@ export function Row({ label, value, detail, danger, morph, ...kind }: RowProps) 
 }
 
 /** Pagina di dettaglio: Indietro, titolo, contenuto. Entra da destra (sei "dentro" una voce). */
-export function Page({ title, onBack, children, morph }: { title: string; onBack: () => void; children: ReactNode; morph?: string }) {
+export function Page({ title, onBack, children, aside }: { title: string; onBack: () => void; children: ReactNode; aside?: ReactNode }) {
   const { t } = useI18n()
   return (
     <div className="screen sub-in">
       <button className="back-btn" onClick={() => { tap(); onBack() }}><Icon name="back" size={20} />{t('prof.back')}</button>
-      <h1 className="screen-title" data-morph={morph}>{title}</h1>
+      {aside ? <div className="title-row"><h1 className="screen-title">{title}</h1>{aside}</div> : <h1 className="screen-title">{title}</h1>}
       {children}
     </div>
   )

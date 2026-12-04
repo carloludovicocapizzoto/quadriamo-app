@@ -2,7 +2,7 @@
 // Tutto calcolato sul dispositivo a partire dai movimenti, come il resto dell'app.
 import { daysBetween, prevMonth } from './dates'
 import { computeMonth, monthCache } from './month'
-import type { Category, MonthResult, Settings, Transaction, YearMonth } from './types'
+import { SAVINGS, type Category, type MonthResult, type Settings, type Transaction, type YearMonth } from './types'
 
 export interface TrendPoint { ym: YearMonth; income: number; spent: number; saved: number; leftOver: number }
 
@@ -82,7 +82,8 @@ export function forecastMonth(r: MonthResult, today: string): Forecast | null {
   const daysLeft = daysBetween(today, r.period.end)
   let spentSoFar = 0, upcoming = 0, variable = 0
   for (const t of r.transactions) {
-    if (t.type !== 'expense') continue
+    // le spese pagate con i risparmi non sono del mese: non entrano nella previsione
+    if (t.type !== 'expense' || t.bucket === SAVINGS) continue
     if (t.upcoming) { upcoming += t.amountIn ?? t.planned ?? 0; continue }
     if (t.amountIn == null) continue
     if (!t.date || t.date > today) continue

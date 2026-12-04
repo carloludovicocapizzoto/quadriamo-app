@@ -126,6 +126,8 @@ async function addExpense(d, amount) {
 const rendered = d => d.js(`new Promise(r => { const t = setTimeout(() => r(false), 1500); requestAnimationFrame(() => requestAnimationFrame(() => { clearTimeout(t); r(true) })) })`)
 const toList = async d => {
   await d.js(`location.hash = '#/analysis/transactions'`); await until(d, `!!document.querySelector('.tabbar') && location.hash === '#/analysis/transactions'`); await sleep(500)
+  // i movimenti si aprono a riquadri (uno per categoria): qui servono le righe, quindi «Elenco»
+  await d.js(`[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Elenco')?.click()`); await sleep(200)
   if (!await rendered(d)) { await d.cdp('Page.bringToFront'); if (!await rendered(d)) throw Error('la pagina non disegna fotogrammi: il testo delle righe non è leggibile (P1)') }
 }
 const amounts = doc => (doc?.transactions ?? []).map(t => t.amount).sort((a, b) => a - b)

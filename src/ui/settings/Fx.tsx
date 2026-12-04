@@ -4,9 +4,12 @@ import { todayIso } from '../../engine'
 import { fetchRates, FX_SUPPORTED, neededCurrencies } from '../../fx'
 import { useI18n } from '../../i18n/core'
 import { decimalText, parseDecimal } from '../kit/decimal'
+import { Icon } from '../Icon'
+import { Sheet } from '../kit/Sheet'
+import { tap } from '../kit/motion'
 import type { SettingsDraft } from './draft'
 
-export function FxSection({ d: { data, draft, edit, flash } }: { d: SettingsDraft }) {
+export function FxSection({ d: { data, draft, edit, flash }, bare = false }: { d: SettingsDraft; bare?: boolean }) {
   const { t, date, lang } = useI18n()
   const [extraFx, setExtraFx] = useState<string[]>([])
   const [fxBusy, setFxBusy] = useState(false)
@@ -22,7 +25,8 @@ export function FxSection({ d: { data, draft, edit, flash } }: { d: SettingsDraf
 
   return (
     <section className="group">
-      <h2 className="group-title">{t('settings.fx')}</h2>
+      {/* nel foglio aperto dalla riga dei cambi il titolo c'è già: qui non si ripete */}
+      {!bare && <h2 className="group-title">{t('settings.fx')}</h2>}
       <ul className="group-list">
         {fxList.map(c => (
           <li key={c}><label className="row">
@@ -60,4 +64,19 @@ export function FxSection({ d: { data, draft, edit, flash } }: { d: SettingsDraf
       <p className="group-foot">{t('settings.fxHint')}</p>
     </section>
   )
+}
+
+/** Nel Profilo i cambi stanno in una riga sola (quanti e di quando); toccandola si apre il foglio con tutto. */
+export function FxRow({ d }: { d: SettingsDraft }) {
+  const { t, date } = useI18n()
+  const [open, setOpen] = useState(false)
+  const day = d.data.settings.fxDate
+  return <>
+    <ul className="group-list fx-row"><li><button className="row" onClick={() => { tap(); setOpen(true) }}>
+      <span className="row-main"><span>{t('settings.fx')}</span>
+        <small>{day ? t('settings.fxDate', { date: date(day, { day: 'numeric', month: 'short', year: 'numeric' }) }) : t('settings.fxNever')}</small></span>
+      <Icon name="chevron" size={18} className="row-chev" />
+    </button></li></ul>
+    <Sheet open={open} onClose={() => setOpen(false)} title={t('settings.fx')}>{open && <FxSection d={d} bare />}</Sheet>
+  </>
 }

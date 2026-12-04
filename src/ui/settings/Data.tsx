@@ -1,5 +1,5 @@
 // I dati: copia di sicurezza, esportazione CSV, ripristino e azzeramento; installazione dell'app. Ogni azione è una riga.
-import type { ChangeEvent } from 'react'
+import type { ChangeEvent, ReactNode } from 'react'
 import { CUSTOM, FIRST, SPLIT } from '../../engine'
 import { useI18n } from '../../i18n/core'
 import { useStore } from '../../store/context'
@@ -12,7 +12,7 @@ import { downloadFile } from '../kit/download'
 import { bucketName, categoryName } from '../names'
 import type { SettingsDraft } from './draft'
 
-export function DataSection({ d: { data, flash, reset }, wizard }: { d: SettingsDraft; wizard: boolean }) {
+export function DataSection({ d: { data, flash, reset }, wizard, extra }: { d: SettingsDraft; wizard: boolean; extra?: ReactNode }) {
   const { t } = useI18n()
   const { dispatch, lease, storage } = useStore()
   const { showSyncDetails } = useSync()
@@ -69,6 +69,7 @@ export function DataSection({ d: { data, flash, reset }, wizard }: { d: Settings
       </ul>
       {!wizard && <p className="group-foot"><Icon name="lock" size={14} className="inline-ico" />{t('settings.dataHint')}</p>}
     </section>
+    {!wizard && extra}
     {!wizard && <InstallButton rows />}
     {!wizard && <section className="group">
       <ul className="group-list">

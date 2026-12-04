@@ -22,7 +22,7 @@ import { amountText } from '../kit/amount'
 const PERIODS: Period[] = ['month', '3m', 'year', 'all']
 const TYPES: TxType[] = ['expense', 'income', 'saving']
 
-/** Movimenti: ricerca in cima, periodo e filtri; senza ricerca né filtri resta l'elenco del mese con i movimenti da confermare. */
+/** Movimenti: in cima una riga sola (ricerca + Filtri, dove c'è anche il periodo); senza ricerca né filtri resta il mese. */
 export function TransactionsScreen({ data, current, result, today, onMonth, onOpen, embedded = false }: {
   embedded?: boolean; data: AppData; current: YearMonth; result: MonthResult; today: string; onMonth: (ym: YearMonth) => void; onOpen: (tx: ClassifiedTx) => void
 }) {
@@ -32,7 +32,7 @@ export function TransactionsScreen({ data, current, result, today, onMonth, onOp
   const [period, setPeriod] = useState<Period>('month')
   const [f, setF] = useState<TxFilter>(EMPTY_FILTER)
   const [open, setOpen] = useState(false)
-  const nFilters = activeFilters(f)
+  const nFilters = activeFilters(f) + (period !== 'month' ? 1 : 0)
   // cercando, si cerca in tutti i mesi (a meno di aver scelto un periodo)
   const eff: Period = q.trim() && period === 'month' ? 'all' : period
   const searching = !!q.trim() || nFilters > 0 || period !== 'month'
@@ -52,6 +52,7 @@ export function TransactionsScreen({ data, current, result, today, onMonth, onOp
     return out
   }, [list])
   const pills: { key: string; text: string; drop: () => void }[] = [
+    ...(period !== 'month' ? [{ key: 'per', text: t(`per.${period}` as keyof Dict), drop: () => setPeriod('month') }] : []),
     ...f.types.map(x => ({ key: `t${x}`, text: t(`type.${x}` as keyof Dict), drop: () => setF({ ...f, types: f.types.filter(y => y !== x) }) })),
     ...f.buckets.map(x => ({ key: `b${x}`, text: names.bucket(x), drop: () => setF({ ...f, buckets: f.buckets.filter(y => y !== x) }) })),
     ...f.categories.map(x => ({ key: `c${x}`, text: names.category(x), drop: () => setF({ ...f, categories: f.categories.filter(y => y !== x) }) })),
@@ -62,27 +63,26 @@ export function TransactionsScreen({ data, current, result, today, onMonth, onOp
   return (
     <div className={embedded ? '' : 'screen'}>
       {!embedded && <h1 className="screen-title">{t('nav.transactions')}</h1>}
-      {/* una riga sola, come in Notizie: la ricerca e, a destra, i filtri (con quanti sono attivi); sotto, il periodo */}
-      <div className="tools">
-      <div className="search">
-        <Icon name="search" size={19} />
-        <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('srch.placeholder')} aria-label={t('srch.placeholder')} enterKeyHint="search" />
-        {q && <button className="search-x" onClick={() => setQ('')} aria-label={t('srch.clearSearch')}><Icon name="close" size={16} /></button>}
-      </div>
-        <button className={`filter-btn${nFilters ? ' on' : ''}`} onClick={() => { tap(); setOpen(true) }} aria-haspopup="dialog">
-          <Icon name="filter" size={18} />{nFilters ? t('srch.filtersN', { n: nFilters }) : t('srch.filters')}</button>
+      <div className="search-bar">
+        <div className="search">
+          <Icon name="search" size={19} />
+          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('srch.placeholder')} aria-label={t('srch.placeholder')} enterKeyHint="search" />
+          {q && <button className="search-x" onClick={() => setQ('')} aria-label={t('srch.clearSearch')}><Icon name="close" size={16} /></button>}
+        </div>
+        <button className={`filter-btn${nFilters ? ' on' : ''}`} onClick={() => { tap(); setOpen(true) }} aria-haspopup="dialog" aria-label={nFilters ? t('srch.filtersN', { n: nFilters }) : t('srch.filters')}>
+          <Icon name="filter" size={18} />{nFilters > 0 && <em>{nFilters}</em>}</button>
       </div>
       <Segmented role="radiogroup" label={t('per.label')} value={eff} onChange={setPeriod}
         options={PERIODS.map(p => ({ id: p, label: t(`per.${p}` as keyof Dict) }))} />
       {pills.length > 0 && <div className="pill-row">
         {pills.map(p => <button key={p.key} className="apill" onClick={p.drop}>{p.text}<Icon name="close" size={13} /></button>)}
-        <button className="link-btn" onClick={() => setF(EMPTY_FILTER)}>{t('srch.clear')}</button>
+        <button className="link-btn" onClick={() => { setF(EMPTY_FILTER); setPeriod('month') }}>{t('srch.clear')}</button>
       </div>}
 
       {!searching ? <>
         <MonthNav ym={current} onChange={onMonth} />
-        <Swipe id={`${current.year}-${current.month}`} onPrev={() => onMonth(prevMonth(current))} onNext={() => onMonth(nextMonth(current))} hint>
-          <TransactionsView r={result} settings={s} undated={undated(data.transactions)} onOpen={onOpen} />
+        <Swipe id={`${current.year}-${current.month}`} onPrev={() => onMonth(prevMonth(current))} onNext={() => onMonth(nextMonth(current))}>
+          <TransactionsView r={result} settings={s} undated={undated(data.transactions)} onOpen={onOpen} today={today} />
         </Swipe>
       </> : <>
         {eff === 'month' && <MonthNav ym={current} onChange={onMonth} />}
@@ -108,20 +108,23 @@ export function TransactionsScreen({ data, current, result, today, onMonth, onOp
 
       <SnapshotHistory rows={history} settings={s} onOpen={onOpen}/>
       <Sheet open={open} onClose={() => setOpen(false)} title={t('srch.filters')}>
-        <FilterSheet value={f} pool={searching ? pool : transactionsInMonths(monthsBetween(periodStart(period, current, s), current, s), data.transactions, s, today)}
-                     q={q} names={names} data={data} onApply={v => { setF(v); setOpen(false) }} />
+        <FilterSheet value={f} period={period} q={q} names={names} data={data}
+                     poolFor={p => transactionsInMonths(monthsBetween(periodStart(q.trim() && p === 'month' ? 'all' : p, current, s), current, s), data.transactions, s, today)}
+                     onApply={(v, p) => { setF(v); setPeriod(p); setOpen(false) }} />
       </Sheet>
     </div>
   )
 }
 
-function FilterSheet({ value, pool, q, names, data, onApply }: {
-  value: TxFilter; pool: ClassifiedTx[]; q: string; names: { category: (id: string | null) => string; bucket: (id: string | null) => string }
-  data: AppData; onApply: (f: TxFilter) => void
+function FilterSheet({ value, period, poolFor, q, names, data, onApply }: {
+  value: TxFilter; period: Period; poolFor: (p: Period) => ClassifiedTx[]; q: string; names: { category: (id: string | null) => string; bucket: (id: string | null) => string }
+  data: AppData; onApply: (f: TxFilter, p: Period) => void
 }) {
   const { t, lang } = useI18n()
   const s = data.settings
   const [d, setD] = useState(value)
+  const [per, setPer] = useState(period)
+  const pool = useMemo(() => poolFor(per), [poolFor, per])
   const [min, setMin] = useState(value.min != null ? amountText(value.min, lang) : '')
   const [max, setMax] = useState(value.max != null ? amountText(value.max, lang) : '')
   const draft: TxFilter = { ...d, min: min.trim() ? parseAmount(min, lang) : null, max: max.trim() ? parseAmount(max, lang) : null }
@@ -131,6 +134,8 @@ function FilterSheet({ value, pool, q, names, data, onApply }: {
   const cats = s.categories.filter(c => !d.types.length || d.types.includes(c.type))
   return (
     <div className="filters">
+      <p className="txs-label">{t('srch.period')}</p>
+      <div className="chips">{PERIODS.map(p => <button key={p} className={`chip${per === p ? ' on' : ''}`} onClick={() => setPer(p)}>{t(`per.${p}` as keyof Dict)}</button>)}</div>
       <p className="txs-label">{t('srch.type')}</p>
       <div className="chips">{TYPES.map(x => <button key={x} className={`chip${d.types.includes(x) ? ' on' : ''}`} onClick={() => toggle('types', x)}>{t(`type.${x}` as keyof Dict)}</button>)}</div>
       <p className="txs-label">{t('srch.part')}</p>
@@ -145,8 +150,8 @@ function FilterSheet({ value, pool, q, names, data, onApply }: {
         <label><span>{t('srch.max')}</span><AmountInput value={max} onChange={setMax} placeholder="∞" /></label>
       </div>
       <div className="txs-actions">
-        <button className="btn primary big-btn wide" onClick={() => onApply(draft)}>{count === 1 ? t('srch.showOne') : t('srch.show', { n: count })}</button>
-        <button className="link-btn" onClick={() => { setD(EMPTY_FILTER); setMin(''); setMax('') }}>{t('srch.clear')}</button>
+        <button className="btn primary big-btn wide" onClick={() => onApply(draft, per)}>{count === 1 ? t('srch.showOne') : t('srch.show', { n: count })}</button>
+        <button className="link-btn" onClick={() => { setD(EMPTY_FILTER); setPer('month'); setMin(''); setMax('') }}>{t('srch.clear')}</button>
       </div>
     </div>
   )

@@ -10,7 +10,7 @@ import { Sheet } from '../kit/Sheet'
 import { categoryName } from '../names'
 import type { SettingsDraft } from './draft'
 
-export function RulesSection({ d: { draft, edit } }: { d: SettingsDraft }) {
+export function RulesSection({ d: { draft, edit }, titled = false }: { d: SettingsDraft; titled?: boolean }) {
   const { t } = useI18n()
   const [showRules, setShowRules] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
@@ -21,7 +21,8 @@ export function RulesSection({ d: { draft, edit } }: { d: SettingsDraft }) {
   const category = (id: string) => { const c = draft.categories.find(x => x.id === id); return c ? categoryName(c, t) : '—' }
   return (
     <section className="group">
-      {/* il titolo è già quello della pagina: qui solo la spiegazione e due righe */}
+      {/* da sola il titolo è già quello della pagina; dentro «Budget, regola e categorie» serve il suo */}
+      {titled && <h2 className="group-title">{t('rules.title')}</h2>}
       <p className="muted small group-intro">{t('rules.hint')}</p>
       <ul className="group-list">
         <li><button type="button" className="row" aria-expanded={showRules} onClick={() => setShowRules(!showRules)}>

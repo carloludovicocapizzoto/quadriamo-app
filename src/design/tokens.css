@@ -1,6 +1,7 @@
 /* ==========================================================================
    Design system di Quadriamo 1.0. Ogni valore ha un significato; i componenti usano solo questi.
    L'interfaccia è disegnata sulla superficie dello schermo: niente ombre, niente gradienti, niente card.
+   Unica eccezione: il velo del colore della sezione in alto, sulla carta (backgrounds.css).
    La profondità viene da spazio, tipografia e contrasto.
    Colore: carta e inchiostro. Le uniche tinte sono i quattro blocchi (--b1…--b4) e il rosso dello sforamento.
    L'azione principale è inchiostro: così un colore significa sempre una parte del budget.
@@ -21,16 +22,17 @@
   --accent: #17181A; --on-accent: #F6F4EF;
   --good: #1F7A45; --good-bg: rgba(31,122,69,.09); --bad: #B42318; --bad-bg: rgba(180,35,24,.08); --warn: #A15C07; --warn-bg: rgba(161,92,7,.09);
   /* i quattro blocchi: Essenziali, Qualità della vita, Fondo di sicurezza, Investimenti */
-  --b1: #C2410C; --b2: #E8915F; --b3: #D9BE9A; --b4: #8C8F94;
+  --b1: #DD5A12; --b2: #C93F8E; --b3: #0E96A3; --b4: #3B5BDB;
   /* spazio: griglia di 4 */
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s12: 48px; --s16: 64px;
   /* forma: blocchi, controlli, foglio. Il cerchio solo per ciò che è davvero rotondo (interruttore, punto) */
   --r-sm: 3px; --r-md: 10px; --r-lg: 16px; --r-xl: 16px; --r-full: 999px;
   --e1: none; --e3: none;
-  /* tipografia: sei dimensioni, due pesi, numeri tabulari ovunque */
+  /* tipografia: sei dimensioni, due pesi, numeri tabulari ovunque.
+     --t-hero-sm: solo per un importo grande che non ci sta a 60 (si rimpicciolisce mentre lo scrivi) */
   --font-ui: -apple-system, BlinkMacSystemFont, "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
   --font-brand: "DM Serif Display", Georgia, serif;
-  --t-hero: 60px; --t-title: 28px; --t-h2: 20px; --t-body: 16px; --t-sm: 13px; --t-cap: 11px;
+  --t-hero: 60px; --t-hero-sm: 44px; --t-title: 28px; --t-h2: 20px; --t-body: 16px; --t-sm: 13px; --t-cap: 11px;
   --w-strong: 600;
   /* movimento: due molle (calcolate da rigidità e smorzamento, vedi docs/DESIGN.md) e una dissolvenza */
   --d-fast: 160ms; --d-base: 240ms; --d-spring: 420ms;
@@ -40,9 +42,10 @@
   --spring: var(--spring-snappy);
   /* struttura */
   --bar-h: 62px; --bar-gap: max(var(--s2), calc(env(safe-area-inset-bottom) - var(--s2))); --top-h: 0px; --gutter: 20px;
-  /* distanza del titolo dal bordo alto: subito sotto la Dynamic Island o la barra di stato (iPhone),
-     un po' di respiro dove l'area sicura non c'è (Android, tablet), di più sul computer */
-  --top-gap: max(calc(env(safe-area-inset-top) + 4px), clamp(12px, 3vw, 32px));
+  /* distanza del titolo dal bordo alto: sotto la Dynamic Island o la barra di stato (iPhone) più 20 punti, perché iOS sfoca
+     la fascia appena sotto la barra (il titolo ci finiva dentro); un po' di respiro dove l'area sicura non c'è (Android,
+     tablet), di più sul computer. L'area sicura la dà ogni telefono: la distanza si adatta da sola a ogni schermo */
+  --top-gap: max(calc(env(safe-area-inset-top) + 20px), clamp(12px, 3vw, 32px));
   --column: 680px;   /* colonna di lettura su tablet e computer */
   color-scheme: light;
   font: 16px/1.5 var(--font-ui);
@@ -50,19 +53,19 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0F1012; --surface: #0F1012; --text: #EDEBE6; --muted: #BABDC2; --faint: #5E6166;
-    --line: rgba(237,235,230,.1); --fill: rgba(237,235,230,.06); --fill-2: rgba(237,235,230,.11);
-    --accent: #EDEBE6; --on-accent: #0F1012;
+    --bg: #1A1714; --surface: #1A1714; --text: #EFEAE1; --muted: #BDB7AD; --faint: #67615A;
+    --line: rgba(239,234,225,.1); --fill: rgba(239,234,225,.06); --fill-2: rgba(239,234,225,.11);
+    --accent: #EFEAE1; --on-accent: #1A1714;
     --good: #4CC27A; --good-bg: rgba(76,194,122,.12); --bad: #F2675C; --bad-bg: rgba(242,103,92,.12); --warn: #E5A13A; --warn-bg: rgba(229,161,58,.12);
-    --b1: #E0602A; --b2: #E8915F; --b3: #CDB18C; --b4: #8C8F94;
+    --b1: #F06A22; --b2: #E05AA6; --b3: #22B5C2; --b4: #5B7BEA;
     color-scheme: dark;
 }
 }
 :root[data-theme="dark"] {
-  --bg: #0F1012; --surface: #0F1012; --text: #EDEBE6; --muted: #BABDC2; --faint: #5E6166;
-  --line: rgba(237,235,230,.1); --fill: rgba(237,235,230,.06); --fill-2: rgba(237,235,230,.11);
-  --accent: #EDEBE6; --on-accent: #0F1012;
+  --bg: #1A1714; --surface: #1A1714; --text: #EFEAE1; --muted: #BDB7AD; --faint: #67615A;
+  --line: rgba(239,234,225,.1); --fill: rgba(239,234,225,.06); --fill-2: rgba(239,234,225,.11);
+  --accent: #EFEAE1; --on-accent: #1A1714;
   --good: #4CC27A; --good-bg: rgba(76,194,122,.12); --bad: #F2675C; --bad-bg: rgba(242,103,92,.12); --warn: #E5A13A; --warn-bg: rgba(229,161,58,.12);
-  --b1: #E0602A; --b2: #E8915F; --b3: #CDB18C; --b4: #8C8F94;
+  --b1: #F06A22; --b2: #E05AA6; --b3: #22B5C2; --b4: #5B7BEA;
   color-scheme: dark;
 }

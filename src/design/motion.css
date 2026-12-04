@@ -7,7 +7,7 @@
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes fade-up { from { opacity: 0; transform: translateY(6px); } }
 @keyframes tab-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes sub-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes sub-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
 @keyframes panel-in { from { opacity: 0; transform: translateY(24px); } }
 @keyframes step-in { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
 @keyframes from-left { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
@@ -30,6 +30,10 @@
 @keyframes grow { from { transform: scaleX(0); } }
 @keyframes grow-x { from { transform: scaleX(0); opacity: 0; } }
 @keyframes bar-up { from { transform: scaleY(0); } }
+@keyframes reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes row-in { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes row-out { 0%, 30% { opacity: 1; transform: none; max-height: 72px; }
+  100% { opacity: 0; transform: translateX(24px); max-height: 0; padding-top: 0; padding-bottom: 0; margin-top: 0; margin-bottom: 0; border-color: transparent; } }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 @keyframes seg-in { from { opacity: 0; } }
 @keyframes donut-spin { from { transform: rotate(-200deg) scale(.85); opacity: 0; } to { transform: rotate(-90deg) scale(1); opacity: 1; } }
@@ -42,7 +46,7 @@
 /* pagine: il cambio di scheda è istantaneo (come in iOS e Android); si anima solo ciò che spiega qualcosa:
    la pagina di dettaglio entra da destra (sei "dentro" una voce), le schede di Analisi si scambiano con una dissolvenza */
 .view-in { }   /* il cambio di scheda è immediato: niente dissolvenza generica */
-.sub-in { animation: sub-in var(--d-spring) var(--spring-snappy) backwards; }
+.sub-in { animation: sub-in var(--d-base) var(--ease) backwards; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important;
@@ -54,11 +58,6 @@
   animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important;
   transition-duration: .01ms !important; scroll-behavior: auto !important; }
 
-/* una voce che diventa la pagina (kit/motion → morph): il nome si sposta e cresce fino al titolo, il resto si dissolve.
-   Mentre succede, la pagina non entra anche da destra: un movimento solo. */
-[data-morph] { width: fit-content; max-width: 100%; }
-::view-transition-group(morph) { animation-duration: var(--d-spring); animation-timing-function: var(--spring-snappy); }
-::view-transition-old(morph), ::view-transition-new(morph) { height: 100%; object-fit: contain; }
+/* tornare indietro: la pagina di prima ricompare con una dissolvenza breve (kit/motion → turnPage), niente altro si sposta */
 ::view-transition-old(root) { animation-duration: var(--d-fast); }
 ::view-transition-new(root) { animation-duration: var(--d-base); }
-:root.morphing .sub-in { animation: none; }

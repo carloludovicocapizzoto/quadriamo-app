@@ -96,7 +96,7 @@ await step('registro 1.000 € di entrate', async () => {
   await click(`document.querySelector('.cat-pick button')`)
   await click(`document.querySelector('.tx-sheet button[type=submit]')`)
 }, `!!document.querySelector('.hero-amount')`)
-await step('compare il numero del giorno e le quattro parti', null, `document.querySelectorAll('.block').length === 4`)
+await step('compare il numero degli Essenziali, le quattro parti e i risparmi', null, `document.querySelectorAll('.block:not(.block-sav)').length === 4 && !!document.querySelector('.block-sav')`)
 await step('segno una spesa di 12,50 €', async () => {
   await click(`document.querySelector('.tab-add')`); await sleep(700)
   await type('12,50'); await sleep(200)
@@ -139,6 +139,14 @@ await step('chiudo senza salvare: nessun movimento da 235', async () => {
 }, `!document.querySelector('.tx-sheet') && !/235/.test(document.querySelector('.w-today')?.innerText ?? '')`)
 
 console.log('Le altre sezioni')
+await step('Analisi si apre sulla pagina generale con il menu delle analisi', () => js(`location.hash = '#/analysis'`),
+  `!!document.querySelector('.ana-ov .outcome-amount') && document.querySelectorAll('.ana-ov-menu .row').length === 5`)
+await step('dal menu si entra nel Mese, e dal menu a tendina si passa al Calendario', async () => {
+  await click(`document.querySelector('.ana-ov-menu .row')`); await sleep(300)
+  await click(`document.querySelector('.ana-pick-btn')`); await sleep(200)
+  await click(byText('/^Calendario$/', '.ana-pick-list button'))
+}, `location.hash === '#/analysis/calendar' && !!document.querySelector('.ana-back')`)
+await step('«‹ Analisi» riporta alla pagina generale', () => click(`document.querySelector('.ana-back')`), `location.hash === '#/analysis' && !!document.querySelector('.ana-ov')`)
 await step('Analisi → Mese mostra come finisce il mese', () => js(`location.hash = '#/analysis/month'`), `!!document.querySelector('.outcome-amount')`)
 await step('Analisi → Movimenti elenca la spesa', () => js(`location.hash = '#/analysis/transactions'`), has('/12,50/'))
 await step('Notizie si apre senza errori', () => js(`location.hash = '#/news'`), `!!document.querySelector('.news2') && !document.querySelector('[role=status] .btn') || ${has('/Notizie/')}`)
@@ -159,11 +167,12 @@ const hub = [
 ]
 const newsBtn = `document.querySelector('.news2 [aria-haspopup=dialog]')`
 const loadedThumbs = sel => `[...document.querySelectorAll('${sel}')].filter(i => i.complete && i.naturalWidth > 0).length`
-await step('Notizie: le sezioni (Oggi, Video, Podcast, Nuove ricerche)', async () => {
+// una sezione alla volta: le schede in alto (Oggi, Video, Podcast, Nuove ricerche…), all'apertura Oggi
+await step('Notizie: le schede delle sezioni (Oggi, Video, Podcast, Nuove ricerche)', async () => {
   await js(`localStorage.setItem('q.v2/' + encodeURIComponent(JSON.stringify(['production', location.origin + '/', 'local', null])) + '/q.hub', ${JSON.stringify(JSON.stringify({ lang: 'it', at: Date.now(), items: hub }))}); localStorage.removeItem('q.newsFilter'); location.hash = '#/'`)
   await sleep(300); await js(`location.hash = '#/news'`)
-}, `(() => { const t = [...document.querySelectorAll('.news-section .sec-title')].map(h => h.textContent.trim()); return ['Oggi', 'Video', 'Podcast', 'Nuove ricerche'].every(x => t.includes(x)) })()`)
-await step('Notizie: le immagini delle fonti si vedono', null, `${loadedThumbs('.news2 img.story-thumb')} >= 4`)
+}, `(() => { const t = [...document.querySelectorAll('.news-tabs [role=tab]')].map(h => h.textContent.trim()); return ['Oggi', 'Video', 'Podcast', 'Nuove ricerche'].every(x => t.includes(x)) })()`)
+await step('Notizie: le immagini delle fonti si vedono', null, `${loadedThumbs('.news2 img.story-thumb')} >= 2`)
 await step('Notizie: Filtri apre il pannello con tipo, argomenti, lingua, area, fonte e ordine', () => click(newsBtn),
   `document.querySelectorAll('.news-filters-panel .nf-group').length === 6`)
 await step('Notizie: filtro «Video» → solo il video, e il pulsante conta il filtro', async () => {
@@ -174,7 +183,7 @@ await step('Notizie: Reimposta riporta le sezioni', async () => {
   await click(newsBtn); await sleep(400)
   await click(byText('/Reimposta/', '.news-filters-panel button')); await sleep(150)
   await click(byText('/Applica filtri/', '.news-filters-panel button'))
-}, `document.querySelectorAll('.news2 .news-section').length >= 5 && !/\\d/.test(${newsBtn}?.textContent ?? '')`)
+}, `!!document.querySelector('.news2 .news-tabs') && !!document.querySelector('.news2 .news-section') && !/\\d/.test(${newsBtn}?.textContent ?? '')`)
 await step('Notizie: una storia apre il dettaglio con immagine, estratto e link alla fonte', async () => {
   await sleep(300); await click(byText('/Tassi BCE fermi/', '.news2 button.story'))
 }, `(() => { const d = document.querySelector('.story-detail'); return !!d && ${loadedThumbs('.story-detail img.story-hero')} === 1
@@ -185,42 +194,49 @@ await step('Notizie: chiudo il dettaglio e tolgo i contenuti di prova', async ()
 }, `!document.querySelector('.story-detail')`)
 await step('Profilo → Capitale: inserisco 2.000 €', async () => {
   await js(`location.hash = '#/profile/capital'`); await sleep(800)
-  await click(byText('/Inserisci il saldo/', '.row')); await sleep(400)
-  await js(`document.querySelector('.cap-parts input[inputmode]')?.focus() ?? [...document.querySelectorAll('.cap-parts input')][1]?.focus()`)
+  // vuoto: una frase e la riga «+ …» per cominciare (come Obiettivi e Abbonamenti)
+  await click(`document.querySelector('.group-list .add-row')?.closest('button')`); await sleep(400)
+  await js(`[...document.querySelectorAll('.bs-root.open .bs input')][1]?.focus()`)
   await type('2000'); await sleep(200)
+  await js(`document.querySelector('.bs-root.open')?.click()`); await sleep(500)
   await click(byText('/Salva il saldo/'))
 }, has('/2\\.000,00/', '.outcome'))
-await step('il capitale compare in Analisi → Investi', () => js(`location.hash = '#/analysis/investments'`), `/2\\.000,00/.test(document.querySelector('.cap-line')?.innerText ?? '')`)
-// un titolo appena aggiunto: i campi in ordine (nome, tipo, ticker, valuta, quote, prezzo medio, prezzo attuale)
-const newHolding = `[...document.querySelectorAll('.inv-items details[open] .inv-grid')].at(-1)`
+await step('il capitale compare in Analisi → Investi', () => js(`location.hash = '#/analysis/investments'`), `/2\\.000,00/.test(document.querySelector('.inv-list')?.innerText ?? '')`)
+// un titolo nuovo: «+ Aggiungi» → «Aggiungi titolo» apre la sua scheda; tipo, ticker, quote e prezzo medio stanno in «Dettagli»
+const invList = `document.querySelector('.inv-list')?.innerText ?? ''`
+const holdingSheet = `document.querySelector('.bs-root.open .holding')`
+const escape = async () => { await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(500) }
 const fillHolding = async (name, kind, ticker, units, avg, price) => {
-  await click(byText('/Aggiungi titolo/')); await sleep(400)
-  const field = i => `${newHolding}?.querySelectorAll('input, select')[${i}]`
-  const write = async (i, text) => { await js(`${field(i)}?.focus()`); await type(text); await sleep(100) }
-  await js(`(() => { const s = ${field(1)}; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, '${kind}'); s.dispatchEvent(new Event('change', { bubbles: true })) })()`)
-  await sleep(100)
-  await write(2, ticker); await write(4, units); await write(5, avg); if (price) await write(6, price)
-  // il nome per ultimo e tutto insieme: con il nome la riga si chiude
+  await click(`document.querySelector('.inv-add')`); await sleep(200)
+  await click(byText('/Aggiungi titolo/')); await sleep(600)
+  await js(`(() => { const d = ${holdingSheet}?.querySelector('.holding-more'); if (d) d.open = true })()`); await sleep(150)
+  const field = i => `${holdingSheet}?.querySelectorAll('.holding-more input')[${i}]`
+  const write = async (i, text) => { await js(`${field(i)}?.focus()`); await type(text); await sleep(120) }
+  await js(`(() => { const s = ${holdingSheet}.querySelector('.holding-more select'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(s, '${kind}'); s.dispatchEvent(new Event('change', { bubbles: true })) })()`)
+  await sleep(150)
+  await write(1, ticker); await write(2, units); await write(3, avg)
+  if (price) { await js(`${holdingSheet}.querySelector('.txs-rows input[inputmode]').focus()`); await type(price); await js(`document.activeElement.blur()`); await sleep(150) }
   await js(`${field(0)}?.focus()`); await cdp('Input.insertText', { text: name }); await sleep(300)
+  await escape()
 }
 await step('aggiungo 0,5 Bitcoin: il prezzo arriva da solo, con la variazione delle 24 ore', () => fillHolding('Bitcoin di prova', 'crypto', 'BTC', '0,5', '40000'),
-  `/30\\.000,00/.test(document.querySelector('.inv-items')?.innerText ?? '') && /24 ore \\+2,5/.test(document.querySelector('.inv-items')?.innerText ?? '')
+  `/30\\.000,00/.test(${invList}) && /24 ore \\+2,5/.test(${invList})
    && /Nelle ultime 24 ore \\+731,71/.test(document.querySelector('[data-testid=inv-move]')?.innerText ?? '') && !!document.querySelector('[data-testid=inv-live-at]')`)
 n++
 if (quoteRequests.length && quoteRequests.every(u => /^https:\/\/api\.coingecko\.com\/api\/v3\/simple\/price\?ids=bitcoin&vs_currencies=[a-z]{3}&include_24hr_change=true&include_last_updated_at=true$/.test(u))) {
   console.log(`  ✓ ${n}. a CoinGecko arrivano solo moneta e valuta, mai le quote`)
 } else { console.error(`  ✗ ${n}. richieste a CoinGecko inattese: ${JSON.stringify(quoteRequests)}`); await done(1) }
 await step('un ETF con il prezzo scritto a mano: valore subito, nessuna variazione inventata', () => fillHolding('ETF di prova', 'etf', 'TEST', '10', '100', '100'),
-  `/1\\.000,00/.test(document.querySelector('.inv-items')?.innerText ?? '') && !/dal /.test(document.querySelector('.inv-items')?.innerText ?? '')`)
+  `/1\\.000,00/.test(${invList}) && !/dal /.test(${invList})`)
 await step('il giorno dopo cambio il prezzo dell’ETF: vedo la variazione da quel giorno', async () => {
   // il prezzo di ieri: si sposta indietro la data nella memoria del dispositivo, poi si riapre Investi
   await js(`(() => { const k = Object.keys(localStorage).find(k => k.includes('quadriamo.prices')); const p = JSON.parse(localStorage.getItem(k))
     for (const d of Object.values(p.days)) for (const x of d) x.date = '2026-01-05'; localStorage.setItem(k, JSON.stringify(p)) })()`)
   await js(`location.hash = '#/analysis/month'`); await sleep(500); await js(`location.hash = '#/analysis/investments'`); await sleep(800)
-  await click(`[...document.querySelectorAll('.inv-items summary')].find(s => /ETF di prova/.test(s.textContent))`); await sleep(300)
-  const price = `[...document.querySelectorAll('.inv-items details[open] .inv-grid')].find(g => g.querySelector('input')?.value === 'ETF di prova')?.querySelectorAll('input, select')[6]`
-  await js(`(() => { const i = ${price}; i.focus(); i.select() })()`); await type('110')
-}, `/dal 5 gen \\+10/.test(document.querySelector('.inv-items')?.innerText ?? '') && /Dal 5 gen \\+831,71/.test(document.querySelector('[data-testid=inv-move]')?.innerText ?? '')`)
+  await click(`[...document.querySelectorAll('.inv-list button.row')].find(b => /ETF di prova/.test(b.textContent))`); await sleep(600)
+  await js(`(() => { const i = ${holdingSheet}.querySelector('.txs-rows input[inputmode]'); i.focus(); i.select() })()`); await type('110')
+  await js(`document.activeElement.blur()`); await sleep(200); await escape()
+}, `/dal 5 gen \\+10/.test(${invList}) && /Dal 5 gen \\+831,71/.test(document.querySelector('[data-testid=inv-move]')?.innerText ?? '')`)
 if (screenshotDir) {
   await js(`window.scrollTo(0, 0)`); await sleep(300)
   const shot = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true })
@@ -251,10 +267,12 @@ await step('collegata e salvata: la bolletta conta una volta sola, senza avviso 
   await click(`document.querySelector('.tx-sheet .txs-link .link-btn')`); await sleep(200)
   await click(`document.querySelector('.tx-sheet button[type=submit]')`); await sleep(900)
   await js(`location.hash = '#/analysis/transactions'`); await sleep(1000)
+  await click(byText('/^Elenco$/')); await sleep(300)   // i movimenti si aprono a riquadri: qui serve l'elenco
 }, `([...document.querySelectorAll('.tx-list')].map(x => x.innerText).join(' ').match(/45,00/g) ?? []).length === 1 && !document.querySelector('.tx-list .tx-issue')`)
-await step('nel calendario la bolletta pagata è «Già pagato», non più da confermare', async () => {
+// il riepilogo del mese dice solo quanto c'è ancora da pagare: la bolletta pagata dal movimento collegato non c'è più, né in ritardo
+await step('nel calendario la bolletta pagata non è più da pagare né in ritardo', async () => {
   await js(`location.hash = '#/analysis/calendar'`); await sleep(900); await click(byText('/^Mese$/', '.cal-modes button')); await sleep(500)
-}, `/45,00/.test([...document.querySelectorAll('.cs-grid div')].find(d => /già pagato/i.test(d.innerText))?.innerText ?? '') && /0,00/.test([...document.querySelectorAll('.cs-grid div')].find(d => /da pagare/i.test(d.innerText))?.innerText ?? '') && !/scadenza passata/i.test(document.querySelector('.cal-summary')?.innerText ?? '')`)
+}, `!!document.querySelector('.calendar') && !/45,00/.test(document.querySelector('.cal-sum')?.innerText ?? '') && !/in ritardo/i.test(document.querySelector('.cal-sum')?.innerText ?? '')`)
 await step('Profilo → Centro notifiche: una notifica arrivata si archivia', async () => {
   // Fixture nel namespace locale corrente; una vecchia notifica globale rimane esclusa.
   await js(`new Promise(ok => { const r = indexedDB.open('keyval-store'); r.onsuccess = () => { const tx = r.result.transaction('keyval', 'readwrite');
@@ -358,7 +376,8 @@ await step('Analisi → Mese → Ricevuta del mese', async () => {
 }, `/RESTA PER ORA/.test(document.querySelector('.rc-paper')?.innerText ?? '')`)
 await step('Centro assistenza: le risposte sulle funzioni nuove', async () => {
   await js(`document.querySelector('.bs-root.open')?.click()`); await sleep(500)
-  await js(`location.hash = '#/profile/help'`)
+  await js(`location.hash = '#/profile/help'`); await sleep(1000)
+  await click(byText('/^Oggi e calendario$/', '[role=tab]'))
 }, has('/Cos.è «Adesso»[?]/'))
 
 console.log('Lingua')

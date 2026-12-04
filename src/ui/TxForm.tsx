@@ -1,7 +1,7 @@
 import { ENV } from '../env'
 import { useContext, useMemo, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Segmented } from './kit/Segmented'
-import { CUSTOM, FIRST, SPLIT, addDays, budgetEvents, daysBetween, linkedOccurrences, monthOf, nextMonth, occurrenceKey, occurrences, periodOf, prevMonth, linkTarget, validLink,
+import { CUSTOM, FIRST, SAVINGS, SPLIT, addDays, budgetEvents, daysBetween, linkedOccurrences, monthOf, nextMonth, occurrenceKey, occurrences, periodOf, prevMonth, linkTarget, validLink,
   splitOk, splitTotal, fxRate, suggest, todayIso, type CategoryType, type Occurrence, type Settings, type Transaction, partForPurchase } from '../engine'
 import { useI18n } from '../i18n/core'
 import { StoreContext } from '../store/context'
@@ -165,6 +165,20 @@ export function TxForm({ settings, initial, prefill, defaultDate, onSave, onDele
   const blockOf = (c: Category) => c.type === 'income' ? null : c.defaultBucket === FIRST ? 'var(--text)'
     : BUCKET_COLORS[settings.buckets.findIndex(b => b.id === c.defaultBucket)] ?? null
 
+  // le categorie: solo le più usate (fino a 6, più quella scelta); le altre si aprono con «Altre»
+  // (il modulo funziona anche fuori dallo store, come nei test: senza movimenti l'ordine è quello delle impostazioni)
+  const [allCats, setAllCats] = useState(false)
+  const uses = useMemo(() => {
+    const n = new Map<string, number>()
+    for (const x of all ?? []) if (x.category) n.set(x.category, (n.get(x.category) ?? 0) + 1)
+    return n
+  }, [all])
+  const ofKind = categories.filter(c => c.type === kind)
+  const top = new Set([...ofKind].sort((a, b) => (uses.get(b.id) ?? 0) - (uses.get(a.id) ?? 0)).slice(0, 6).map(c => c.id))
+  if (category) top.add(category)
+  for (const c of created) top.add(c.id)   // una categoria appena creata nel modulo resta in vista
+  const shownCats = allCats || ofKind.length <= 7 ? ofKind : ofKind.filter(c => top.has(c.id))
+
   return (
     <div className="tx-sheet">
       <form onSubmit={submit} noValidate>
@@ -180,11 +194,15 @@ export function TxForm({ settings, initial, prefill, defaultDate, onSave, onDele
         )}
 
         <div className="txs-amount">
-          <AmountInput className="amount-input" placeholder={zeroText(lang, currency)} autoFocus={!initial} aria-label={t('tx.amount')}
+          <AmountInput className={`amount-input${amount.length > 12 ? ' longer' : amount.length > 8 ? ' long' : ''}`} placeholder={zeroText(lang, currency)} autoFocus={!initial} aria-label={t('tx.amount')}
                  value={amount} onChange={setAmount} aria-invalid={errors.length > 0 && (parsed == null || parsed <= 0)} />
-          <select className="txs-cur" value={currency} onChange={e => setCurrency(e.target.value)} aria-label={t('tx.currency')}>
-            {currencies.map(c => <option key={c}>{c}</option>)}
-          </select>
+          {/* si vede il simbolo (€), come negli altri importi; toccandolo si apre l'elenco con i codici (EUR, USD…) */}
+          <label className="txs-cur">
+            <span aria-hidden="true">{currencySymbol(currency, lang)}</span><Icon name="chevron" size={14} />
+            <select value={currency} onChange={e => setCurrency(e.target.value)} aria-label={t('tx.currency')}>
+              {currencies.map(c => <option key={c}>{c}</option>)}
+            </select>
+          </label>
         </div>
         {parsed != null && parsed > 0 && foreign && (
           <p className={`txs-fx small ${rate == null ? 'bad-text' : 'muted'}`}>
@@ -194,7 +212,7 @@ export function TxForm({ settings, initial, prefill, defaultDate, onSave, onDele
         )}
 
         <div className="cat-pick" role="radiogroup" aria-label={t('tx.category')}>
-          {categories.filter(c => c.type === kind).map(c => {
+          {shownCats.map(c => {
             const block = blockOf(c)
             return (
               <button type="button" key={c.id} role="radio" aria-checked={category === c.id} className={category === c.id ? 'on' : ''} onClick={() => pick(c)}>
@@ -202,6 +220,8 @@ export function TxForm({ settings, initial, prefill, defaultDate, onSave, onDele
               </button>
             )
           })}
+          {shownCats.length < ofKind.length && <button type="button" className="cat-more" onClick={() => setAllCats(true)}>
+            {t('tx.moreCats', { n: ofKind.length - shownCats.length })}</button>}
           {!adding && (
             <button type="button" className="cat-add" onClick={() => { setNewPart(settings.buckets[0]?.id ?? ''); setAdding(true) }}>
               <Icon name="plus" size={16} />{t('settings.newCategory')}
@@ -268,17 +288,20 @@ export function TxForm({ settings, initial, prefill, defaultDate, onSave, onDele
             <select value={paidFrom} onChange={e => setPaidFrom(e.target.value)}>
               <option value="">{t('tx.paidFromDefault')}</option>
               {settings.buckets.map(b => <option key={b.id} value={b.id}>{bucketName(b, t)}</option>)}
+              {/* una spesa fuori dal mese (una lavatrice, un viaggio): esce dai risparmi, non dalle quattro parti */}
+              {kind === 'expense' && <option value={SAVINGS}>{t('sav.paidWith')}</option>}
             </select>
           </label>}
         </div>
         {settings.planVersion===1 && settings.balanceDate && date && date<settings.balanceDate && <p className="small muted">{t('plan.beforeSnapshot')}</p>}
         {ENV.flags.monthlyPlan && isIncome && <p className="small muted">{t('plan.extraHint')}</p>}
+        {kind === 'expense' && paidFrom === SAVINGS && <p className="txs-note">{t('sav.note')}</p>}
         {isIncome && incomeTo === CUSTOM && <SplitEditor key={category} buckets={settings.buckets} value={incomeSplit} onChange={setSplit} />}
 
         {errors.length > 0 && <ul className="errors" role="alert">{errors.map(e => <li key={e}>{e}</li>)}</ul>}
 
         <div className="txs-actions">
-          <button type="submit" className="btn primary big-btn wide">{t('action.save')}</button>
+          <button type="submit" className="btn primary wide">{t('action.save')}</button>
           {initial && onDelete && (
             <button type="button" className="link-btn danger-link" onClick={() => { if (confirm(t('tx.confirmDelete'))) onDelete(initial.id) }}>
               {t('action.delete')}
@@ -288,4 +311,11 @@ export function TxForm({ settings, initial, prefill, defaultDate, onSave, onDele
       </form>
     </div>
   )
+}
+
+/** Il simbolo corto della valuta nella lingua dell'app (€, $, £…); se non c'è, il codice. */
+function currencySymbol(currency: string, lang: string): string {
+  try {
+    return new Intl.NumberFormat(lang, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).formatToParts(0).find(p => p.type === 'currency')?.value ?? currency
+  } catch { return currency }
 }

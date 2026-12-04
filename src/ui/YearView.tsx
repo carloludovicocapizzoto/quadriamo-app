@@ -67,52 +67,50 @@ export function YearView({ year, transactions, settings, today, current, onOpenM
   </>
 
   return (
-    <>
+    <div className="ana-flow">
+      {/* come il Mese: a sinistra il riepilogo e le quattro parti, a destra i dettagli; sul telefono uno sotto l'altro */}
+      <div className="ana-main">
       <Outcome value={left} currency={cur} label={t(left < 0 ? 'year.overLabel' : 'year.leftLabel', { year })}
         totals={[{ label: t('month.income'), value: y.total.income }, { label: t('month.spent'), value: y.total.spent },
                  { label: t('ana.saved'), value: y.total.saved }, { label: t('year.savingsRate'), value: pctFmt(y.total.savingsRate, lang) }]}>
       </Outcome>
 
-      {months.length > 0 && <>
-        <h2 className="sec-title">{t('year.chart')}</h2>
-        <YearChart rows={y.rows} onOpenMonth={m => onOpenMonth({ year, month: m })} />
-        <ul className="group-list year-months">
-          {months.map(r => (
-            <li key={r.month}><button className="row" onClick={() => onOpenMonth({ year, month: r.month })}>
-              <span className="row-main"><span>{t(`m.${r.month}` as 'm.1')}</span>
-                <small>{t('year.monthSub', { spent: money(r.spent, cur) })}</small></span>
-              <Money className={`row-value${r.leftOver < 0 ? ' bad-text' : ''}`} value={r.leftOver} currency={cur} />
-              <Icon name="chevron" size={18} className="row-chev" />
-            </button></li>
-          ))}
-        </ul>
-      </>}
-
-      <h2 className="sec-title">{t('ana.parts')}</h2>
+      <section><h2 className="sec-title">{t('ana.parts')}</h2>
       <ul className="part-rows">
         {y.buckets.map((b, i) => {
           const total = b.startOfYear + b.fromIncome
-          const rest = total > 0 ? Math.max(0, Math.min(1, b.endOfYear / total)) : 0
+          const used = b.endOfYear < 0 ? 1 : total > 0 ? Math.max(0, Math.min(1, 1 - b.endOfYear / total)) : 0
           return (
             <li key={b.bucket.id}><div className="part-row" style={{ ['--bc' as string]: BUCKET_COLORS[i] }}>
-              <span className={`part-block${b.endOfYear < 0 ? ' over' : ''}`} aria-hidden="true"><span style={{ transform: `scaleY(${rest})` }} /></span>
-              <span className="part-main"><span>{bucketName(b.bucket, t)}</span>
-                <small>{t('year.partSub', { in: money(b.fromIncome, cur), spent: money(b.spent, cur) })}</small></span>
-              <Money className={`part-left${b.endOfYear < 0 ? ' bad' : ''}`} value={b.endOfYear} currency={cur} />
+              <span className="part-main"><span><i className="part-dot" aria-hidden="true" />{bucketName(b.bucket, t)}</span>
+                <small>{t('ana.partSub', { spent: money(b.spent, cur), available: money(total, cur) })}</small></span>
+              <span className="part-left-wrap">
+                <Money className={`part-left${b.endOfYear < 0 ? ' bad' : ''}`} value={b.endOfYear} currency={cur} />
+                <small>{b.endOfYear < 0 ? t('ana.partOver') : t('ana.partLeft')}</small>
+              </span>
+              <span className={`part-bar${b.endOfYear < 0 ? ' over' : ''}`} aria-hidden="true"><span style={{ transform: `scaleX(${used})` }} /></span>
             </div></li>
           )
         })}
-      </ul>
+      </ul></section>
+      </div>
 
-      {year === current.ym.year && <>
+      <div className="ana-side">
+      {months.length > 0 && <section>
+        <h2 className="sec-title">{t('year.chart')}</h2>
+        <YearChart rows={y.rows} onOpenMonth={m => onOpenMonth({ year, month: m })} />
+      </section>}
+
+      {y.byCategory.some(c => c.amount !== 0) && <section>
+        <h2 className="sec-title">{t('year.byCategory')}</h2>
+        <ByCategory rows={y.byCategory} currency={cur} limit={5} />
+      </section>}
+
+      {year === current.ym.year && <section>
         <h2 className="sec-title">{t('year.changes')}</h2>
         <ProGate feature="reports"><CategoryChangesReport r={current} txs={transactions} settings={settings} today={today} /></ProGate>
-      </>}
+      </section>}
 
-      {y.byCategory.some(c => c.amount !== 0) && <>
-        <h2 className="sec-title">{t('year.byCategory')}</h2>
-        <ByCategory rows={y.byCategory} currency={cur} />
-      </>}
 
       {years.length > 1 && <>
         <h2 className="sec-title">{t('year.overYears')}</h2>
@@ -127,6 +125,7 @@ export function YearView({ year, transactions, settings, today, current, onOpenM
         </ul>
         <p className="group-foot">{t('year.overYearsHint')}</p>
       </>}
-    </>
+      </div>
+    </div>
   )
 }

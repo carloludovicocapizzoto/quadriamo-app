@@ -1,6 +1,6 @@
 // L'app vera e propria: pagina corrente (dall'indirizzo), barra in basso, "nuovo movimento", messaggi.
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import { mainIncome, type ClassifiedTx, type Transaction } from '../engine'
+import { mainIncome, monthOf, periodOf, type ClassifiedTx, type Transaction } from '../engine'
 import { useI18n } from '../i18n/core'
 import { useStore } from '../store/context'
 import { useSync } from '../sync/context'
@@ -11,6 +11,8 @@ import { FxAutoUpdate } from '../ui/FxAutoUpdate'
 import { HomeScreen } from '../ui/home/HomeScreen'
 import { ProfileForm } from '../ui/ProfileForm'
 import { BottomNav } from '../ui/shell/BottomNav'
+import { SideGlance } from '../ui/shell/SideGlance'
+import { pageLabel } from '../ui/profile/sections'
 import { StreakCelebration } from '../ui/Streak'
 import { TxForm } from '../ui/TxForm'
 import { Sheet } from '../ui/kit/Sheet'
@@ -20,13 +22,17 @@ import { useBootstrap, useDailyPing, useMorningSnapshot, useProReturn, useRemind
 import { useEntry } from './entryContext'
 import { SHORTCUTS, useShortcuts } from './shortcuts'
 import { closeFeedback, useFeedbackOpen } from './prompts'
-import { ANALYSIS_VIEWS, navigate, useRoute, type Route } from './router'
+import { ANALYSIS_LABEL, ANALYSIS_VIEWS, navigate, useRoute, type AnalysisView, type Route } from './router'
+import type { ProfilePage } from '../profile/pages'
 import { useToast } from './toast'
 import { useModel, ymKey } from './useModel'
 import { SectionBoundary } from './SectionBoundary'
 import { ENV } from '../env'
 import { EventSheet } from '../ui/calendar/EventSheet'
 import { NotifyAsk } from '../ui/notify/NotifyAsk'
+import { celebrate, react } from '../ui/quadrino/ask'
+import { QuadrinoParty } from '../ui/quadrino/QuadrinoParty'
+import { QuadrinoDefs } from '../ui/quadrino/QuadrinoArt'
 
 // le pagine meno usate si scaricano solo quando servono
 // le altre sezioni si scaricano a parte; appena il telefono è libero si precaricano, così il primo tocco è immediato
@@ -34,6 +40,8 @@ const loadAnalysis = () => import('../ui/screens/AnalysisScreen'), loadNews = ()
 const AnalysisScreen = lazy(() => loadAnalysis().then(m => ({ default: m.AnalysisScreen })))
 const NewsScreen = lazy(() => loadNews().then(m => ({ default: m.NewsScreen })))
 const ProfileScreen = lazy(() => loadProfile().then(m => ({ default: m.ProfileScreen })))
+// nella barra laterale, sotto «Profilo»: le pagine dei soldi, quelle che si aprono più spesso
+const SIDE_PROFILE: ProfilePage[] = ['budget', 'capital', 'recurring', 'yearCost', 'goals', 'documents', 'rules']
 const idle = (f: () => void) => ('requestIdleCallback' in window ? window.requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 2000))
 
 export function AppShell() {
@@ -141,7 +149,13 @@ export function AppShell() {
         <ul className="group-list kb-list">{SHORTCUTS.map(([k, label]) => (
           <li key={k}><div className="row"><span className="row-main">{t(label as 'kb.new')}</span><span className="row-value">{k.split(' ').map(x => <kbd key={x}>{x}</kbd>)}</span></div></li>))}</ul>
       </Sheet>
-      <BottomNav tab={route.tab} onTab={tab => go(tab === 'analysis' ? { tab, view: ANALYSIS_VIEWS[0] } : { tab } as Route)} onAdd={() => openComposer()} badge={{ analysis: data.inbox?.length ?? 0 }} />
+      <BottomNav tab={route.tab} onTab={tab => go(tab === 'analysis' ? { tab, view: 'overview' } : { tab } as Route)} onAdd={() => openComposer()} badge={{ analysis: data.inbox?.length ?? 0 }}
+        sub={route.tab === 'analysis' ? ANALYSIS_VIEWS.map(v => ({ id: v, label: t(ANALYSIS_LABEL[v]), badge: v === 'transactions' ? data.inbox?.length ?? 0 : 0 }))
+          : route.tab === 'profile' ? SIDE_PROFILE.map(p => ({ id: p, label: t(pageLabel(p, !!sync.user)) })) : undefined}
+        subOn={route.tab === 'analysis' ? route.view : route.tab === 'profile' ? route.page : undefined}
+        onSub={id => go(route.tab === 'analysis' ? { tab: 'analysis', view: id as AnalysisView } : { tab: 'profile', page: id as ProfilePage })}
+        glance={route.tab !== 'home' && <SideGlance r={thisMonth} settings={data.settings} today={today} transactions={data.transactions}
+          onMonth={() => go({ tab: 'analysis', view: 'month' })} onCalendar={() => go({ tab: 'analysis', view: 'calendar' })} />} />
 
       <Sheet open={composer.open} onClose={closeComposer} label={composer.value.tx ? t('tx.edit') : t('tx.new')}>
         <TxForm key={composer.key} settings={data.settings} initial={composer.value.tx} prefill={composer.value.prefill} defaultDate={defaultDate}
@@ -149,10 +163,20 @@ export function AppShell() {
           onSave={(tx, categories) => {
             // le categorie create con «+» nel modulo entrano prima del movimento che le usa
             if (categories.length) dispatch({ type: 'setSettings', settings: { ...data.settings, categories: [...data.settings.categories, ...categories] } })
-            dispatch({ type: composer.value.tx ? 'updateTx' : 'addTx', tx }); closeComposer()
+            const isNew = !composer.value.tx
+            dispatch({ type: isNew ? 'addTx' : 'updateTx', tx }); closeComposer()
+            const income = (id: string | null | undefined) => [...data.settings.categories, ...categories].some(c => c.id === id && c.type === 'income')
+            if (isNew && !income(tx.category)) react('nod')   // una spesa segnata: Quadrino annuisce
+            // la prima entrata del mese (di solito lo stipendio): Quadrino fa festa, una volta sola al mese
+            if (isNew && (tx.amount ?? 0) > 0 && income(tx.category) && tx.date) {
+              const p = periodOf(monthOf(tx.date, data.settings.monthStartDay), data.settings.monthStartDay)
+              if (!data.transactions.some(x => income(x.category) && (x.amount ?? 0) > 0 && x.date && x.date >= p.start && x.date <= p.end)) celebrate({ kind: 'income' })
+            }
           }}
           onDelete={id => { dispatch({ type: 'deleteTx', id }); closeComposer() }} />
       </Sheet>
+      <QuadrinoParty />
+      <QuadrinoDefs />
     </div>
   )
 }

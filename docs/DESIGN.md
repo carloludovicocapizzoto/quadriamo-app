@@ -145,14 +145,14 @@ Impostazioni (elenco → pagina con "‹ Indietro")
 ### Colori
 | Ruolo | Chiaro | Scuro |
 |---|---|---|
-| Sfondo `--bg` | #F6F4EF | #0F1012 |
+| Sfondo `--bg` | #F6F4EF | #1A1714 («cacao», dic 2026: grigi caldi #BDB7AD / #67615A, velo #241F1A) |
 | Superficie `--surface` | #FFFDF9 | #17181A |
 | Testo `--text` | #17181A | #F1ECE4 |
 | Testo secondario `--muted` | #6B6E73 | #B5B0A8 |
 | Bordo `--line` | #E2DFD8 | #2E333A |
 | Primario `--accent` | #C2410C (gradiente con #E0884F) | #E0602A |
 | Successo `--good` / Errore `--bad` | #15803D / #B42318 | #4ADE80 / #F87171 |
-| Le quattro parti `--b1…--b4` | #C2410C · #E8915F · #D9BE9A · #8C8F94 | |
+| Le quattro parti `--b1…--b4` (dic 2026: quattro colori ben distinti, nessuno uguale a rosso «sforato», verde «bene», ambra «attenzione») | #DD5A12 · #C93F8E · #0E96A3 · #3B5BDB | #F06A22 · #E05AA6 · #22B5C2 · #5B7BEA |
 | Medaglie `--gold` | #E3A008 | |
 
 Uso: l'arancio solo per azioni e per lo stato "attivo"; verde e rosso solo per esiti (avanzo/sforamento); le quattro parti hanno sempre lo stesso colore ovunque.
@@ -192,7 +192,14 @@ Dimensioni: 16 nei pulsanti, 18–20 nelle righe, 22–23 nella barra, 28 nel +.
 | Anelli, barre | riempimento | 800–900 ms |
 | Tocco | scala .9–.97, "molla" | 150 ms |
 | Successi | "pop" dell'icona, fiamma | 400 ms |
-Tutte disattivate con "Riduci movimento" del sistema. Vibrazione leggera al tocco su Android.
+| Quadrino a riposo | respira, sbatte gli occhi | continuo |
+| Quadrino, gesto da solo | uno tra saluto, moneta, guarda, marcia, balletto, si gratta, stiracchiata | 1,6–2 s, ogni pochi secondi |
+| Quadrino, al tocco | salto, moneta, saluto o balletto | 0,9–2 s |
+| Quadrino festeggia | due salti, la moneta gira | 1,8 s |
+| Quadrino annuisce (pillola) | la testa fa sì | 0,9 s |
+| Quadrino preoccupato | posa ferma, se c'è un problema vero nel mese | finché serve |
+Tutte disattivate con "Riduci movimento" del sistema o dell'app: Quadrino resta fermo nella sua posa. Nomi e durate di
+Quadrino: `src/ui/quadrino/states.ts`. Vibrazione leggera al tocco su Android.
 
 ## 7. Prossimi passi consigliati
 1. ~~Scorrimento orizzontale tra i mesi~~ fatto (ottobre 2026): Movimenti, Analisi → Mese e Anno; frecce ← → sul computer.

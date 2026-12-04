@@ -1,43 +1,42 @@
 /* Sfondi per sezione (background.home, .news, .analysis, .investments, .profile).
-   Lo sfondo è uno strato fisso dietro tutto: colore base, un gradiente lento verso un secondo tono e due luci diffuse.
+   Lo sfondo è la carta (crema #F6F4EF; di notte il suo opposto, un nero «cacao» #1A1714, con i grigi caldi come la crema), come il marchio e il sito. Ogni sezione aggiunge solo un velo
+   del suo colore in alto, che sfuma nella carta prima di metà schermo: dice dove sei, senza diventare una decorazione.
    Le schermate non definiscono colori: ereditano dalla sezione (data-section su <html>, lo imposta la navigazione).
-   Cambiando sezione i colori evolvono (proprietà registrate, ~650 ms, molla lenta). Senza sezione (ingresso): home. */
-@property --bg-a { syntax: '<color>'; inherits: true; initial-value: #F3F5F5; }
-@property --bg-b { syntax: '<color>'; inherits: true; initial-value: #E8F0F0; }
-@property --bg-l { syntax: '<color>'; inherits: true; initial-value: transparent; }
-@property --bg-m { syntax: '<color>'; inherits: true; initial-value: transparent; }
+   Cambiando sezione il velo cambia tono (proprietà registrata, ~650 ms, molla lenta). Senza sezione (ingresso): home. */
 @property --bg-t { syntax: '<color>'; inherits: true; initial-value: #D6E2E6; }   /* il colore della sezione, pieno in alto */
 
-:root { transition: --bg-a 650ms var(--spring-gentle), --bg-b 650ms var(--spring-gentle), --bg-l 650ms var(--spring-gentle), --bg-m 650ms var(--spring-gentle), --bg-t 650ms var(--spring-gentle); }
-:root, :root[data-section="home"] { --bg-a: #F3F5F5; --bg-b: #E8F0F0; --bg-l: rgba(255,255,255,.75); --bg-m: rgba(160,200,205,.18); --bg-t: #D6E2E6; }
-:root[data-section="news"] { --bg-a: #F4F4F3; --bg-b: #ECEFF2; --bg-l: rgba(255,255,255,.8); --bg-m: rgba(190,210,225,.20); --bg-t: #DFE4EA; }
-:root[data-section="analysis"] { --bg-a: #F3F3F7; --bg-b: #ECEBF5; --bg-l: rgba(255,255,255,.75); --bg-m: rgba(170,160,220,.16); --bg-t: #DFDDEC; }
-:root[data-section="investments"] { --bg-a: #F1F5F2; --bg-b: #E8F1EE; --bg-l: rgba(255,255,255,.75); --bg-m: rgba(140,195,175,.17); --bg-t: #D7E5DE; }
-:root[data-section="profile"] { --bg-a: #F4F4F2; --bg-b: #EDEFF2; --bg-l: rgba(255,255,255,.8); --bg-m: rgba(180,190,205,.16); --bg-t: #E1E4EA; }
+/* la carta: uguale in tutte le sezioni */
+:root { --bg-a: #F6F4EF; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg-a: #1A1714; } }
+:root[data-theme="dark"] { --bg-a: #1A1714; }
+
+:root { transition: --bg-t 650ms var(--spring-gentle); }
+:root, :root[data-section="home"] { --bg-t: #D6E2E6; }
+:root[data-section="news"] { --bg-t: #DFE4EA; }
+:root[data-section="analysis"] { --bg-t: #DFDDEC; }
+:root[data-section="investments"] { --bg-t: #D7E5DE; }
+:root[data-section="profile"] { --bg-t: #E1E4EA; }
+/* di notte niente colori di sezione: un solo velo caldo appena più chiaro della carta, come l'inchiostro sul crema */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]), :root:not([data-theme="light"])[data-section="home"] { --bg-a: #0B141D; --bg-b: #0D2329; --bg-l: rgba(110,165,185,.10); --bg-m: rgba(40,110,120,.14); --bg-t: #1C3F52; }
-  :root:not([data-theme="light"])[data-section="news"] { --bg-a: #111316; --bg-b: #151B24; --bg-l: rgba(200,225,240,.07); --bg-m: rgba(90,110,140,.10); --bg-t: #273242; }
-  :root:not([data-theme="light"])[data-section="analysis"] { --bg-a: #0D0F1F; --bg-b: #17132C; --bg-l: rgba(140,130,225,.09); --bg-m: rgba(90,60,150,.12); --bg-t: #2C2B55; }
-  :root:not([data-theme="light"])[data-section="investments"] { --bg-a: #08161A; --bg-b: #0A221F; --bg-l: rgba(110,190,160,.08); --bg-m: rgba(30,110,110,.12); --bg-t: #173D3A; }
-  :root:not([data-theme="light"])[data-section="profile"] { --bg-a: #111317; --bg-b: #151A22; --bg-l: rgba(170,180,200,.06); --bg-m: rgba(70,85,110,.10); --bg-t: #2A303B; }
+  :root:not([data-theme="light"]), :root:not([data-theme="light"])[data-section="home"] { --bg-t: #241F1A; }
+  :root:not([data-theme="light"])[data-section="news"] { --bg-t: #241F1A; }
+  :root:not([data-theme="light"])[data-section="analysis"] { --bg-t: #241F1A; }
+  :root:not([data-theme="light"])[data-section="investments"] { --bg-t: #241F1A; }
+  :root:not([data-theme="light"])[data-section="profile"] { --bg-t: #241F1A; }
 }
-:root[data-theme="dark"], :root[data-theme="dark"][data-section="home"] { --bg-a: #0B141D; --bg-b: #0D2329; --bg-l: rgba(110,165,185,.10); --bg-m: rgba(40,110,120,.14); --bg-t: #1C3F52; }
-:root[data-theme="dark"][data-section="news"] { --bg-a: #111316; --bg-b: #151B24; --bg-l: rgba(200,225,240,.07); --bg-m: rgba(90,110,140,.10); --bg-t: #273242; }
-:root[data-theme="dark"][data-section="analysis"] { --bg-a: #0D0F1F; --bg-b: #17132C; --bg-l: rgba(140,130,225,.09); --bg-m: rgba(90,60,150,.12); --bg-t: #2C2B55; }
-:root[data-theme="dark"][data-section="investments"] { --bg-a: #08161A; --bg-b: #0A221F; --bg-l: rgba(110,190,160,.08); --bg-m: rgba(30,110,110,.12); --bg-t: #173D3A; }
-:root[data-theme="dark"][data-section="profile"] { --bg-a: #111317; --bg-b: #151A22; --bg-l: rgba(170,180,200,.06); --bg-m: rgba(70,85,110,.10); --bg-t: #2A303B; }
+:root[data-theme="dark"], :root[data-theme="dark"][data-section="home"] { --bg-t: #241F1A; }
+:root[data-theme="dark"][data-section="news"] { --bg-t: #241F1A; }
+:root[data-theme="dark"][data-section="analysis"] { --bg-t: #241F1A; }
+:root[data-theme="dark"][data-section="investments"] { --bg-t: #241F1A; }
+:root[data-theme="dark"][data-section="profile"] { --bg-t: #241F1A; }
 
 /* il colore di base è anche quello di <html> (bordi, rimbalzo, barre di sistema): niente fasce di un altro colore */
 :root, :root:not([data-theme="light"]), :root[data-theme="dark"] { --bg: var(--bg-a); --surface: var(--bg-a); }
-/* il colore di base lo porta <html>: il body resta trasparente, altrimenti coprirebbe lo strato con i gradienti */
+/* il colore di base lo porta <html>: il body resta trasparente, altrimenti coprirebbe lo strato con il velo */
 html { background: var(--bg-a); }
 body { background: transparent; }
 body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background:
-    radial-gradient(90% 45% at 75% 0%, var(--bg-l), transparent 70%),
-    radial-gradient(100% 55% at -10% 105%, var(--bg-m), transparent 70%),
-    radial-gradient(70% 40% at 10% 30%, color-mix(in srgb, var(--bg-l) 60%, transparent), transparent 70%),
-    linear-gradient(180deg, var(--bg-t) 0%, color-mix(in srgb, var(--bg-t) 55%, var(--bg-a)) 24%, var(--bg-a) 58%, var(--bg-b) 100%); }
+  background: linear-gradient(180deg, var(--bg-t) 0%, color-mix(in srgb, var(--bg-t) 55%, var(--bg-a)) 24%, var(--bg-a) 58%); }
 /* grana quasi invisibile: la superficie sembra un materiale satinato, non un'immagine piatta (un SVG minuscolo, generato, nessun file) */
 body::after { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .045; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }

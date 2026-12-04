@@ -2,7 +2,7 @@
 // (store, sincronizzazione, preferenze del dispositivo) e usa gli stessi elementi (Group, Row) delle altre.
 import { useState, type FormEvent } from 'react'
 import { Segmented } from '../kit/Segmented'
-import { type Badge, type Streak } from '../../engine'
+import { addMonths, type Streak } from '../../engine'
 import { LANGS, useI18n, type Lang } from '../../i18n/core'
 import type { Dict } from '../../i18n/en'
 import { setPrefs, usePrefs } from '../../app/prefs'
@@ -14,28 +14,46 @@ import { useStore } from '../../store/context'
 import type { AppData } from '../../store/state'
 import { useSync } from '../../sync/context'
 import { Icon } from '../Icon'
+import { tap } from '../kit/motion'
 import { Group, Row } from '../kit/List'
 import { Avatar } from './Avatar'
+import { ProfileForm } from '../ProfileForm'
+import { Sheet } from '../kit/Sheet'
 import { StreakCalendar } from '../shell/StreakCalendar'
 import { Flame } from '../Streak'
 import { ENV } from '../../env'
 import { PAGES as LEGAL } from '../../config'
+import { SettingsView } from '../settings/SettingsView'
+import { setStatsConsent, statsConsent } from '../../beta/device'
+import { cloudFeature } from '../../features'
 
-export function Progress({ data, streak, today, badges }: { data: AppData; streak: Streak | null; today: string; badges: Badge[] }) {
+/** Giorni di fila: quanti, il record, e il calendario con una fiamma su ogni giorno in cui hai usato Quadriamo. */
+export function Progress({ data, streak, today }: { data: AppData; streak: Streak | null; today: string }) {
   const { t } = useI18n()
+  const [month, setMonth] = useState(`${today.slice(0, 7)}-01`)
+  const days = data.activity ?? []
+  const first = days.length ? `${[...days].sort()[0].slice(0, 7)}-01` : month
   return <>
     <dl className="progress-row">
       <div><dt><Flame />{t('prof.current')}</dt><dd>{streak?.count ?? 0}</dd></div>
       <div><dt>{t('prof.best')}</dt><dd>{streak?.best ?? 0}</dd></div>
-      <div><dt>{t('prof.activeDays')}</dt><dd>{data.activity?.length ?? 0}</dd></div>
+      <div><dt>{t('prof.activeDays')}</dt><dd>{days.length}</dd></div>
     </dl>
-    <StreakCalendar days={data.activity ?? []} today={today} />
-    <Group title={`${t('prof.badges')} · ${badges.filter(b => b.done).length}/${badges.length}`}>
-      {badges.map(b => (
-        <Row key={b.id} label={t(`badge.${b.id}` as keyof Dict)} detail={t(`badge.${b.id}D` as keyof Dict)}
-             value={b.done ? <Icon name="check" size={18} /> : `${Math.round(b.progress * 100)}%`} />
-      ))}
-    </Group>
+    <StreakCalendar days={days} today={today} month={month}
+      onPrev={month > first ? () => setMonth(addMonths(month, -1)) : undefined}
+      onNext={month.slice(0, 7) < today.slice(0, 7) ? () => setMonth(addMonths(month, 1)) : undefined} />
+    <p className="muted streak-hint">{t('prof.streakHint')}</p>
+  </>
+}
+
+/** Esporta e importa, con il consenso alle statistiche anonime (prima stava da solo nel Profilo). */
+export function DataPage() {
+  const { t } = useI18n()
+  const [stats, setStats] = useState(statsConsent() === 'yes')
+  return <>
+    <SettingsView only={['data']} extra={cloudFeature('telemetry') ? <Group>
+      <Row label={t('beta.stats')} toggle={{ on: stats, onChange: on => { setStats(on); setStatsConsent(on ? 'yes' : 'no') } }} />
+    </Group> : undefined} />
   </>
 }
 
@@ -48,6 +66,7 @@ export function Personal({ onLogin }: { onLogin: () => void }) {
   const [last, setLast] = useState(sync.user?.lastName ?? '')
   const [note, setNote] = useState('')
   const [abroad, setAbroad] = useState(!!profile?.residence)
+  const [editProfile, setEditProfile] = useState(false)   // il profilo facoltativo: rivederlo, cambiarlo o cancellarlo (privacy)
   const list = countries(lang)
   const setCountry = (k: 'country' | 'residence', v: string | null) =>
     dispatch({ type: 'setProfile', profile: { monthlyIncome: null, goals: [], cards: [], invested: null, investWhere: [], research: false, ...profile, [k]: v } })
@@ -82,6 +101,12 @@ export function Personal({ onLogin }: { onLogin: () => void }) {
     {!sync.user && <div className="guest-note"><p className="muted">{t('personal.guest')}</p>
       {sync.enabled && <button className="btn primary" onClick={onLogin}>{t('prof.signIn')}</button>}</div>}
 
+    {sync.user && !state.data?.demo && <Group>
+      <Row label={t('setup.profile')} onClick={() => setEditProfile(true)} />
+    </Group>}
+    <Sheet open={editProfile} onClose={() => setEditProfile(false)} title={t('setup.profile')}>
+      {editProfile && <ProfileForm withShares={false} onDone={() => setEditProfile(false)} />}
+    </Sheet>
     {/* una sola lista: nome, email, paese, fuso orario; «Salva» compare solo quando nome o cognome cambiano */}
     <form className="txs-rows" onSubmit={save}>
       {sync.user && <>
@@ -156,8 +181,10 @@ export function Appearance() {
 
 export function Language() {
   const { lang, setLang } = useI18n()
+  // si sceglie e si resta qui: niente freccia, solo il segno di spunta sulla lingua attiva
   return <Group>{Object.entries(LANGS).map(([c, n]) =>
-    <Row key={c} label={n} value={lang === c ? <Icon name="check" size={18} /> : null} onClick={() => setLang(c as Lang)} />)}</Group>
+    <li key={c}><button className="row" aria-pressed={lang === c} onClick={() => { tap(); setLang(c as Lang) }}>
+      <span className="row-main"><span>{n}</span></span>{lang === c && <span className="row-value"><Icon name="check" size={18} /></span>}</button></li>)}</Group>
 }
 
 export function Motion({ titled = false }: { titled?: boolean }) {
@@ -167,6 +194,7 @@ export function Motion({ titled = false }: { titled?: boolean }) {
   return <Group title={titled ? t('prof.motion') : undefined}>
     {canVibrate && <Row label={t('motion.haptics')} detail={t('motion.hapticsHint')} toggle={{ on: prefs.haptics, onChange: on => setPrefs({ haptics: on }) }} />}
     <Row label={t('motion.reduce')} detail={t('motion.reduceHint')} toggle={{ on: prefs.motion === 'reduce', onChange: on => setPrefs({ motion: on ? 'reduce' : 'system' }) }} />
+    <Row label={t('motion.depth')} detail={t('motion.depthHint')} toggle={{ on: prefs.depth, onChange: on => setPrefs({ depth: on }) }} />
   </Group>
 }
 
@@ -222,22 +250,23 @@ export function Licenses() {
   </Group>
 }
 
-/** Centro assistenza: le domande per argomento (si aprono al tocco), poi come scriverci. */
+/** Centro assistenza: una sezione alla volta (le schede in alto), le domande si aprono al tocco, poi come scriverci. */
 export function HelpCenter({ onReport }: { onReport: () => void }) {
   const { t, lang } = useI18n()
   const help = useHelp()
+  const [sec, setSec] = useState(0)
   if (!help) return <p className="muted">{t('app.loading')}</p>
   const h = help[lang]
+  const cur = h.sections[sec] ?? h.sections[0]
   return <>
     <p className="muted">{h.intro}</p>
-    {h.sections.map(s => (
-      <section key={s.title} className="group">
-        <h2 className="group-title">{s.title}</h2>
-        <ul className="group-list faq">{s.items.map(i => (
-          <li key={i.q}><details><summary className="row"><span className="row-main">{i.q}</span><Icon name="chevron" size={18} className="row-chev" /></summary>
-            <p>{i.a}</p></details></li>))}</ul>
-      </section>
-    ))}
+    <div className="text-tabs help-tabs" role="tablist" aria-label={h.title}>
+      {h.sections.map((s, i) => <button key={s.title} type="button" role="tab" aria-selected={cur === s} className={cur === s ? 'on' : ''}
+        onClick={() => { tap(); setSec(i) }}>{s.title}</button>)}
+    </div>
+    {cur && <ul className="group-list faq help-list">{cur.items.map(i => (
+      <li key={i.q}><details><summary className="row"><span className="row-main">{i.q}</span><Icon name="chevron" size={18} className="row-chev" /></summary>
+        <p>{i.a}</p></details></li>))}</ul>}
     <Group title={h.contactTitle} foot={help.contact ? h.contactText : h.contactSoon}>
       {help.contact && <Row label={help.contact} href={`mailto:${help.contact}?subject=Quadriamo`} />}
       <Row label={t('prof.feedback')} onClick={onReport} />

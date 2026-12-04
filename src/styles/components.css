@@ -34,6 +34,7 @@ a.btn { text-decoration: none; color: var(--text); }
 
 /* ---------- etichette e piccoli indicatori ---------- */
 .pill { font-size: var(--t-sm); font-weight: 600; }
+.pill:has(> svg) { display: inline-flex; align-items: center; gap: 4px; }   /* con l’icona (es. «Tutto spostato») */
 .pill.good { color: var(--good); }
 .pill.bad { color: var(--bad); }
 .tag { font-style: normal; font-size: var(--t-cap); color: var(--muted); margin-left: 6px; }
@@ -42,6 +43,8 @@ a.btn { text-decoration: none; color: var(--text); }
 .chip-dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; margin-right: 6px; }
 
 /* ---------- campi e scelte ---------- */
+/* caselle e scelte native con l'inchiostro dell'app, non con il blu del sistema */
+input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--text); }
 .field { display: grid; gap: 6px; margin: 12px 0; border: 0; padding: 0; min-width: 0; }
 .field > span, .field > legend { font-size: var(--t-sm); color: var(--muted); padding: 0; }
 .check { display: flex; align-items: center; gap: 6px; font-size: 14px; white-space: nowrap; }
@@ -68,18 +71,25 @@ a.btn { text-decoration: none; color: var(--text); }
   color: var(--muted); background: var(--fill); }
 .mini-chip.on { color: var(--on-accent); background: var(--accent); }
 
-/* ---------- schede (segmented control): 2-5 voci, la pillola scorre sotto la scelta e ne prende la larghezza ---------- */
-.segmented { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); padding: 4px; border-radius: var(--r-md); margin-bottom: var(--s4);
+/* ---------- schede (segmented control): ogni voce larga quanto la parola + lo stesso margine, la pillola scorre sotto la scelta ---------- */
+.segmented { position: relative; display: flex; padding: 4px; border-radius: var(--r-md); margin-bottom: var(--s4);
   background: var(--fill); }
-.segmented:has(> button:nth-of-type(4)) { grid-template-columns: repeat(4, 1fr); }
-.segmented button { position: relative; z-index: 1; height: 36px; padding: 0 8px; border: 0; background: none; font: inherit; font-size: var(--t-sm); font-weight: 600;
+.segmented button { position: relative; z-index: 1; flex: 1 1 auto; height: 36px; padding: 0 6px; border: 0; background: none; font: inherit; font-size: var(--t-sm); font-weight: 600;
   color: var(--muted); cursor: pointer; white-space: nowrap; }
 .segmented button.on { color: var(--text); }
+.seg-pill { position: absolute; top: 4px; left: 0; height: 36px; border-radius: 7px; background: var(--bg);
+  transition: transform var(--d-spring) var(--spring-snappy), width var(--d-spring) var(--spring-snappy); }
+/* di notte la voce scelta è più chiara del binario (come su iPhone), non più scura */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .seg-pill { background: color-mix(in srgb, var(--text) 16%, var(--bg)); } }
+:root[data-theme="dark"] .seg-pill { background: color-mix(in srgb, var(--text) 16%, var(--bg)); }
+/* ---------- schede come parole (dentro una sezione che ha già le sue schede): la scelta in grassetto e sottolineata ---------- */
+.text-tabs { display: flex; gap: var(--s4); overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--s4)); padding: 6px var(--s4); }
+.text-tabs::-webkit-scrollbar { display: none; }
+.text-tabs button { position: relative; flex: none; min-height: 32px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--t-sm); color: var(--muted); cursor: pointer; white-space: nowrap; }
+.text-tabs button::after { content: ''; position: absolute; inset: -6px -8px; }   /* zona da toccare di almeno 44 punti */
+.text-tabs button.on { color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--text); }
 /* sui telefoni più stretti (320 px) cinque voci lunghe non ci stanno: margini e carattere un poco più piccoli, mai fuori dallo schermo */
 @media (max-width: 359px) { .segmented button { padding: 0 4px; font-size: 12px; } }
-.seg-pill { position: absolute; top: 4px; left: 4px; width: calc((100% - 8px) / 3); height: 36px; border-radius: 7px; background: var(--bg);
-  transition: transform var(--d-spring) var(--spring-snappy), width var(--d-spring) var(--spring-snappy); }
-.segmented:has(> button:nth-of-type(4)) .seg-pill { width: calc((100% - 8px) / 4); }
 .seg-badge { position: absolute; top: -6px; right: -2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--r-md); background: var(--bad); color: var(--on-accent);
   font-size: 10.5px; font-style: normal; font-weight: 600; display: grid; place-items: center; }
 
@@ -181,12 +191,14 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; margin-left: 4px
 /* Home → Adesso (ui/home/Now): titolo che risponde a "cosa devo fare oggi?", poi poche righe; le altre si aprono
    con un'espansione naturale (righe della griglia da 0 a 1fr, a molla) */
 .now { display: grid; gap: var(--s2); margin: var(--s2) 0 var(--s4); }
-.now-eyebrow { margin: 0; font-size: var(--t-cap); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+/* etichetta come quelle dei widget («Oggi», «Prossimi pagamenti»): niente maiuscolo, che era l'unico della Home */
+.now-eyebrow { margin: 0; font-size: var(--t-sm); font-weight: 600; letter-spacing: .02em; color: var(--muted); }
 .now-head { margin: 0 0 var(--s1); font-size: var(--t-h2); font-weight: 600; letter-spacing: -.01em; line-height: 1.25; }
 .now-list { list-style: none; margin: 0; padding: 0; display: grid; }
 .now-list > li { animation: fade-up var(--d-spring) var(--spring-gentle) both; }
-.now-list > li + li .now-row { border-top: 1px solid var(--line); }
-.now-row { display: flex; align-items: flex-start; gap: var(--s3); padding: 10px 0; cursor: pointer; border-radius: var(--r-md); outline-offset: 2px; min-width: 0; }
+.now-list > li + li { border-top: 1px solid var(--line); }
+/* min-width: 0 lascia andare a capo i titoli lunghi invece di allargare la riga oltre lo schermo */
+.now-row { display: flex; align-items: center; gap: var(--s3); padding: 10px 0; cursor: pointer; border-radius: var(--r-md); outline-offset: 2px; min-width: 0; }
 .now-row:active { transform: scale(.99); transition: transform var(--d-fast) var(--ease); }
 .now-main { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .now-main > span { font-weight: 500; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
@@ -195,13 +207,24 @@ kbd { display: inline-block; min-width: 22px; padding: 2px 6px; margin-left: 4px
 .now-ico { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 9px; background: var(--fill); color: var(--text); }
 .now-ico.warn { background: var(--warn-bg); color: var(--warn); }
 .now-ico.bad { background: var(--bad-bg); color: var(--bad); }
+.now-ico.good { background: var(--good-bg); color: var(--good); }
+/* «Chiedi a Quadrino» accanto ad «Adesso»: una pillola con la testina e il nome, si capisce che è un pulsante (44px) */
+.now-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.now-qd { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px 0 6px; border: 0;
+  border-radius: var(--r-full); background: color-mix(in srgb, var(--b4) 16%, transparent); color: var(--text);
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--b4) 30%, transparent);
+  transition: background var(--d-fast) var(--ease), transform var(--d-fast) var(--ease); }
+.now-qd .qd-head { display: block; width: 26px; height: 31px; margin-top: -2px; }
+.now-qd:hover { background: color-mix(in srgb, var(--b4) 24%, transparent); }
+.now-qd:active { transform: scale(.97); }
+.now-qd.hop .qd-head { animation: qd-hop .7s var(--ease) both; }
 .now-act { min-height: 32px; padding: 0 12px; border: 0; border-radius: var(--r-full); background: var(--accent); color: var(--on-accent);
   font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .now-more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--d-spring) var(--spring-gentle); }
 .now-more > ul { overflow: hidden; }
 .now-more.open { grid-template-rows: 1fr; }
-.now-more > ul > li:first-child .now-row { border-top: 1px solid var(--line); }
-.now-toggle { justify-self: start; min-height: 32px; padding: 0; font-size: 14px; }
+.now-more > ul > li:first-child { border-top: 1px solid var(--line); }
+.now-toggle { justify-self: start; min-height: 44px; padding: 0; font-size: var(--t-sm); }
 
 /* Ricevuta del mese (ui/receipt): uno scontrino in carattere monospaziato su carta in vetro, righe che si stampano una
    dopo l'altra. Larghezza fissa di --w caratteri, come l'immagine condivisa (draw.ts). */

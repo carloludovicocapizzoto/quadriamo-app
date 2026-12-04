@@ -1,0 +1,41 @@
+/* Profondità (3 dicembre 2026, scelta di Carlo: «schede e numeri in 3D»). Le schede sembrano rialzate dallo sfondo:
+   un filo di luce sul bordo alto e un'ombra morbida sotto. I numeri grandi hanno spessore, come una scritta in rilievo.
+   Il testo piccolo resta piatto, perché con l'ombra si legge peggio. Il «4D» (le schede si inclinano seguendo il mouse
+   o il dito) è in prova: si accende da Profilo → Vibrazione e movimento (app/depth.ts). */
+:root {
+  --raise-bg: linear-gradient(180deg, color-mix(in srgb, var(--bg) 55%, white), color-mix(in srgb, var(--bg) 85%, white));
+  --raise: inset 0 1px 0 rgba(255,255,255,.85), 0 0 0 .5px rgba(23,24,26,.06), 0 1px 2px rgba(23,24,26,.06), 0 10px 26px -12px rgba(23,24,26,.22);
+  --num-depth: 0 1px 0 rgba(255,255,255,.9), 0 3px 6px rgba(23,24,26,.12), 0 10px 20px rgba(23,24,26,.07);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --raise-bg: linear-gradient(180deg, #2D2722, #211D18);
+    --raise: inset 0 1px 0 rgba(255,255,255,.07), 0 0 0 .5px rgba(0,0,0,.6), 0 14px 30px -12px rgba(0,0,0,.8);
+    --num-depth: 0 2px 0 rgba(0,0,0,.5), 0 8px 18px rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"] {
+  --raise-bg: linear-gradient(180deg, #2D2722, #211D18);
+  --raise: inset 0 1px 0 rgba(255,255,255,.07), 0 0 0 .5px rgba(0,0,0,.6), 0 14px 30px -12px rgba(0,0,0,.8);
+  --num-depth: 0 2px 0 rgba(0,0,0,.5), 0 8px 18px rgba(0,0,0,.5);
+}
+
+/* le schede: i riquadri della Home, «Adesso», i due numeri dell'Analisi, il grafico degli investimenti, il mese in breve */
+.home .widget:not(.w-parts) { margin-top: 0; padding: var(--s5); border-radius: var(--r-lg); background: var(--raise-bg); box-shadow: var(--raise); }
+.home-grid { row-gap: var(--s4); column-gap: var(--s4); margin-top: var(--s4); }
+.home-side { display: grid; gap: var(--s4); padding-left: 0; border-left: 0; }
+.home-grid > .w-slot, .home-side > .w-slot { padding-top: 0; border-top: 0; }
+.glass-card { box-shadow: var(--raise); }
+.ana-ov-stat, .nav-glance button { background: var(--raise-bg); box-shadow: var(--raise); }
+@media (min-width: 1024px) { .inv-flow.has-chart .inv-chart { background: var(--raise-bg); box-shadow: var(--raise); } }
+
+/* i numeri grandi in rilievo */
+.hero-amount, .outcome-amount, .w-big, .ana-ov-stat b, .t-big { text-shadow: var(--num-depth); }
+
+/* «4D» in prova: la scheda sotto il mouse (o il dito) si inclina appena; app/depth.ts scrive --rx e --ry */
+:root[data-depth="on"] :is(.home .widget:not(.w-parts), .glass-card, .ana-ov-stat, .inv-chart) {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 160ms var(--ease); will-change: transform; }
+:root[data-depth="on"] .hero-amount { transform: translateZ(0); text-shadow: var(--num-depth), 0 18px 30px rgba(0,0,0,.25); }
+:root[data-motion="reduce"] :is(.home .widget, .glass-card, .ana-ov-stat, .inv-chart) { transform: none !important; }
+/* muro di mattoni (ui/home/masonry): righe da 4px, lo spazio tra i widget è dentro l'altezza di ognuno */
+.home-grid.masonry { grid-auto-rows: 4px; row-gap: 0; }

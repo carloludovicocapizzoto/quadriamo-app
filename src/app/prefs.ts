@@ -7,9 +7,10 @@ export interface Prefs {
   haptics: boolean                       // piccola vibrazione al tocco (Android)
   motion: 'system' | 'reduce'            // "riduci animazioni" anche se il sistema non lo chiede
   text: 'normal' | 'large'               // testo più grande in tutta l'app
+  depth: boolean                         // «4D» in prova: le schede si inclinano seguendo il mouse o il dito
 }
 const KEY = 'q.prefs'
-const DEFAULTS: Prefs = { theme: 'auto', haptics: true, motion: 'system', text: 'normal' }
+const DEFAULTS: Prefs = { theme: 'auto', haptics: true, motion: 'system', text: 'normal', depth: false }
 const read = (): Prefs => ({ ...DEFAULTS, ...local.json<Partial<Prefs>>(KEY, {}) })
 
 let current = read()
@@ -35,6 +36,7 @@ export function applyPrefs() {
   }, 700)
   if (current.motion === 'reduce') root.dataset.motion = 'reduce'; else delete root.dataset.motion
   if (current.text === 'large') root.dataset.text = 'large'; else delete root.dataset.text
+  if (current.depth) root.dataset.depth = 'on'; else delete root.dataset.depth
 }
 
 /** Animazioni ridotte: se lo chiede il sistema o se l'utente l'ha scelto qui. */

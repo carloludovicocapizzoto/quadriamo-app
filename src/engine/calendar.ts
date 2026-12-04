@@ -145,6 +145,16 @@ export function budgetEvents(s: Settings): CalEvent[] {
 export const occurrenceKey = (eventId: string, date: string) => `${eventId}|${date}`
 
 /**
+ * I pagamenti dei prossimi giorni (da oggi, 30 di default) non ancora fatti: affitto, bollette, rate, abbonamenti.
+ * Quelli che entrano da soli nel budget, nel loro giorno sono già contati tra le spese: non sono più «prossimi».
+ */
+export function upcomingPayments(s: Settings, today: string, days = 30, paid?: Set<string>) {
+  const counted = new Set(budgetEvents(s).map(e => e.id))
+  return agenda(s.events, today, addDays(today, days - 1), paid)
+    .filter(x => KIND_SIDE[x.event.kind] === 'out' && !x.done && !(x.date <= today && counted.has(x.event.id)))
+}
+
+/**
  * Le volte di ogni evento attivo in un intervallo, in ordine di data. Una volta è fatta se è segnata come fatta o se un movimento
  * registrato la paga (`paid`: le chiavi di month.linkedOccurrences): un pagamento documentato, non dedotto dalla data.
  */

@@ -12,6 +12,15 @@ describe('i18n', () => {
       expect(Object.values(d).every(v => v.trim().length > 0)).toBe(true)
     }
   })
+  // regola del progetto: solo regole, mai «intelligenza artificiale» né la parola nell'interfaccia, in nessuna lingua
+  it('no text says AI / IA / artificial intelligence', () => {
+    // maiuscole: la sigla (AI, IA), non la preposizione italiana «ai» («Vai ai movimenti»)
+    const banned = (v: string) => /\b(AI|IA)\b/.test(v) || /intelligen(za|ce|cia) artifici/i.test(v)
+    for (const d of [itDict, en, fr, es]) {
+      const hits = Object.entries(d).filter(([, v]) => banned(v))
+      expect(hits.map(([k]) => k)).toEqual([])
+    }
+  })
   it('picks the browser language, falls back to English', () => {
     expect(detectLang(['it-IT', 'en'])).toBe('it')
     expect(detectLang(['fr-CA'])).toBe('fr')

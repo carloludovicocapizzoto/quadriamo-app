@@ -34,6 +34,10 @@ export function NewsScreen({ onAction }: { onAction: (a: NonNullable<Tip['action
   const [interests, setInterests] = useState(loadInterests)
   const [query, setQuery] = useState('')
   const [topics, setTopics] = useState(loadTopics)
+  // una sezione alla volta, scelta dalle schede in alto (i consigli sono l'ultima)
+  const [sec, setSec] = useState<string | null>(null)
+  // da che parte arriva la sezione nuova: dalla destra se la scheda toccata sta dopo, dalla sinistra se sta prima
+  const [dir, setDir] = useState<'fwd' | 'back' | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -55,6 +59,12 @@ export function NewsScreen({ onAction }: { onAction: (a: NonNullable<Tip['action
   const found = useMemo(() => (now && narrowed ? find(base, q.length > 1 ? q : '', now, lang, interests, filter.sort) : []), [base, now, narrowed, q, lang, interests, filter.sort])
   const apply = (f: NewsFilter) => { setFilter(f); saveFilter(f); setFiltersOpen(false); window.scrollTo(0, 0) }
   const followed = following(topics, q)
+  const cur = sec && (sec === 'tips' || sections.some(x => x.id === sec)) ? sec : sections[0]?.id ?? 'tips'
+  const pick = (id: string) => {
+    const order = [...sections.map(x => x.id), 'tips']
+    if (id !== cur) setDir(order.indexOf(id) > order.indexOf(cur) ? 'fwd' : 'back')
+    tap(); setSec(id); window.scrollTo(0, 0)
+  }
   const read = (s: Story) => { tap(); remember(s.lead); setInterests(loadInterests()); setOpen(s) }
 
   return (
@@ -80,20 +90,18 @@ export function NewsScreen({ onAction }: { onAction: (a: NonNullable<Tip['action
                 {t(followed ? 'news.unfollow' : 'news.follow', { q })}</button>}
               {found.length ? <StoryList stories={found} now={now} onOpen={read} /> : <p className="muted news-empty">{t(q.length > 1 ? 'news.noMatch' : 'news.empty')}</p>}
             </>
-          : sections.map(s => <section key={s.id} className="news-section">
-              <h2 className="sec-title">{t(`news.sec.${s.id}` as keyof Dict)}</h2>
-              {s.id === 'mine' && <p className="news-topics">{topics.map(x => <button key={x} className="link-btn" onClick={() => { tap(); setQuery(x); window.scrollTo(0, 0) }}>{x}</button>)}</p>}
-              <StoryList stories={s.stories} now={now} onOpen={read} lead={s.id === 'today'} />
-            </section>))
+          : <SectionTabs sections={sections} current={cur} onPick={pick} />)
         : <Legacy items={legacy} now={now} />}
 
-      {!narrowed && <section className="news-section">
-        <h2 className="sec-title">{t('news.sec.tips')}</h2>
-        <ul className="group-list faq">{tips(lang).map(x => (
-          <li key={x.id}><details><summary className="row"><span className="row-main">{x.title}</span><Icon name="chevron" size={18} className="row-chev" /></summary>
-            <p>{x.text}</p>
-            {x.action && <button className="link-btn tip-act" onClick={() => { tap(); onAction(x.action!) }}>{t(`disc.act.${x.action}` as keyof Dict)}<Icon name="chevron" size={15} /></button>}
-          </details></li>))}</ul>
+      {!narrowed && hub && cur !== 'tips' && (() => { const x = sections.find(y => y.id === cur); return x && <section key={cur} className={`news-section${dir ? ` sec-${dir}` : ''}`}>
+        {x.id === 'mine' && <p className="news-topics">{topics.map(w => <button key={w} className="link-btn" onClick={() => { tap(); setQuery(w); window.scrollTo(0, 0) }}>{w}</button>)}</p>}
+        <StoryList stories={x.stories} now={now} onOpen={read} lead={x.id === 'today'} />
+      </section> })()}
+
+      {/* senza il servizio delle notizie (Alpha) o senza notizie scaricate: i consigli, con il loro titolo */}
+      {!narrowed && (hub ? cur === 'tips' : hub === null || !cloudFeature('news')) && <section key="tips" className={`news-section${dir ? ` sec-${dir}` : ''}`}>
+        {!hub && <h2 className="sec-title">{t('news.sec.tips')}</h2>}
+        <Tips lang={lang} onAction={onAction} />
       </section>}
 
       <p className="group-foot news-note">{t('news.note')}</p>
@@ -102,6 +110,33 @@ export function NewsScreen({ onAction }: { onAction: (a: NonNullable<Tip['action
         {filtersOpen && <FiltersPanel value={filter} lang={lang} onApply={apply} onCancel={() => setFiltersOpen(false)} />}
       </Sheet>
       <Sheet open={!!open} onClose={() => setOpen(null)}>{open && <StoryDetail story={open} now={now} />}</Sheet>
+    </div>
+  )
+}
+
+/** I consigli: i primi quattro, il resto a richiesta; sul computer in due colonne. Compatti, perché non sono notizie. */
+const TIPS_SHOWN = 4
+function Tips({ lang, onAction }: { lang: Parameters<typeof tips>[0]; onAction: (a: NonNullable<Tip['action']>) => void }) {
+  const { t } = useI18n()
+  const [all, setAll] = useState(false)
+  const list = tips(lang)
+  return <>
+    <ul className="group-list faq news-tips">{(all ? list : list.slice(0, TIPS_SHOWN)).map(x => (
+      <li key={x.id}><details><summary className="row"><span className="row-main">{x.title}</span><Icon name="chevron" size={18} className="row-chev" /></summary>
+        <p>{x.text}</p>
+        {x.action && <button className="link-btn tip-act" onClick={() => { tap(); onAction(x.action!) }}>{t(`disc.act.${x.action}` as keyof Dict)}<Icon name="chevron" size={15} /></button>}
+      </details></li>))}</ul>
+    {!all && list.length > TIPS_SHOWN && <button className="link-btn news-tips-all" onClick={() => { tap(); setAll(true) }}>{t('news.tipsAll', { n: list.length })}</button>}
+  </>
+}
+
+/** Le schede delle sezioni, come parole: Oggi, Finanza personale, Investimenti… e in fondo i Consigli. */
+function SectionTabs({ sections, current, onPick }: { sections: { id: string }[]; current: string; onPick: (id: string) => void }) {
+  const { t } = useI18n()
+  return (
+    <div className="text-tabs news-tabs" role="tablist" aria-label={t('nav.news')}>
+      {[...sections.map(x => x.id), 'tips'].map(id => <button key={id} type="button" role="tab" aria-selected={current === id} className={current === id ? 'on' : ''}
+        onClick={() => onPick(id)}>{t(id === 'tips' ? 'news.tipsTab' : `news.sec.${id}` as keyof Dict)}</button>)}
     </div>
   )
 }

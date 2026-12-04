@@ -6,7 +6,7 @@ import { PROFILE_PAGES, type ProfilePage } from '../profile/pages'
 export type { ProfilePage }
 
 export type Tab = 'home' | 'news' | 'analysis' | 'profile'
-export type AnalysisView = 'transactions' | 'month' | 'year' | 'calendar' | 'investments'
+export type AnalysisView = 'overview' | 'transactions' | 'month' | 'year' | 'calendar' | 'investments'
 
 export type Route =
   | { tab: 'home' }
@@ -14,9 +14,9 @@ export type Route =
   | { tab: 'analysis'; view: AnalysisView; month?: string; year?: number }   // month: "YYYY-MM"
   | { tab: 'profile'; page?: ProfilePage }
 
-/** Le viste di Analisi nell'ordine delle schede: prima le letture del mese e dell'anno, i movimenti in fondo. La prima è quella di partenza. */
+/** Le analisi del menu, in ordine: prima le letture del mese e dell'anno, i movimenti in fondo. Si parte dalla pagina generale ('overview'). */
 export const ANALYSIS_VIEWS: AnalysisView[] = ['month', 'year', 'calendar', 'investments', 'transactions']
-export const ANALYSIS_LABEL: Record<AnalysisView, keyof Dict> = { month: 'ana.month', year: 'ana.year', calendar: 'cal.title', investments: 'nav.investments', transactions: 'nav.transactions' }
+export const ANALYSIS_LABEL: Record<AnalysisView, keyof Dict> = { overview: 'nav.analysis', month: 'ana.month', year: 'ana.year', calendar: 'cal.title', investments: 'ana.investments', transactions: 'nav.transactions' }
 
 export function parse(hash: string): Route {
   const [path, query = ''] = hash.replace(/^#\/?/, '').split('?')
@@ -24,7 +24,7 @@ export function parse(hash: string): Route {
   const q = new URLSearchParams(query)
   if (a === 'news') return { tab: 'news' }
   if (a === 'analysis') {
-    const view = ANALYSIS_VIEWS.includes(b as AnalysisView) ? b as AnalysisView : ANALYSIS_VIEWS[0]
+    const view = ANALYSIS_VIEWS.includes(b as AnalysisView) ? b as AnalysisView : 'overview'
     const month = /^\d{4}-\d{2}$/.test(q.get('m') ?? '') ? q.get('m')! : undefined
     const year = /^\d{4}$/.test(q.get('y') ?? '') ? Number(q.get('y')) : undefined
     return { tab: 'analysis', view, ...(month ? { month } : {}), ...(year ? { year } : {}) }
@@ -41,7 +41,7 @@ export function format(r: Route): string {
   if (r.month) q.set('m', r.month)
   if (r.year) q.set('y', String(r.year))
   const qs = q.toString()
-  return `#/analysis/${r.view}${qs ? `?${qs}` : ''}`
+  return `#/analysis${r.view === 'overview' ? '' : `/${r.view}`}${qs ? `?${qs}` : ''}`
 }
 
 /** Cambia pagina. `replace`: senza aggiungere un passo alla cronologia (es. cambiare mese). */

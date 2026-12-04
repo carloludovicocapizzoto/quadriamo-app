@@ -123,6 +123,12 @@ Stato al 17 ottobre 2026, versione 0.20.0. ✅ pronto · 🟡 pronto, manca un p
   dura 0,08 s senza blocchi, una spesa aggiunta aggiorna la Home in 0,25 s. Prima della correzione: 0,70 s, 0,30 s e 0,43 s.
   La causa: ogni schermata ricalcolava tutti i mesi dall'inizio; ora i mesi stanno in una cache condivisa (`monthCache`)
   che vale finché movimenti e impostazioni non cambiano. Con pochi dati: apertura 0,16 s, ritorno 0,05 s.
+- ✅ 3/12, rifatta dopo Quadrino animato, 3D e Home a mattoni (Chrome, CPU 4 volte più lenta, 390×844, dati di esempio
+  e 2 anni di movimenti, 1.867). Prima apertura senza cache: 4G normale (9 Mbit/s) testo 0,36 s, Home pronta 0,81–0,88 s;
+  4G lenta (1,6 Mbit/s) testo 1,2 s, Home pronta 2,2 s (si scaricano 270 KB). Aperture successive 0,2 s. Cambio di schermata
+  0,03–0,14 s; Analisi la prima volta 0,37 s (i conti dell'anno), poi 0,06 s. Spesa nuova → Home aggiornata 0,12–0,15 s.
+  Home ferma 10 s con Quadrino che si muove: processore allo 0–1%. Dopo 90 cambi di schermata nodi, ascoltatori e memoria
+  stabili. Nessun errore.
 - ⚠️ Una spesa aggiunta ricalcola comunque tutti i mesi (i saldi si riportano di mese in mese): con molti anni di dati
   potrebbe servire un calcolo incrementale. Oggi non necessario.
 - ✅ Valutato e scartato: caricare Supabase solo quando serve. Dal 13/10 l'account è obbligatorio (tranne i dati di esempio), quindi a quasi

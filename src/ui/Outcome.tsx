@@ -11,11 +11,10 @@ export function Outcome({ value, currency, label, detail, totals, children }: {
   totals: { label: string; value: number | string | null }[]; children?: ReactNode
 }) {
   const { money } = useI18n()
-  // come i quattro blocchi della Home: un importo lungo (con la valuta in lettere, «34.758,45 USD») si rimpicciolisce per
-  // stare nella larghezza, invece di uscire dallo schermo sui telefoni stretti
-  const length = value == null ? 1 : money(Math.abs(value), currency).length
+  // un importo molto lungo (miliardi) si rimpicciolisce fino a stare nella larghezza, invece di uscire dallo schermo
+  const len = value == null ? 1 : money(Math.abs(value), currency).length
   return (
-    <section className="outcome" style={{ ['--amount-len' as string]: length }}>
+    <section className="outcome" style={{ ['--len' as string]: len }}>
       {value == null ? <span className="outcome-amount">—</span>
         : <Money className={`outcome-amount${value < 0 ? ' bad' : ''}`} value={Math.abs(value)} currency={currency} />}
       <p className="outcome-label">{label}</p>

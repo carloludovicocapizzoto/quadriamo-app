@@ -6,11 +6,13 @@
     <title>Quadriamo</title>
     <meta name="description" content="Your money, in four: the 55-20-15-10 budget planner." />
     <meta name="theme-color" content="#D6E2E6" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#1C3F52" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#241F1A" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- «default» e non «black-translucent»: su iOS 26, aperta dalla Home, con black-translucent la pagina è più corta
+         dell'altezza della barra di stato e la barra in basso resta staccata dal fondo (WebKit 301108, 301994) -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Quadriamo" />
   </head>
   <body>

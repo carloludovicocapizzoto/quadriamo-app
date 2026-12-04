@@ -4,7 +4,8 @@ body.sheet-open { overflow: hidden; }
 .bs-root { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; pointer-events: none;
   background: rgba(15,17,20,.36); opacity: 0; transition: opacity var(--d-base) var(--ease); }
 .bs-root.open { opacity: 1; pointer-events: auto; }
-.bs { width: min(560px, 100%); max-height: 88vh; overflow: auto; background: var(--glass-strong); border-radius: var(--r-lg) var(--r-lg) 0 0;
+/* fondo pieno, dello stesso colore delle parti fisse (maniglia, Salva): con il velo scuro dietro, il vetro creava fasce di due toni */
+.bs { width: min(560px, 100%); max-height: 88vh; overflow: auto; background: var(--bg); border-radius: var(--r-lg) var(--r-lg) 0 0;
   -webkit-backdrop-filter: saturate(160%) blur(24px); backdrop-filter: saturate(160%) blur(24px); border-top: .5px solid var(--glass-line);
   padding: 0 var(--s5) calc(var(--s6) + env(safe-area-inset-bottom)); outline: none;
   transform: translateY(105%); transition: transform var(--d-spring) var(--spring-snappy); }
@@ -16,6 +17,8 @@ body.sheet-open { overflow: hidden; }
 }
 .bs-grab { position: sticky; top: 0; display: grid; place-items: center; height: 26px; margin: 0 calc(-1 * var(--s5)); background: var(--bg); cursor: grab; touch-action: none; }
 .bs-grab i { width: 36px; height: 5px; border-radius: 3px; background: var(--fill-2); }
+/* al centro dello schermo (tablet e computer) il pannello non si trascina: la maniglia non serve, resta solo lo spazio */
+@media (min-width: 640px) { .bs-grab { cursor: auto; } .bs-grab i { display: none; } }
 .bs-title { font-size: var(--t-h2); margin: var(--s1) 0 var(--s4); }
 
 /* contenuti ricorrenti nei pannelli */

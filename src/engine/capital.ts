@@ -17,6 +17,23 @@ export interface CapitalPart {
   bigPurchases?: string[]          // con la regola "solo grandi acquisti": per cosa si può usare
   goalId?: string | null           // destinazione "obiettivo": collegata a un obiettivo che esiste già
   rule?: string                    // regola personalizzata, a parole
+  rate?: number | null             // tasso annuo lordo in % (es. 3 = 3%): un conto deposito, un conto che rende
+  compound?: Compound | null       // ogni quanto gli interessi si aggiungono al saldo (e poi rendono anche loro)
+}
+export type Compound = 'day' | 'week' | 'month'
+export const COMPOUNDS: Compound[] = ['day', 'week', 'month']
+
+/**
+ * Interessi di una parte da `from` a `to`, con l'interesse composto: a ogni giorno, settimana o mese compiuto
+ * gli interessi si aggiungono al saldo. Solo periodi interi (come fanno le banche); niente tasso = niente interessi.
+ */
+export function partInterest(p: Pick<CapitalPart, 'amount' | 'rate' | 'compound'>, from: string, to: string): number {
+  const rate = (p.rate ?? 0) / 100
+  if (!rate || p.amount <= 0 || to <= from) return 0
+  const days = (Date.parse(to) - Date.parse(from)) / 864e5
+  const n = p.compound === 'day' ? 365 : p.compound === 'week' ? 52 : 12
+  const periods = Math.floor(p.compound === 'day' ? days : p.compound === 'week' ? days / 7 : days / (365 / 12))
+  return Math.round(p.amount * (Math.pow(1 + rate / n, periods) - 1) * 100) / 100
 }
 export interface Capital {
   date: string                     // data di riferimento del saldo (YYYY-MM-DD)

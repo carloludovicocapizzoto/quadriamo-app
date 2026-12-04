@@ -8,7 +8,7 @@ import { LANGS, useI18n, type Lang } from '../../i18n/core'
 import { CURRENCIES } from '../names'
 import type { SettingsDraft } from './draft'
 
-export function GeneralSection({ d: { draft, edit, errors }, wizard }: { d: SettingsDraft; wizard: boolean }) {
+export function GeneralSection({ d: { draft, edit, errors }, wizard = false }: { d: SettingsDraft; wizard?: boolean }) {
   const { t, lang, setLang } = useI18n()
   return (
     <section className="group">

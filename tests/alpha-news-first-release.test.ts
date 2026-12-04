@@ -92,7 +92,7 @@ it('credit line: «Fonte: Istat · CC BY 4.0» links the licence; BCE links its 
   const istat = html({ attribution: 'Istat', licence_name: 'CC BY 4.0', licence_url: 'https://creativecommons.org/licenses/by/4.0/deed.it', rights_reference: 'https://www.istat.it/note-legali/' })
   expect(istat).toContain('Fonte: Istat')
   expect(istat).toMatch(/href="https:\/\/creativecommons.org\/licenses\/by\/4.0\/deed.it"[^>]*>CC BY 4.0</)
-  expect(html({ attribution: 'BCE', rights_reference: 'https://www.ecb.europa.eu/services/disclaimer/html/index.en.html' })).toMatch(/Fonte: BCE.*href="https:\/\/www.ecb.europa.eu\/services\/disclaimer\/html\/index.en.html"[^>]*>Condizioni d(&#x27;|')uso</)
+  expect(html({ attribution: 'BCE', rights_reference: 'https://www.ecb.europa.eu/services/disclaimer/html/index.en.html' })).toMatch(/Fonte: BCE.*href="https:\/\/www.ecb.europa.eu\/services\/disclaimer\/html\/index.en.html"[^>]*>Condizioni d(&#x27;|'|’)uso</)
   expect(html({ attribution: 'Istat', licence_name: 'CC BY 4.0', licence_url: 'javascript:alert(1)' })).not.toContain('javascript:')
   expect(html({ attribution: '' })).toBe('')
 })

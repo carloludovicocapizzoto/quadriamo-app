@@ -38,8 +38,8 @@ describe('documenti: singolari e plurali nelle quattro lingue', () => {
   it.each([
     ['it', '1 documento', '2 documenti'], ['en', '1 document', '2 documents'],
     ['fr', '1 document', '2 documents'], ['es', '1 documento', '2 documentos'],
-  ] as const)('%s: il riepilogo distingue uno e più documenti', (lang, one, many) => {
-    expect(render(lang, [doc('a', '2027-04-01')])).toContain(`>${one}</p>`)
+  ] as const)('%s: il riepilogo compare da due documenti in su, al plurale', (lang, one, many) => {
+    expect(render(lang, [doc('a', '2027-04-01')])).not.toContain(`>${one}</p>`)
     expect(render(lang, [doc('a', '2027-04-01'), doc('b', '2027-05-01')])).toContain(`>${many}</p>`)
   })
 

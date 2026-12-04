@@ -7,11 +7,13 @@ import { shownAmount } from '../../engine/bankNumbers'
  */
 export function Money({ value, currency, bare, className }: { value: number; currency: string; bare?: boolean; className?: string }) {
   const { lang } = useI18n()
-  const parts = new Intl.NumberFormat(lang, { style: 'currency', currency, useGrouping: 'always' as unknown as boolean }).formatToParts(shownAmount(value, currency))
+  const parts = new Intl.NumberFormat(lang, { style: 'currency', currency, currencyDisplay: 'narrowSymbol', useGrouping: 'always' as unknown as boolean }).formatToParts(shownAmount(value, currency))
   return (
     <span className={className}>
       {parts.map((p, i) => p.type === 'currency' ? (bare ? null : <span key={i} className="cur">{p.value}</span>)
-        : p.type === 'literal' && bare ? null : <span key={i}>{p.type === 'minusSign' ? '−' : p.value}</span>)}
+        : p.type === 'literal' && bare ? null
+        // il segno meno tipografico (−), largo come il +, non il trattino (-): come nella riga del movimento
+        : <span key={i}>{p.type === 'minusSign' ? '−' : p.value}</span>)}
     </span>
   )
 }

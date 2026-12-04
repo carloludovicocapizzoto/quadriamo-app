@@ -2,12 +2,14 @@
 // gli abbonamenti (quanto costano in un anno, i primi per costo) e i documenti (la prossima scadenza). Ognuno porta
 // alla sua pagina; senza dati non compaiono.
 import type { ReactNode } from 'react'
-import { addDays, agenda, daysBetween, linkedOccurrences, docStatus, makeDate, nextOccurrence, parseDate, periodSummary, recentIncrease, toneOf, yearlyCost } from '../../engine'
+import { KIND_SIDE, addDays, agenda, daysBetween, docStatus, linkedOccurrences, makeDate, nextOccurrence, parseDate, periodSummary, presetOf, recentIncrease, toneOf, yearlyCost, type CalEvent } from '../../engine'
+import type { Dict } from '../../i18n/en'
 import { useI18n } from '../../i18n/core'
 import { navigate } from '../../app/router'
 import { Monogram } from '../kit/Monogram'
 import { Money } from '../kit/Money'
 import type { WidgetCtx } from './widgets'
+import { press } from './press'
 
 type Box = (body: ReactNode, more?: () => void, attention?: boolean) => ReactNode
 
@@ -62,4 +64,35 @@ export function Documents({ c, box }: { c: WidgetCtx; box: Box }) {
     <p className="w-note">{s.state === 'expired' ? t(s.days === -1 ? 'doc.expiredAgoOne' : 'doc.expiredAgo', { n: -s.days }) : `${s.days === 0 ? t('doc.today') : t(s.days === 1 ? 'doc.inDaysOne' : 'doc.inDays', { n: s.days })} · ${date(next.date, { day: 'numeric', month: 'short', year: 'numeric' })}`}</p>
     {docs.length > 1 && <p className="w-note">{t(docs.length === 2 ? 'hw.docsMoreOne' : 'hw.docsMore', { n: docs.length - 1 })}</p>}
   </>, () => navigate({ tab: 'profile', page: 'documents' }), s.state !== 'ok')
+}
+
+/** Il programma: entrate e pagamenti che si ripetono, ognuno con la sua frequenza e la prossima volta; sopra quanto pesano in un mese. */
+export function Schedule({ c, box }: { c: WidgetCtx; box: Box }) {
+  const { t, date, money } = useI18n()
+  const cur = c.data.settings.currency
+  const k = (x: string) => x as keyof Dict
+  const list = c.data.settings.events
+    .filter(e => e.active && e.repeat && KIND_SIDE[e.kind] !== 'none' && (e.amount ?? 0) > 0)
+    .map(e => ({ e, next: nextOccurrence(e, c.today) }))
+    .filter((x): x is { e: CalEvent; next: string } => !!x.next)
+    .sort((a, b) => a.next.localeCompare(b.next))
+  if (!list.length) return null
+  // quanto pesa in un mese: ogni voce portata a un mese (una all'anno vale un dodicesimo)
+  const perMonth = (side: 'in' | 'out') => list.filter(x => KIND_SIDE[x.e.kind] === side).reduce((a, x) => a + yearlyCost(x.e) / 12, 0)
+  const out = perMonth('out'), inc = perMonth('in')
+  const every = (e: CalEvent) => {
+    const p = presetOf(e.repeat)
+    return p === 'custom' && e.repeat ? t('rp.customLine', { n: e.repeat.every, unit: t(k(`unit.${e.repeat.unit}`)) }) : t(k(`rp.${p}`))
+  }
+  return box(<>
+    <p className="w-big"><Money value={out} currency={cur} /><small> {t('hw.scheduleOut')}</small></p>
+    {inc > 0 && <p className="w-note">{t('hw.scheduleIn', { amount: money(inc, cur) })}</p>}
+    <ul className="w-rows w-sched">{list.slice(0, 5).map(({ e, next }) => {
+      const income = KIND_SIDE[e.kind] === 'in'
+      return <li key={e.id} {...press(() => c.onEvent?.(e.id, next))}><Monogram service={e.service} name={e.title} size={26} />
+        <span><span>{e.title}</span><small>{every(e)} · {date(next, { day: 'numeric', month: 'short' })}</small></span>
+        <Money className={income ? 'good-text' : undefined} value={income ? e.amount! : -e.amount!} currency={cur} /></li>
+    })}</ul>
+    {list.length > 5 && <p className="w-note">{list.length === 6 ? t('hw.scheduleMoreOne') : t('hw.scheduleMore', { n: list.length - 5 })}</p>}
+  </>, () => navigate({ tab: 'profile', page: 'recurring' }))
 }
