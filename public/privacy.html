@@ -28,7 +28,7 @@
     <ul>
       <li><b>Dati che inserisci nell’app</b>: movimenti (data, descrizione, importo, categoria), impostazioni, regole, investimenti. Sono salvati <b>sul tuo dispositivo</b> (archivio del browser).</li>
       <li><b>File importati</b> (estratti conto CSV): vengono letti <b>sul tuo dispositivo</b> e non vengono inviati a nessuno; nell’app restano solo le transazioni che confermi.</li>
-      <li><b>Account (facoltativo)</b>: se crei un account trattiamo <b>nome, cognome, indirizzo email</b>, la password (salvata solo in forma cifrata, nessuno può leggerla) e una <b>copia dei dati dell’app</b>, salvata sui server di Supabase nell’Unione europea (Francoforte).</li>
+      <li><b>Account (facoltativo)</b>: se crei un account trattiamo <b>nome, cognome, indirizzo email</b>, la password (salvata solo in forma cifrata, nessuno può leggerla) e una <b>copia dei dati dell’app</b>, sincronizzata tramite Supabase quando la sincronizzazione cloud è attiva.</li>
       <li><b>Profilo (facoltativo)</b>: le entrate mensili indicative, per cosa vuoi usare l’app, le carte o i conti che usi, se e dove hai investito. Sono <b>dati sensibili</b>: restano nei tuoi dati personali (sul dispositivo e, se hai l’account, nella tua copia online), leggibili solo dal tuo account. <b>Non li vede nessun altro, nemmeno chi gestisce Quadriamo</b>: non compaiono nell’area di amministrazione, non vengono condivisi né venduti. Li modifichi o cancelli quando vuoi (<b>Profilo → Dati personali → Il tuo profilo</b>).</li>
       <li><b>Foto profilo e paese (facoltativi)</b>: la foto che scegli, ridotta sul telefono a 256×256 pixel, e il paese di provenienza e di residenza. La foto è salvata in uno spazio privato che <b>puoi leggere solo tu</b> e il paese insieme ai tuoi dati. Non li vede nessun altro, nemmeno chi condivide un budget con te.</li>
       <li><b>Ricerca anonima (solo se la scegli)</b>: puoi inviare una copia del profilo <b>senza nome, email né account</b>, con le entrate solo per fascia (es. 1.500–2.000 €), legata solo a un codice casuale del tuo dispositivo. Usiamo solo i totali di almeno 5 schede, così nessuno è riconoscibile. La ritiri quando vuoi togliendo la spunta o cancellando il profilo.</li>
@@ -57,9 +57,10 @@
 
     <h2>4. Fornitori (responsabili del trattamento)</h2>
     <ul>
-      <li><b>Supabase</b>: database e accesso via email, server nell’Unione europea (Francoforte). Conserva account e dati sincronizzati, feedback, segnalazioni e i loro allegati, errori tecnici, statistiche anonime, iscrizioni alle notifiche e promemoria del calendario.</li>
+      <li><b>Supabase</b>: fornisce autenticazione e sincronizzazione cloud quando queste funzioni sono configurate per l’app.</li>
       <li><b>Servizi di notifica del browser</b> (Apple, Google, Mozilla): consegnano le notifiche, solo se le attivi.</li>
-      <li><b>GitHub (Microsoft)</b>: ospita il sito dell’app (GitHub Pages) e riceve i dati tecnici di navigazione. Può trattarli negli Stati Uniti, con le garanzie previste dal GDPR (EU-U.S. Data Privacy Framework e clausole contrattuali standard).</li>
+      <li><b>GitHub Pages</b>: il workflow configurato nel repository pubblica il sito pubblico ordinario.</li>
+      <li><b>Cloudflare Pages</b>: ospita l’app Alpha, distinta dal sito pubblico ordinario.</li>
       <li><b>Frankfurter</b> (frankfurter.dev): fornisce i cambi valuta della Banca Centrale Europea. Riceve solo l’elenco delle valute e i dati tecnici della richiesta, nessun dato del budget.</li>
       <li><b>Copertine Notizie Alpha (solo quando abilitate)</b>: le immagini autorizzate vengono caricate dal sito della fonte. Quel sito riceve l’indirizzo IP e i dati tecnici della richiesta, senza dati finanziari e senza il riferimento alla pagina Quadriamo. Le immagini non autorizzate sono sostituite da una grafica locale.</li>
       <li><b>CoinGecko</b> (coingecko.com): fornisce i prezzi delle crypto che hai tra gli investimenti. Riceve solo i nomi delle monete, le valute e i dati tecnici della richiesta: mai quante quote hai né altri importi.</li>
@@ -100,7 +101,7 @@
     <ul>
       <li><b>Data you enter in the app</b>: transactions (date, description, amount, category), settings, rules, investments. Stored <b>on your device</b> (browser storage).</li>
       <li><b>Imported files</b> (CSV bank statements): read <b>on your device</b> and never sent anywhere; only the transactions you confirm stay in the app.</li>
-      <li><b>Account (optional)</b>: if you create an account we process your <b>first name, last name, email address</b>, your password (stored only in encrypted form, nobody can read it) and a <b>copy of your app data</b>, stored on Supabase servers in the European Union (Frankfurt).</li>
+      <li><b>Account (optional)</b>: if you create an account we process your <b>first name, last name, email address</b>, your password (stored only in encrypted form, nobody can read it) and a <b>copy of your app data</b>, synced through Supabase when cloud sync is enabled.</li>
       <li><b>Profile (optional)</b>: your approximate monthly income, what you want to use the app for, the cards or accounts you use, whether and where you have invested. This is <b>sensitive data</b>: it stays in your personal data (on your device and, if you have an account, in your online copy), readable only by your account. <b>Nobody else sees it, not even the people running Quadriamo</b>: it does not appear in the admin area and is never shared or sold. Edit or delete it any time (<b>Profile → Personal details → Your profile</b>).</li>
       <li><b>Profile photo and country (optional)</b>: the photo you choose, reduced on your phone to 256×256 pixels, and your country of origin and residence. The photo is stored in a private space that <b>only you can read</b>, and the country with your data. Nobody else sees them, not even people you share a budget with.</li>
       <li><b>Anonymous research (only if you choose it)</b>: you can send a copy of your profile <b>without name, email or account</b>, with income only as a range (e.g. €1,500–2,000), linked only to a random code on your device. We only use totals of at least 5 forms, so nobody can be recognised. Withdraw it any time by unticking the box or deleting your profile.</li>
@@ -129,9 +130,10 @@
 
     <h2>4. Providers (processors)</h2>
     <ul>
-      <li><b>Supabase</b>: database and email sign-in, servers in the European Union (Frankfurt). Stores accounts and synced data, feedback, reports and their attachments, technical errors, anonymous statistics notification subscriptions and calendar reminders.</li>
+      <li><b>Supabase</b>: provides authentication and cloud synchronization when these features are configured for the app.</li>
       <li><b>Browser push services</b> (Apple, Google, Mozilla): deliver notifications, only if you turn them on.</li>
-      <li><b>GitHub (Microsoft)</b>: hosts the app website (GitHub Pages) and receives technical browsing data, possibly in the United States, with the safeguards required by the GDPR (EU-U.S. Data Privacy Framework and standard contractual clauses).</li>
+      <li><b>GitHub Pages</b>: the deployment workflow configured in the repository publishes the ordinary public website.</li>
+      <li><b>Cloudflare Pages</b>: hosts the Alpha app, separately from the ordinary public website.</li>
       <li><b>Frankfurter</b> (frankfurter.dev): provides European Central Bank exchange rates. It only receives the list of currencies and the technical request data, no budget data.</li>
       <li><b>Alpha News covers (only when enabled)</b>: approved images load from the source website. That website receives the IP address and technical request data, without financial data or the referring Quadriamo page. Unapproved images use a local graphic instead.</li>
       <li><b>CoinGecko</b> (coingecko.com): provides prices for the crypto in your investments. It only receives the coin names, the currencies and the technical request data: never how many units you hold or any other amount.</li>
@@ -171,7 +173,7 @@
     <ul>
       <li><b>Données que vous saisissez dans l’app</b> : opérations (date, description, montant, catégorie), réglages, règles, investissements. Elles sont enregistrées <b>sur votre appareil</b> (stockage du navigateur).</li>
       <li><b>Fichiers importés</b> (relevés bancaires CSV) : ils sont lus <b>sur votre appareil</b> et ne sont envoyés à personne ; seules les opérations que vous confirmez restent dans l’app.</li>
-      <li><b>Compte (facultatif)</b> : si vous créez un compte, nous traitons vos <b>prénom, nom et adresse e-mail</b>, votre mot de passe (enregistré uniquement sous forme chiffrée, personne ne peut le lire) et une <b>copie des données de l’app</b>, enregistrée sur les serveurs de Supabase dans l’Union européenne (Francfort).</li>
+      <li><b>Compte (facultatif)</b> : si vous créez un compte, nous traitons vos <b>prénom, nom et adresse e-mail</b>, votre mot de passe (enregistré uniquement sous forme chiffrée, personne ne peut le lire) et une <b>copie des données de l’app</b>, synchronisée via Supabase lorsque la synchronisation cloud est activée.</li>
       <li><b>Profil (facultatif)</b> : vos revenus mensuels approximatifs, l’usage que vous voulez faire de l’app, les cartes ou comptes que vous utilisez, si et où vous avez investi. Ce sont des <b>données sensibles</b> : elles restent dans vos données personnelles (sur l’appareil et, si vous avez un compte, dans votre copie en ligne), lisibles uniquement par votre compte. <b>Personne d’autre ne les voit, pas même ceux qui gèrent Quadriamo</b> : elles n’apparaissent pas dans l’espace d’administration et ne sont ni partagées ni vendues. Vous les modifiez ou les supprimez quand vous voulez (<b>Profil → Informations personnelles → Votre profil</b>).</li>
       <li><b>Photo de profil et pays (facultatifs)</b> : la photo que vous choisissez, réduite sur le téléphone à 256×256 pixels, et votre pays d’origine et de résidence. La photo est enregistrée dans un espace privé que <b>vous seul pouvez lire</b>, et le pays avec vos données. Personne d’autre ne les voit, pas même les personnes avec qui vous partagez un budget.</li>
       <li><b>Recherche anonyme (seulement si vous la choisissez)</b> : vous pouvez envoyer une copie de votre profil <b>sans nom, e-mail ni compte</b>, avec les revenus seulement par tranche (ex. 1 500–2 000 €), liée uniquement à un code aléatoire de votre appareil. Nous n’utilisons que des totaux d’au moins 5 fiches, ainsi personne n’est reconnaissable. Vous la retirez quand vous voulez en décochant la case ou en supprimant votre profil.</li>
@@ -200,9 +202,10 @@
 
     <h2>4. Prestataires (sous-traitants)</h2>
     <ul>
-      <li><b>Supabase</b> : base de données et connexion par e-mail, serveurs dans l’Union européenne (Francfort). Conserve les comptes et les données synchronisées, les avis, les signalements et leurs pièces jointes, les erreurs techniques, les statistiques anonymes, les inscriptions aux notifications et les rappels du calendrier.</li>
+      <li><b>Supabase</b> : fournit l’authentification et la synchronisation cloud lorsque ces fonctions sont configurées pour l’app.</li>
       <li><b>Services de notification du navigateur</b> (Apple, Google, Mozilla) : ils livrent les notifications, seulement si vous les activez.</li>
-      <li><b>GitHub (Microsoft)</b> : héberge le site de l’app (GitHub Pages) et reçoit les données techniques de navigation. Il peut les traiter aux États-Unis, avec les garanties prévues par le RGPD (EU-U.S. Data Privacy Framework et clauses contractuelles types).</li>
+      <li><b>GitHub Pages</b> : le workflow configuré dans le dépôt publie le site public ordinaire.</li>
+      <li><b>Cloudflare Pages</b> : héberge l’application Alpha, séparément du site public ordinaire.</li>
       <li><b>Frankfurter</b> (frankfurter.dev) : fournit les taux de change de la Banque centrale européenne. Il reçoit uniquement la liste des devises et les données techniques de la requête, aucune donnée du budget.</li>
     </ul>
 
@@ -241,7 +244,7 @@
     <ul>
       <li><b>Datos que introduces en la app</b>: movimientos (fecha, descripción, importe, categoría), ajustes, reglas, inversiones. Se guardan <b>en tu dispositivo</b> (almacenamiento del navegador).</li>
       <li><b>Archivos importados</b> (extractos bancarios CSV): se leen <b>en tu dispositivo</b> y no se envían a nadie; en la app solo quedan los movimientos que confirmas.</li>
-      <li><b>Cuenta (opcional)</b>: si creas una cuenta tratamos tu <b>nombre, apellidos y dirección de correo</b>, la contraseña (guardada solo de forma cifrada, nadie puede leerla) y una <b>copia de los datos de la app</b>, guardada en los servidores de Supabase en la Unión Europea (Fráncfort).</li>
+      <li><b>Cuenta (opcional)</b>: si creas una cuenta tratamos tu <b>nombre, apellidos y dirección de correo</b>, la contraseña (guardada solo de forma cifrada, nadie puede leerla) y una <b>copia de los datos de la app</b>, sincronizada mediante Supabase cuando está activa la sincronización en la nube.</li>
       <li><b>Perfil (opcional)</b>: tus ingresos mensuales aproximados, para qué quieres usar la app, las tarjetas o cuentas que usas, si has invertido y dónde. Son <b>datos sensibles</b>: se quedan en tus datos personales (en el dispositivo y, si tienes cuenta, en tu copia en línea), legibles solo desde tu cuenta. <b>Nadie más los ve, ni siquiera quien gestiona Quadriamo</b>: no aparecen en el área de administración y no se comparten ni se venden. Los cambias o borras cuando quieras (<b>Perfil → Datos personales → Tu perfil</b>).</li>
       <li><b>Foto de perfil y país (opcionales)</b>: la foto que eliges, reducida en el teléfono a 256×256 píxeles, y tu país de origen y de residencia. La foto se guarda en un espacio privado que <b>solo puedes leer tú</b>, y el país junto con tus datos. Nadie más los ve, ni siquiera quien comparte un presupuesto contigo.</li>
       <li><b>Investigación anónima (solo si la eliges)</b>: puedes enviar una copia de tu perfil <b>sin nombre, correo ni cuenta</b>, con los ingresos solo por tramo (p. ej. 1.500–2.000 €), vinculada solo a un código aleatorio de tu dispositivo. Solo usamos totales de al menos 5 fichas, así nadie es reconocible. La retiras cuando quieras desmarcando la casilla o borrando tu perfil.</li>
@@ -270,9 +273,10 @@
 
     <h2>4. Proveedores (encargados del tratamiento)</h2>
     <ul>
-      <li><b>Supabase</b>: base de datos y acceso por correo, servidores en la Unión Europea (Fráncfort). Guarda las cuentas y los datos sincronizados, las opiniones, los informes y sus adjuntos, los errores técnicos, las estadísticas anónimas, las suscripciones a notificaciones y los recordatorios del calendario.</li>
+      <li><b>Supabase</b>: proporciona autenticación y sincronización en la nube cuando estas funciones están configuradas para la app.</li>
       <li><b>Servicios de notificación del navegador</b> (Apple, Google, Mozilla): entregan las notificaciones, solo si las activas.</li>
-      <li><b>GitHub (Microsoft)</b>: aloja el sitio de la app (GitHub Pages) y recibe los datos técnicos de navegación. Puede tratarlos en Estados Unidos, con las garantías previstas por el RGPD (EU-U.S. Data Privacy Framework y cláusulas contractuales tipo).</li>
+      <li><b>GitHub Pages</b>: el flujo de publicación configurado en el repositorio publica el sitio público ordinario.</li>
+      <li><b>Cloudflare Pages</b>: aloja la app Alpha, por separado del sitio público ordinario.</li>
       <li><b>Frankfurter</b> (frankfurter.dev): proporciona los tipos de cambio del Banco Central Europeo. Solo recibe la lista de divisas y los datos técnicos de la petición, ningún dato del presupuesto.</li>
     </ul>
 

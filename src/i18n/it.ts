@@ -1403,6 +1403,8 @@ const it: Dict = {
   'prof.activeDays': "Giorni attivi",
   'prof.guest': "Ospite",
   'prof.guestHint': "Stai provando Quadriamo con i dati di esempio. Crea un account per usare i tuoi.",
+  'prof.guestAccountHint': "I tuoi dati restano su questo dispositivo finché non accedi o crei un account per sincronizzarli.",
+  'prof.guestLocalHint': "Stai usando una copia locale: i tuoi dati restano su questo dispositivo.",
   'prof.signIn': "Accedi o crea un account",
   'prof.plan': "Il tuo piano",
   'prof.budget': "Budget, regola e categorie",

@@ -1403,6 +1403,8 @@ const en = {
   'prof.activeDays': "Active days",
   'prof.guest': "Guest",
   'prof.guestHint': "You’re trying Quadriamo with sample data. Create an account to use your own.",
+  'prof.guestAccountHint': "Your data stays on this device until you sign in or create an account to sync it.",
+  'prof.guestLocalHint': "You’re using a local copy. Your data stays on this device.",
   'prof.signIn': "Sign in or create an account",
   'prof.plan': "Your plan",
   'prof.budget': "Budget, rule and categories",

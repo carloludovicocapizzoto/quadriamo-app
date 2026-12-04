@@ -1403,6 +1403,8 @@ const fr: Dict = {
   'prof.activeDays': "Jours actifs",
   'prof.guest': "Invité",
   'prof.guestHint': "Vous essayez Quadriamo avec des données d’exemple. Créez un compte pour utiliser les vôtres.",
+  'prof.guestAccountHint': "Vos données restent sur cet appareil jusqu’à votre connexion ou la création d’un compte pour les synchroniser.",
+  'prof.guestLocalHint': "Vous utilisez une copie locale. Vos données restent sur cet appareil.",
   'prof.signIn': "Se connecter ou créer un compte",
   'prof.plan': "Votre formule",
   'prof.budget': "Budget, règle et catégories",

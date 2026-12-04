@@ -79,7 +79,7 @@ export function ProfileScreen({ page, onPage, data, streak, today, onLogin, onAd
         <Avatar name={sync.user ? name : null} />
         <div className="me-text">
           <h1>{name}{hasProEntitlementBadge(plan) && <span className="pro-badge">Pro</span>}</h1>
-          <p>{sync.user ? <>{sync.user.email}{!sync.user.emailConfirmed && <span className="warn-text"> · {t('personal.unverified')}</span>}</> : t('prof.guestHint')}</p>
+          <p>{sync.user ? <>{sync.user.email}{!sync.user.emailConfirmed && <span className="warn-text"> · {t('personal.unverified')}</span>}</> : t(data.demo ? 'prof.guestHint' : sync.enabled ? 'prof.guestAccountHint' : 'prof.guestLocalHint')}</p>
         </div>
       </header>
       {!sync.user && sync.enabled && <button className="btn primary wide me-signin" onClick={onLogin}>{t('prof.signIn')}</button>}
