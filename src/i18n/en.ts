@@ -366,6 +366,7 @@ const en = {
   'inv.sell': "Sale",
   'inv.buy': "Purchase",
   'inv.trades': "Purchases and sales",
+  'inv.tradeCapabilityHint': "The server has not confirmed support for this ledger format yet. Purchases, sales, and deletions are disabled; your other data remains available.",
   'inv.priceHint': "Write the price when you check your broker: every update becomes a point on the chart.",
   'inv.trendEmpty': "Add a purchase or update the price: you’ll see how it changes over time here.",
   'inv.lastPrice': "last price {price}",

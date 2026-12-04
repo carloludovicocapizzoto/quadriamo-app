@@ -2,6 +2,13 @@ import { position, sortedTrades, type Holding, type PricePoint, type Trade } fro
 import type { AppData } from '../store/types'
 
 export interface RemoteDocument { protocol: number; revision: string; mode: 'legacy' | 'protected' | 'paused'; document: AppData | null; activationAllowed?: boolean; portfolioSchema?: number }
+export const usesPortfolioLedgerV1 = (data: AppData | null | undefined): boolean => {
+  const investments = data?.investments
+  return !!investments && (investments.ledgerSchema === 1 || Array.isArray(investments.holdings) && investments.holdings.some(holding =>
+    !!holding && typeof holding === 'object' && (holding.tradeLedgerVersion === 1 || Object.hasOwn(holding, 'opening') || Object.hasOwn(holding, 'deletedTrades'))))
+}
+export const hasPortfolioLedgerCapability = (remote: RemoteDocument | null | undefined) =>
+  remote?.mode === 'protected' && Number.isSafeInteger(remote.portfolioSchema) && (remote.portfolioSchema ?? 0) >= 1
 export interface PendingWrite { id: string; expected: string; document: AppData; localAtStart: AppData | null }
 export interface DataConflict { id: string; paths: string[]; base: RemoteDocument | null; local: AppData | null; remote: RemoteDocument; cause?: 'revision' | 'expired-receipt' }
 export interface RecoveryCopy { id: string; at: string; reason: 'resolution' | 'local-conflict' | 'retry' | 'expired-receipt' | 'restore'; local: AppData | null; remote: AppData | null; base: AppData | null }
@@ -13,6 +20,8 @@ export interface CloudState {
   activationBlocked?: boolean
   portfolioWritesBlocked?: boolean
 }
+export const canWritePortfolioLedger = (scopeKind: string, cloud?: Pick<CloudState, 'base' | 'portfolioWritesBlocked'> | null) =>
+  scopeKind !== 'account' || (hasPortfolioLedgerCapability(cloud?.base) && !cloud?.portfolioWritesBlocked)
 export const emptyCloud = (): CloudState => ({ format: 1, base: null, pending: null, conflict: null, recovery: [], status: 'idle' })
 export const clone = <T,>(v: T): T => structuredClone(v)
 /** UUIDv7 embeds the creation time so the server can reject an unreceipted replay after retention. */
@@ -119,32 +128,68 @@ interface TradeLedger { trades: Trade[]; deletedTrades: Record<string, string>; 
 function mergeTradeLedger(base: Fields, local: Fields, remote: Fields, at: string, m: Merge): TradeLedger {
   const docs = [base, local, remote], hasTrades = docs.some(d => Object.hasOwn(d, 'trades'))
   const hasDeletes = docs.some(d => Object.hasOwn(d, 'deletedTrades'))
+  if (m.choices[at + '/trades']) {
+    const source = m.choices[at + '/trades'] === 'local' ? local : remote
+    const tombstones = isFields(source.deletedTrades) ? clone(source.deletedTrades) as Record<string, string> : Object.create(null) as Record<string, string>
+    return { trades: sortedTrades(Array.isArray(source.trades) ? source.trades as Trade[] : []), deletedTrades: tombstones,
+      hasTrades: Object.hasOwn(source, 'trades'), hasDeletes: Object.hasOwn(source, 'deletedTrades') }
+  }
   const lists = docs.map(d => Array.isArray(d.trades) ? d.trades as Fields[] : [])
   const tombs = docs.map(d => isFields(d.deletedTrades) ? d.deletedTrades : {})
   const maps = lists.map(() => new Map<string, Fields>())
   let valid = true
   for (let i = 0; i < lists.length; i++) for (const trade of lists[i]) {
     if (!isFields(trade) || typeof trade.id !== 'string' || !trade.id || typeof trade.date !== 'string'
-      || typeof trade.units !== 'number' || !Number.isFinite(trade.units) || typeof trade.price !== 'number' || !Number.isFinite(trade.price)) { valid = false; continue }
+      || typeof trade.units !== 'number' || !Number.isFinite(trade.units) || typeof trade.price !== 'number' || !Number.isFinite(trade.price)
+      || Object.hasOwn(trade, 'sequence') && (!Number.isSafeInteger(trade.sequence) || (trade.sequence as number) < 0)) { valid = false; continue }
     if (maps[i].has(trade.id)) valid = false
     maps[i].set(trade.id as string, trade)
   }
-  if (!docs.every(d => !Object.hasOwn(d, 'deletedTrades') || isFields(d.deletedTrades))) valid = false
+  if (!docs.every(d => !Object.hasOwn(d, 'deletedTrades') || isFields(d.deletedTrades)
+    && Object.values(d.deletedTrades).every(at => typeof at === 'string' && Number.isFinite(Date.parse(at))))) valid = false
   if (!valid) m.paths.push(at + '/trades')
   const ids = new Set([...maps.flatMap(map => [...map.keys()]), ...tombs.flatMap(t => Object.keys(t))])
   const trades: Trade[] = [], deletedTrades: Record<string, string> = Object.create(null)
+  const sameTradeExceptSequence = (a: Fields | null, b: Fields | null) => {
+    if (!a || !b) return a === b
+    const left = { ...a }, right = { ...b }; delete left.sequence; delete right.sequence
+    return equal(left, right)
+  }
   for (const id of ids) {
     const state = (side: number) => ({ trade: maps[side].get(id) ?? null, deletedAt: Object.hasOwn(tombs[side], id) ? tombs[side][id] : null })
     const b = state(0), l = state(1), r = state(2), path = at + '/trades/' + id
+    const localSequenceOnly = l.deletedAt === b.deletedAt && sameTradeExceptSequence(l.trade, b.trade) && !equal(l.trade, b.trade)
+    const remoteSequenceOnly = r.deletedAt === b.deletedAt && sameTradeExceptSequence(r.trade, b.trade) && !equal(r.trade, b.trade)
     let next: ReturnType<typeof state> | null
     if (equal(l, r) || equal(r, b)) next = l
     else if (equal(l, b)) next = r
+    else if (remoteSequenceOnly && !localSequenceOnly) next = l
+    else if (localSequenceOnly && !remoteSequenceOnly) next = r
     else if (!l.trade && !r.trade && typeof l.deletedAt === 'string' && typeof r.deletedAt === 'string') {
       next = { trade: null, deletedAt: l.deletedAt > r.deletedAt ? l.deletedAt : r.deletedAt }
     } else if (m.choices[path]) next = m.choices[path] === 'local' ? l : r
     else { m.paths.push(path); continue }
     if (typeof next.deletedAt === 'string') deletedTrades[id] = next.deletedAt
     if (next.trade && typeof next.deletedAt !== 'string') trades.push(next.trade as unknown as Trade)
+  }
+  const byDay = new Map<string, Trade[]>()
+  for (const trade of trades) byDay.set(trade.date, [...(byDay.get(trade.date) ?? []), trade])
+  for (const [date, group] of byDay) {
+    if (!group.some(t => t.units > 0) || !group.some(t => t.units < 0)) continue
+    const explicit = group.every(t => Number.isSafeInteger(t.sequence) && (t.sequence ?? -1) >= 0)
+      && new Set(group.map(t => t.sequence)).size === group.length
+    const inherited = lists[0].filter(t => isFields(t) && t.date === date).length === group.length
+      && group.every(t => { const before = maps[0].get(t.id); return before && equal(before, t) })
+    if (!explicit && !inherited) m.paths.push(at + '/trades')
+  }
+  for (const group of byDay.values()) {
+    const sequences = group.map(t => t.sequence)
+    if (!group.every(t => Number.isSafeInteger(t.sequence) && (t.sequence ?? -1) >= 0)
+      || new Set(sequences).size === group.length) continue
+    sortedTrades(group).forEach((trade, sequence) => {
+      const index = trades.findIndex(item => item.id === trade.id)
+      if (index >= 0) trades[index] = { ...trade, sequence }
+    })
   }
   return { trades: sortedTrades(trades), deletedTrades, hasTrades, hasDeletes }
 }

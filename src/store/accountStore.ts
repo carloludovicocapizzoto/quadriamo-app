@@ -1,7 +1,7 @@
 import { reducer, type Action, type AppData, type State } from './state'
 import { loadData, saveData } from './persist'
 import { scopeKey, type DataScope, type ScopeLease } from './scope'
-import { clone, emptyCloud, equal, reconcile, type CloudState } from '../sync/protocol'
+import { canWritePortfolioLedger, clone, emptyCloud, equal, reconcile, usesPortfolioLedgerV1, type CloudState } from '../sync/protocol'
 
 export interface AccountSnapshot {
   state: State
@@ -43,6 +43,21 @@ export class AccountStore {
     if (!this.snapshot.state.loaded || action.type === 'load' || this.scope.kind === 'guest') return
     const state = reducer(this.snapshot.state, action)
     if (state.data === this.snapshot.state.data) return
+    const cloudNow = this.snapshot.cloud
+    const portfolioChanged = !equal(this.snapshot.state.data?.investments, state.data?.investments)
+    const ledgerContext = usesPortfolioLedgerV1(this.snapshot.state.data) || usesPortfolioLedgerV1(state.data)
+      || usesPortfolioLedgerV1(cloudNow?.base?.document) || usesPortfolioLedgerV1(cloudNow?.pending?.document)
+      || usesPortfolioLedgerV1(cloudNow?.pending?.localAtStart) || usesPortfolioLedgerV1(cloudNow?.conflict?.local)
+      || usesPortfolioLedgerV1(cloudNow?.conflict?.remote.document)
+    const capabilityUnverified = !canWritePortfolioLedger('account', cloudNow)
+    if (this.scope.kind === 'account' && portfolioChanged && ledgerContext && capabilityUnverified) {
+      const cloud = clone(cloudNow ?? emptyCloud())
+      cloud.portfolioWritesBlocked = true; cloud.status = 'upgrade'
+      this.changes++
+      this.emit({ cloud, dirty: true })
+      this.enqueue() // persiste il feedback senza salvare il trade rifiutato
+      return
+    }
     // Il runtime impedisce di promuovere campioni a dati personali, anche quando un import perde il flag demo.
     if (this.scope.kind === 'account' && state.data?.demo) return
     if (this.scope.kind === 'demo' && state.data && !state.data.demo) return

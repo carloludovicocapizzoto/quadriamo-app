@@ -366,6 +366,7 @@ const es: Dict = {
   'inv.sell': "Venta",
   'inv.buy': "Compra",
   'inv.trades': "Compras y ventas",
+  'inv.tradeCapabilityHint': "El servidor aún no ha confirmado que admita este formato de registro. Las compras, ventas y eliminaciones están desactivadas; los demás datos siguen disponibles.",
   'inv.priceHint': "Escribe el precio cuando lo mires en tu bróker: cada actualización es un punto del gráfico.",
   'inv.trendEmpty': "Añade una compra o actualiza el precio: aquí verás cómo cambia con el tiempo.",
   'inv.lastPrice': "último precio {price}",

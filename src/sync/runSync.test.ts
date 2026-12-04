@@ -61,6 +61,20 @@ const ledgerPortfolio = (trade?: { id: string; date: string; units: number; pric
 }
 
 describe('qsync compatibile con portafogli legacy e ledger versionato', () => {
+  it('blocca il trade v1 al confine AccountStore ma lascia sincronizzare un movimento schema 5', async () => {
+    const f = await fixture(), existing = clone(f.storage.getSnapshot().state.data!)
+    f.storage.dispatch({ type: 'replace', data: ledgerPortfolio({ id: 'buy-blocked', date: '2026-10-20', units: 1, price: 120 }) })
+    await f.storage.flush()
+    expect(f.storage.getSnapshot().state.data).toEqual(existing)
+    expect(f.storage.getSnapshot().cloud).toMatchObject({ status: 'upgrade', portfolioWritesBlocked: true })
+    expect(f.write).not.toHaveBeenCalled()
+    await add(f.storage, 'ordinary-movement')
+    expect(await runSync(f.job)).toBe('ok')
+    expect(f.remote().document?.transactions.map(t => t.id)).toContain('ordinary-movement')
+    expect(f.remote().document?.investments).toBeUndefined()
+    expect(f.storage.getSnapshot().cloud?.portfolioWritesBlocked).toBe(false)
+  })
+
   it('continua a sincronizzare i normali aggiornamenti schema 5 di prezzo, PAC e deposito senza capability ledger', async () => {
     const f = await fixture(true, legacyPortfolio()), next = clone(f.storage.getSnapshot().state.data!)
     next.investments!.holdings[0] = withPrice(next.investments!.holdings[0], 112, '2026-10-19')
@@ -75,9 +89,8 @@ describe('qsync compatibile con portafogli legacy e ledger versionato', () => {
 
   it('blocca il ledger v1 senza capability lasciando draft e outbox pendente identici', async () => {
     const f = await fixture(false), local = ledgerPortfolio({ id: 'buy-local', date: '2026-10-20', units: 1, price: 120 })
-    f.storage.dispatch({ type: 'replace', data: local }); await f.storage.flush()
     const pending = { id: 'synthetic-op', expected: '1', document: clone(local), localAtStart: make() }
-    await f.storage.updateCloud(f.job.lease, ({ data, cloud }) => { cloud.pending = clone(pending); cloud.status = 'pending'; return { data, cloud } })
+    await f.storage.updateCloud(f.job.lease, ({ cloud }) => { cloud.pending = clone(pending); cloud.status = 'pending'; return { data: clone(local), cloud } })
     expect(await runSync(f.job)).toBe('upgrade')
     expect(f.storage.getSnapshot().state.data).toEqual(local)
     expect(f.storage.getSnapshot().cloud?.pending).toEqual(pending)
@@ -111,6 +124,27 @@ describe('qsync compatibile con portafogli legacy e ledger versionato', () => {
     expect(await runSync(f.job)).toBe('upgrade')
     expect(f.storage.getSnapshot().state.data).toEqual(legacyDraft)
     expect(f.write).not.toHaveBeenCalled()
+  })
+
+  it('non importa un ledger remoto legacy-mode privo di capability quando manca una base locale', async () => {
+    const f = await fixture(false, ledgerPortfolio())
+    f.job.read = async () => ({ ...clone(f.remote()), mode: 'legacy', portfolioSchema: undefined })
+    expect(await runSync(f.job)).toBe('upgrade')
+    expect(f.storage.getSnapshot().state.data).toBeNull()
+    expect(f.storage.getSnapshot().cloud?.base).toBeNull()
+    expect(f.storage.getSnapshot().cloud?.portfolioWritesBlocked).toBe(true)
+    expect(f.write).not.toHaveBeenCalled()
+  })
+
+  it('revoca il gate locale quando il server protetto perde la capability osservata in precedenza', async () => {
+    const f = await fixture(true, legacyPortfolio(), 1)
+    f.job.read = async () => ({ ...clone(f.remote()), portfolioSchema: undefined })
+    expect(await runSync(f.job)).toBe('ok')
+    expect(f.storage.getSnapshot().cloud?.base?.portfolioSchema).toBeUndefined()
+    f.storage.dispatch({ type: 'replace', data: ledgerPortfolio({ id: 'revoked-cap-buy', date: '2026-10-20', units: 1, price: 120 }) })
+    await f.storage.flush()
+    expect(f.storage.getSnapshot().state.data?.investments).toEqual(f.remote().document?.investments)
+    expect(f.storage.getSnapshot().cloud).toMatchObject({ status: 'upgrade', portfolioWritesBlocked: true })
   })
 
   it('riconcilia due acquisti offline distinti a livello trade e fa convergere il retry CAS', async () => {

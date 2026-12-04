@@ -7,6 +7,7 @@ import {
 } from '../engine'
 import { useI18n } from '../i18n/core'
 import { useStore } from '../store/context'
+import { canWritePortfolioLedger } from '../sync/protocol'
 import { newId } from '../store/state'
 import { decimalText } from './kit/decimal'
 import { Money } from './kit/Money'
@@ -29,7 +30,9 @@ export function InvestmentsView({ settings, transactions, today, year, onYear }:
 }) {
   const { t, money, lang, date } = useI18n()
   const num = (v: number | null | undefined) => decimalText(v, lang)
-  const { state, dispatch } = useStore()
+  const { state, dispatch, storage, lease } = useStore()
+  const cloud = storage?.getSnapshot().cloud
+  const ledgerWritesAllowed = canWritePortfolioLedger(lease?.scope.kind ?? 'guest', cloud)
   const inv: Investments = state.data?.investments ?? emptyInvestments()
   const cur = settings.currency
   const pct = (n: number | null) => n == null ? '—' : new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format(n)
@@ -131,6 +134,7 @@ export function InvestmentsView({ settings, transactions, today, year, onYear }:
 
       <Sheet open={!!open && (hIdx >= 0 || dIdx >= 0 || open.kind === 'pac')} onClose={() => setOpen(null)} title={sheetTitle}>
         {hIdx >= 0 && <HoldingDetail holding={inv.holdings[hIdx]} settings={settings} today={today}
+          ledgerWritesAllowed={ledgerWritesAllowed}
           onChange={h => save(x => { x.holdings[hIdx] = h })}
           onDelete={() => { setOpen(null); save(x => { x.holdings.splice(hIdx, 1) }) }} />}
         {dIdx >= 0 && <DepositDetail deposit={inv.deposits[dIdx]} currency={cur} today={today}

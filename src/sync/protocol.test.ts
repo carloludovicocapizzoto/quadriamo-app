@@ -54,9 +54,22 @@ describe('three-way synchronization', () => {
     expect(ab.document).toEqual(ba.document)
     const holding = ab.document!.investments!.holdings[0]
     expect(holding.trades!.map(t => t.id)).toEqual(['buy-a', 'buy-b'])
+    expect(holding.trades!.map(t => t.sequence)).toEqual([0, 1])
     expect(position(holding)).toMatchObject({ units: 12, costBasis: 1250 })
     expect(position(holding).avgPrice).toBeCloseTo(1250 / 12, 12)
     expect(holding.units).toBe(12) // snapshot legacy coerente col ledger
+  })
+  it('chiede una scelta per buy/sell offline con lo stesso ordine intragiornaliero', () => {
+    const base = make() as AppData
+    base.investments = { ...emptyInvestments(), ledgerSchema: 1, holdings: [{ id: 'h', name: 'ETF', units: 0, avgPrice: null,
+      tradeLedgerVersion: 1, opening: { units: 0, cost: 0 } }] }
+    const local = clone(base), remote = clone(base)
+    local.investments!.holdings[0] = recordTrade(local.investments!.holdings[0], { id: 'a-buy', date: '2026-10-20', units: 1, price: 100 })
+    remote.investments!.holdings[0] = recordTrade(remote.investments!.holdings[0], { id: 'z-sell', date: '2026-10-20', units: -1, price: 110 })
+    const path = '/investments/holdings/h/trades', conflict = reconcile(base, local, remote)
+    expect(conflict.paths).toEqual([path])
+    expect(conflict.document!.investments!.holdings[0].trades).toHaveLength(2)
+    expect(reconcile(base, local, remote, { [path]: 'local' }).document!.investments!.holdings[0].trades!.map(t => t.id)).toEqual(['a-buy'])
   })
   it('conserva entrambi i lati di vendite concorrenti eccedenti e richiede una scelta', () => {
     const base = make() as AppData

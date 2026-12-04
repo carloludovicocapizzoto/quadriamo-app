@@ -16,8 +16,8 @@ import { YearNav } from './YearView'
 
 const TYPES = ['etf', 'stock', 'bond', 'fund', 'crypto', 'other'] as const
 
-export function HoldingDetail({ holding: h, settings, today, onChange, onDelete }: {
-  holding: Holding; settings: Settings; today: string; onChange: (h: Holding) => void; onDelete: () => void
+export function HoldingDetail({ holding: h, settings, today, onChange, onDelete, ledgerWritesAllowed = true }: {
+  holding: Holding; settings: Settings; today: string; onChange: (h: Holding) => void; onDelete: () => void; ledgerWritesAllowed?: boolean
 }) {
   const { t, lang, money, date } = useI18n()
   const cur = settings.currency
@@ -39,7 +39,7 @@ export function HoldingDetail({ holding: h, settings, today, onChange, onDelete 
   const owned = pos.units ?? 0
   const canAdd = !!units && units > 0 && !!unitPrice && unitPrice > 0 && !!tDate && tDate <= today && (side === 'buy' || units <= owned)
   const add = () => {
-    if (!canAdd) return
+    if (!canAdd || !ledgerWritesAllowed) return
     tap()
     onChange(recordTrade(h, { id: newId(), date: tDate, units: side === 'buy' ? units! : -units!, price: unitPrice! }))
     setTUnits(''); setTPrice('')
@@ -64,6 +64,7 @@ export function HoldingDetail({ holding: h, settings, today, onChange, onDelete 
     <p className="group-foot">{t('inv.priceHint')}</p>
 
     <h3 className="sec-title">{t('inv.trades')}</h3>
+    {!ledgerWritesAllowed && <p className="small muted" role="note">{t('inv.tradeCapabilityHint')}</p>}
     {trades.length ? <ul className="group-list">
       {trades.map(x => (
         <li key={x.id}><div className="row">
@@ -71,7 +72,7 @@ export function HoldingDetail({ holding: h, settings, today, onChange, onDelete 
             <small>{date(x.date, { day: 'numeric', month: 'short', year: 'numeric' })} · {t(Math.abs(x.units) === 1 ? 'inv.tradeLineOne' : 'inv.tradeLine', { n: decimalText(Math.abs(x.units), lang), price: money(x.price, hcur) })}
               {pos.gains[x.id] != null && <> · <span className={pos.gains[x.id] < 0 ? 'bad-text' : 'good-text'}>{t(pos.gains[x.id] < 0 ? 'inv.saleLoss' : 'inv.saleGain', { amount: money(Math.abs(pos.gains[x.id]), hcur) })}</span></>}</small></span>
           <span className={`row-value${x.units < 0 ? ' good-text' : ''}`}>{x.units >= 0 ? '−' : '+'}<Money value={Math.abs(x.units) * x.price} currency={hcur} /></span>
-          <button className="icon-btn trade-del" aria-label={t('action.delete')} onClick={() => { tap(); onChange(deleteTrade(h, x.id)) }}>×</button>
+          <button className="icon-btn trade-del" data-testid="trade-delete" aria-label={t('action.delete')} disabled={!ledgerWritesAllowed} onClick={() => { if (!ledgerWritesAllowed) return; tap(); onChange(deleteTrade(h, x.id)) }}>×</button>
         </div></li>
       ))}
     </ul> : <p className="small muted">{t('inv.tradesEmpty')}</p>}
@@ -86,7 +87,7 @@ export function HoldingDetail({ holding: h, settings, today, onChange, onDelete 
           <span className="txs-unit"><input inputMode="decimal" placeholder="0" value={tPrice} onChange={e => setTPrice(e.target.value)} /><i>{sym}</i></span></label>
       </div>
       {side === 'sell' && units != null && units > owned && <p className="bad-text small">{t('inv.sellTooMany', { n: decimalText(owned, lang) })}</p>}
-      <button className="btn wide" disabled={!canAdd} onClick={add}>{side === 'buy' ? t('inv.addBuy') : t('inv.addSell')}</button>
+      <button className="btn wide" data-testid="trade-submit" disabled={!canAdd || !ledgerWritesAllowed} onClick={add}>{side === 'buy' ? t('inv.addBuy') : t('inv.addSell')}</button>
     </div>
 
     <details className="holding-more">

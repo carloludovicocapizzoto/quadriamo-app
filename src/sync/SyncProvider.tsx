@@ -81,7 +81,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer)
   }, [lease, snapshot?.cloud?.cooldownUntil, syncNow])
 
-  const visibleStatus: SyncStatus = snapshot?.error ? 'error' : snapshot?.dirty ? 'pending'
+  const visibleStatus: SyncStatus = snapshot?.error ? 'error' : snapshot?.cloud?.portfolioWritesBlocked ? 'upgrade' : snapshot?.dirty ? 'pending'
     : snapshot?.cloud?.conflict ? 'conflict' : status === 'syncing' || status === 'error' || status === 'offline' ? status : snapshot?.cloud?.status === 'pending' ? 'pending' : status
   const activate = async () => {
     if (running.current || !lease.current()) return

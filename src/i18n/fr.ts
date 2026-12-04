@@ -366,6 +366,7 @@ const fr: Dict = {
   'inv.sell': "Vente",
   'inv.buy': "Achat",
   'inv.trades': "Achats et ventes",
+  'inv.tradeCapabilityHint': "Le serveur n’a pas encore confirmé la prise en charge de ce format de registre. Les achats, ventes et suppressions sont désactivés ; vos autres données restent disponibles.",
   'inv.priceHint': "Saisissez le prix quand vous consultez votre courtier : chaque mise à jour devient un point du graphique.",
   'inv.trendEmpty': "Ajoutez un achat ou mettez le prix à jour : vous verrez ici comment il évolue.",
   'inv.lastPrice': "dernier prix {price}",

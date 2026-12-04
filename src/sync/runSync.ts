@@ -1,9 +1,8 @@
 import type { AccountStore } from '../store/accountStore'
 import type { ScopeLease } from '../store/scope'
 import type { PendingWrite, RemoteDocument, CloudStatus } from './protocol'
-import { clone, createOperationId, equal, reconcile } from './protocol'
+import { clone, createOperationId, equal, hasPortfolioLedgerCapability, reconcile, usesPortfolioLedgerV1 } from './protocol'
 import type { WriteReceipt } from './remote'
-import type { AppData } from '../store/types'
 
 export interface SyncJob {
   lease: ScopeLease; storage: AccountStore
@@ -14,14 +13,6 @@ const retryable = (e: unknown) => {
   const error = e as { code?: string; status?: number }
   return ['40P01', '40001', '55P03'].includes(error.code ?? '') || !error.status || error.status >= 500 || error.status === 429
 }
-const usesPortfolioLedgerV1 = (data: AppData | null | undefined): boolean => {
-  const investments = data?.investments
-  return !!investments && (investments.ledgerSchema === 1 || Array.isArray(investments.holdings) && investments.holdings.some(holding =>
-    !!holding && typeof holding === 'object' && (holding.tradeLedgerVersion === 1 || Object.hasOwn(holding, 'opening') || Object.hasOwn(holding, 'deletedTrades'))))
-}
-const supportsPortfolioLedger = (remote: RemoteDocument | null | undefined) =>
-  remote?.mode === 'protected' && Number.isSafeInteger(remote.portfolioSchema) && (remote.portfolioSchema ?? 0) >= 1
-
 async function blockPortfolioWrite(storage: AccountStore, lease: ScopeLease): Promise<'upgrade'> {
   await storage.updateCloud(lease, ({ data, cloud }) => {
     cloud.portfolioWritesBlocked = true
@@ -60,11 +51,11 @@ export async function runSync({ lease, storage, read, write, sleep }: SyncJob): 
           const stillNeedsCapability = usesPortfolioLedgerV1(storage.getSnapshot().state.data) || usesPortfolioLedgerV1(current.base?.document)
             || usesPortfolioLedgerV1(current.pending?.document) || usesPortfolioLedgerV1(current.pending?.localAtStart)
           if (current.pending?.id !== pending.id) throw Error('outbox changed during capability check')
-          if (stillNeedsCapability && !supportsPortfolioLedger(remote)) return await blockPortfolioWrite(storage, lease)
+          if (stillNeedsCapability && !hasPortfolioLedgerCapability(remote)) return await blockPortfolioWrite(storage, lease)
           await storage.updateCloud(lease, ({ data, cloud }) => {
             if (cloud.pending?.id !== pending!.id) throw Error('outbox changed during capability check')
             cloud.portfolioWritesBlocked = false
-            if (supportsPortfolioLedger(remote) && remote.revision === pending!.expected) cloud.base = clone(remote)
+            if (hasPortfolioLedgerCapability(remote) && remote.revision === pending!.expected) cloud.base = clone(remote)
             return { data, cloud }
           })
         }
@@ -83,7 +74,9 @@ export async function runSync({ lease, storage, read, write, sleep }: SyncJob): 
           if (remote.mode !== 'protected') {
             cloud.portfolioWritesBlocked = usesPortfolioLedgerV1(data) || usesPortfolioLedgerV1(remote.document)
               || usesPortfolioLedgerV1(cloud.base?.document)
+              || hasPortfolioLedgerCapability(cloud.base) && !hasPortfolioLedgerCapability(remote)
             cloud.status = remote.mode === 'paused' ? 'paused' : 'upgrade'
+            if (!cloud.base && usesPortfolioLedgerV1(remote.document)) return { data, cloud }
             if (!cloud.base) {
               if (data === null || equal(data, remote.document)) { cloud.base = clone(remote); return { data: clone(remote.document), cloud } }
               cloud.conflict = { id: crypto.randomUUID(), paths: ['/document'], base: null, local: clone(data), remote: clone(remote) }
@@ -93,7 +86,7 @@ export async function runSync({ lease, storage, read, write, sleep }: SyncJob): 
           }
           const needsPortfolioCapability = usesPortfolioLedgerV1(data) || usesPortfolioLedgerV1(remote.document)
             || usesPortfolioLedgerV1(cloud.base?.document)
-          if (needsPortfolioCapability && !supportsPortfolioLedger(remote)) {
+          if (needsPortfolioCapability && !hasPortfolioLedgerCapability(remote)) {
             cloud.portfolioWritesBlocked = true
             cloud.status = 'upgrade'
             return { data, cloud }
@@ -162,7 +155,7 @@ export async function runSync({ lease, storage, read, write, sleep }: SyncJob): 
           if (cloud.pending?.id !== operation.id) throw Error('outbox changed during expired receipt recovery')
           const needsPortfolioCapability = usesPortfolioLedgerV1(data) || usesPortfolioLedgerV1(cloud.base?.document)
             || usesPortfolioLedgerV1(operation.document) || usesPortfolioLedgerV1(operation.localAtStart) || usesPortfolioLedgerV1(remote.document)
-          if (needsPortfolioCapability && !supportsPortfolioLedger(remote)) {
+          if (needsPortfolioCapability && !hasPortfolioLedgerCapability(remote)) {
             cloud.portfolioWritesBlocked = true
             cloud.status = remote.mode === 'paused' ? 'paused' : 'upgrade'
             return { data, cloud }

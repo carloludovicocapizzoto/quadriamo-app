@@ -21,7 +21,7 @@ export interface Holding {
 }
 
 /** Un acquisto o una vendita: data, quote (negative = vendita), prezzo di una quota nella valuta del titolo. */
-export interface Trade { id: string; date: string; units: number; price: number }
+export interface Trade { id: string; date: string; units: number; price: number; sequence?: number }
 export interface OpeningPosition { units: number; cost: number | null }
 export interface PricePoint { date: string; price: number }
 
@@ -30,10 +30,42 @@ export interface PricePoint { date: string; price: number }
 const fin = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n)
 /** Le compravendite utilizzabili: data valida, quote diverse da zero, prezzo positivo. */
 export const validTrades = (h: Holding): Trade[] =>
-  (Array.isArray(h.trades) ? h.trades : []).filter(t => !!t && !Object.hasOwn(h.deletedTrades ?? {}, t.id)
+  (Array.isArray(h.trades) ? h.trades : []).filter(t => !!t && typeof t.id === 'string' && t.id.length > 0 && !Object.hasOwn(h.deletedTrades ?? {}, t.id)
     && isIsoDate(t.date) && fin(t.units) && t.units !== 0 && fin(t.price) && t.price > 0)
 
-export const sortedTrades = (trades: readonly Trade[]) => [...trades].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+export const sortedTrades = (trades: readonly Trade[]) => {
+  const sequenceUsable = new Map<string, boolean>()
+  for (const trade of trades) {
+    const date = String(trade?.date ?? ''), seq = trade?.sequence
+    if (!Number.isSafeInteger(seq) || (seq ?? -1) < 0) { sequenceUsable.set(date, false); continue }
+    if (!sequenceUsable.has(date)) sequenceUsable.set(date, true)
+  }
+  return trades.map((trade, index) => ({ trade, index })).sort((a, b) => {
+    const aDate = String(a.trade?.date ?? ''), bDate = String(b.trade?.date ?? '')
+    if (aDate !== bDate) return aDate < bDate ? -1 : 1
+    if (sequenceUsable.get(aDate)) {
+      const sequence = a.trade.sequence! - b.trade.sequence!
+      if (sequence) return sequence
+      const aId = typeof a.trade?.id === 'string' && a.trade.id.length > 0 ? a.trade.id : null
+      const bId = typeof b.trade?.id === 'string' && b.trade.id.length > 0 ? b.trade.id : null
+      if (aId !== null && bId !== null) return aId.localeCompare(bId)
+    }
+    return a.index - b.index
+  }).map(item => item.trade)
+}
+
+/** Materializza l'ordine intragiornaliero senza inventare timestamp; i legacy conservano l'ordine già memorizzato. */
+function assignTradeSequence(trades: readonly Trade[]): Trade[] {
+  const ordered = sortedTrades(trades)
+  const groups = new Map<string, Trade[]>()
+  for (const trade of ordered) groups.set(trade.date, [...(groups.get(trade.date) ?? []), trade])
+  return [...groups.values()].flatMap(group => {
+    const sequenceSet = new Set(group.map(trade => trade.sequence))
+    const complete = group.every(trade => Number.isSafeInteger(trade.sequence) && (trade.sequence ?? -1) >= 0)
+      && sequenceSet.size === group.length
+    return complete ? group : group.map((trade, sequence) => ({ ...trade, sequence }))
+  })
+}
 
 function legacyOpening(h: Holding): OpeningPosition | undefined {
   // Prima del nuovo ledger, una lista di compravendite era già la fonte canonica della posizione.
@@ -56,7 +88,9 @@ export function recordTrade(h: Holding, trade: Trade): Holding {
     throw Error('duplicate trade id')
   }
   const opening = h.opening ?? (h.tradeLedgerVersion === 1 ? undefined : legacyOpening(h))
-  const next: Holding = { ...h, tradeLedgerVersion: 1, ...(opening ? { opening } : {}), trades: sortedTrades([...(h.trades ?? []), trade]) }
+  const current = assignTradeSequence(h.trades ?? [])
+  const sequence = Math.max(-1, ...current.filter(item => item.date === trade.date).map(item => Number.isSafeInteger(item.sequence) ? item.sequence! : -1)) + 1
+  const next: Holding = { ...h, tradeLedgerVersion: 1, ...(opening ? { opening } : {}), trades: sortedTrades([...current, { ...trade, sequence }]) }
   const pos = position(next)
   return pos.oversoldUnits === 0 && pos.units != null ? { ...next, units: pos.units, avgPrice: pos.avgPrice } : next
 }
@@ -65,8 +99,9 @@ export function recordTrade(h: Holding, trade: Trade): Holding {
 export function deleteTrade(h: Holding, id: string, at = new Date().toISOString()): Holding {
   if (!id || !Number.isFinite(Date.parse(at))) throw Error('invalid trade deletion')
   const opening = h.opening ?? (h.tradeLedgerVersion === 1 ? undefined : legacyOpening(h))
+  const trades = assignTradeSequence(h.trades ?? []).filter(t => t.id !== id)
   return { ...h, tradeLedgerVersion: 1, ...(opening ? { opening } : {}),
-    deletedTrades: { ...(h.deletedTrades ?? {}), [id]: at }, trades: (h.trades ?? []).filter(t => t.id !== id) }
+    deletedTrades: { ...(h.deletedTrades ?? {}), [id]: at }, trades }
 }
 
 /**
@@ -136,7 +171,7 @@ export function valueHolding(h: Holding, s: Settings) {
   const { units, avgPrice, costBasis, realized: r0, soldCost: c0, oversoldUnits } = position(h)
   const closed = units === 0
   const invalid = oversoldUnits > 0
-  const invested = invalid ? null : closed && rate != null ? 0 : units != null && costBasis != null && rate != null ? costBasis * rate : null
+  const invested = invalid ? null : closed && costBasis === 0 && rate != null ? 0 : units != null && costBasis != null && rate != null ? costBasis * rate : null
   const value = invalid ? null : closed && rate != null ? 0 : units != null && units >= 0 && price != null && rate != null ? units * price * rate : null
   const realized = rate != null ? r0 * rate : 0, soldCost = rate != null ? c0 * rate : 0
   const open = invested != null && value != null ? value - invested : null

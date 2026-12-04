@@ -366,6 +366,7 @@ const it: Dict = {
   'inv.sell': "Vendita",
   'inv.buy': "Acquisto",
   'inv.trades': "Acquisti e vendite",
+  'inv.tradeCapabilityHint': "Il server non ha ancora confermato il supporto per questo formato di registro. Acquisti, vendite e cancellazioni restano disattivati; gli altri dati continuano a funzionare.",
   'inv.priceHint': "Scrivi il prezzo quando lo controlli sul tuo broker: ogni aggiornamento diventa un punto del grafico.",
   'inv.trendEmpty': "Segna un acquisto o aggiorna il prezzo: qui vedrai come cambia nel tempo.",
   'inv.lastPrice': "ultimo prezzo {price}",
