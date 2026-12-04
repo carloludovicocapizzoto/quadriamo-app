@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultSettings, depositInterest, emptyInvestments, portfolioHistory, position, priceHistory, valueHolding, withPrice, type Holding } from '.'
+import { defaultSettings, deleteTrade, depositInterest, emptyInvestments, portfolioHistory, position, priceHistory, recordTrade, validTrades, valueHolding, withPrice, type Holding } from '.'
 
 const etf = (over: Partial<Holding> = {}): Holding => ({ id: 'h', name: 'ETF', currency: null, units: null, avgPrice: null, ...over })
 
@@ -17,6 +17,37 @@ describe('acquisti e vendite di un titolo', () => {
   })
   it('senza movimenti restano quote e prezzo scritti a mano', () => {
     expect(position(etf({ units: 3, avgPrice: 50 }))).toMatchObject({ units: 3, avgPrice: 50, realized: 0 })
+  })
+  it('conserva l’apertura legacy senza data: 10@100 + 1@120 = 11 quote e costo 1120', () => {
+    const legacy = etf({ units: 10, avgPrice: 100 })
+    const trade = { id: 'buy-1', date: '2026-03-01', units: 1, price: 120 }
+    const next = recordTrade(legacy, trade), p = position(next)
+    expect(next.opening).toEqual({ units: 10, cost: 1000 })
+    expect(next.opening).not.toHaveProperty('date')
+    expect(p).toMatchObject({ units: 11, costBasis: 1120, oversoldUnits: 0 })
+    expect(p.avgPrice).toBeCloseTo(1120 / 11, 12)
+    expect(recordTrade(next, trade)).toEqual(next)
+    expect(() => recordTrade(next, { ...trade, price: 121 })).toThrow('duplicate trade id')
+  })
+  it('mantiene trades legacy come fonte unica senza sommare di nuovo lo snapshot units/avgPrice', () => {
+    const old = etf({ units: 10, avgPrice: 100, trades: [{ id: 'legacy-buy', date: '2026-01-10', units: 2, price: 80 }] })
+    expect(position(old)).toMatchObject({ units: 2, costBasis: 160 })
+    const next = recordTrade(old, { id: 'new-buy', date: '2026-02-10', units: 1, price: 90 })
+    expect(next.opening).toEqual({ units: 0, cost: 0 })
+    expect(position(next)).toMatchObject({ units: 3, costBasis: 250 })
+  })
+  it('non inventa il costo di un’apertura legacy incompleta', () => {
+    const next = recordTrade(etf({ units: 10, avgPrice: null }), { id: 'buy-1', date: '2026-03-01', units: 1, price: 120 })
+    expect(next.opening).toEqual({ units: 10, cost: null })
+    expect(position(next)).toMatchObject({ units: 11, avgPrice: null, costBasis: null })
+  })
+  it('tombstone idempotente: la cancellazione non risorge dopo JSON reload', () => {
+    const legacy = recordTrade(etf({ units: 10, avgPrice: 100 }), { id: 'buy-1', date: '2026-03-01', units: 1, price: 120 })
+    const deleted = deleteTrade(legacy, 'buy-1', '2026-03-02T10:00:00.000Z')
+    const reloaded = JSON.parse(JSON.stringify(deleted)) as Holding
+    expect(validTrades(reloaded)).toEqual([])
+    expect(position(reloaded)).toMatchObject({ units: 10, costBasis: 1000 })
+    expect(deleteTrade(reloaded, 'buy-1', '2026-03-02T10:00:00.000Z')).toEqual(reloaded)
   })
   it('il valore usa le quote dei movimenti e il prezzo attuale', () => {
     const h = withPrice(etf({ trades: [{ id: 'a', date: '2026-01-10', units: 10, price: 100 }] }), 120, '2026-03-01')
@@ -38,6 +69,18 @@ describe('acquisti e vendite di un titolo', () => {
   it('una vendita in perdita è un guadagno negativo', () => {
     const h = etf({ trades: [{ id: 'a', date: '2026-01-10', units: 10, price: 100 }, { id: 'b', date: '2026-02-10', units: -4, price: 90 }] })
     expect(position(h).realized).toBe(-40)
+  })
+  it('non tronca il P&L interno ai centesimi', () => {
+    const h = etf({ trades: [{ id: 'a', date: '2026-01-10', units: 1, price: 0.3333 }, { id: 'b', date: '2026-02-10', units: -0.5, price: 0.6666 }] })
+    expect(position(h).gains.b).toBeCloseTo(0.16665, 12)
+    expect(position(h).costBasis).toBeCloseTo(0.16665, 12)
+  })
+  it('non clampa una vendita eccedente e marca il valore come incompleto', () => {
+    const h = etf({ opening: { units: 10, cost: 1000 }, tradeLedgerVersion: 1, trades: [
+      { id: 'a', date: '2026-01-10', units: -6, price: 110 }, { id: 'b', date: '2026-01-10', units: -6, price: 111 },
+    ] })
+    expect(position(h)).toMatchObject({ units: -2, oversoldUnits: 2, costBasis: null })
+    expect(valueHolding(h, defaultSettings({ firstMonth: { year: 2026, month: 1 } }))).toMatchObject({ value: null, invested: null, oversoldUnits: 2 })
   })
   it('venduto tutto: vale 0 e resta il guadagno delle vendite, anche senza prezzo', () => {
     const h = etf({ trades: [{ id: 'a', date: '2026-01-10', units: 10, price: 100 }, { id: 'b', date: '2026-05-10', units: -10, price: 125 }] })

@@ -13,12 +13,16 @@ export interface Holding {
   avgPrice: number | null      // nella valuta del titolo
   livePrice?: number | null
   manualPrice?: number | null
-  trades?: Trade[]             // acquisti (quote > 0) e vendite (quote < 0): se ci sono, quote e prezzo medio si calcolano da qui
+  tradeLedgerVersion?: 1
+  opening?: OpeningPosition    // fotografia iniziale legacy, senza data d'acquisto inventata
+  deletedTrades?: Record<string, string> // tombstone per impedire che un'operazione cancellata risorga da un altro device
+  trades?: Trade[]             // acquisti (quote > 0) e vendite (quote < 0)
   prices?: PricePoint[]        // un punto per ogni volta che aggiorni il prezzo (al massimo uno al giorno)
 }
 
 /** Un acquisto o una vendita: data, quote (negative = vendita), prezzo di una quota nella valuta del titolo. */
 export interface Trade { id: string; date: string; units: number; price: number }
+export interface OpeningPosition { units: number; cost: number | null }
 export interface PricePoint { date: string; price: number }
 
 // I titoli non passano dalla validazione dei backup: compravendite e prezzi arrivano anche da dati vecchi o modificati
@@ -26,7 +30,44 @@ export interface PricePoint { date: string; price: number }
 const fin = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n)
 /** Le compravendite utilizzabili: data valida, quote diverse da zero, prezzo positivo. */
 export const validTrades = (h: Holding): Trade[] =>
-  (Array.isArray(h.trades) ? h.trades : []).filter(t => !!t && isIsoDate(t.date) && fin(t.units) && t.units !== 0 && fin(t.price) && t.price > 0)
+  (Array.isArray(h.trades) ? h.trades : []).filter(t => !!t && !Object.hasOwn(h.deletedTrades ?? {}, t.id)
+    && isIsoDate(t.date) && fin(t.units) && t.units !== 0 && fin(t.price) && t.price > 0)
+
+export const sortedTrades = (trades: readonly Trade[]) => [...trades].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+
+function legacyOpening(h: Holding): OpeningPosition | undefined {
+  // Prima del nuovo ledger, una lista di compravendite era già la fonte canonica della posizione.
+  // I campi units/avgPrice accanto a quella lista erano solo snapshot legacy, non un'apertura aggiuntiva.
+  if (validTrades(h).length) return { units: 0, cost: 0 }
+  if (!fin(h.units) || h.units < 0) return undefined
+  if (h.units === 0) return { units: 0, cost: 0 }
+  return { units: h.units, cost: fin(h.avgPrice) && h.avgPrice >= 0 ? h.units * h.avgPrice : null }
+}
+
+/** Registra una compravendita una sola volta e promuove le quote legacy a saldo d'apertura senza attribuire una data. */
+export function recordTrade(h: Holding, trade: Trade): Holding {
+  if (!trade || typeof trade.id !== 'string' || !trade.id || !isIsoDate(trade.date) || !fin(trade.units) || trade.units === 0 || !fin(trade.price) || trade.price <= 0) {
+    throw Error('invalid trade')
+  }
+  if (Object.hasOwn(h.deletedTrades ?? {}, trade.id)) throw Error('trade id is deleted')
+  const previous = (h.trades ?? []).find(x => x.id === trade.id)
+  if (previous) {
+    if (previous.date === trade.date && previous.units === trade.units && previous.price === trade.price) return h
+    throw Error('duplicate trade id')
+  }
+  const opening = h.opening ?? (h.tradeLedgerVersion === 1 ? undefined : legacyOpening(h))
+  const next: Holding = { ...h, tradeLedgerVersion: 1, ...(opening ? { opening } : {}), trades: sortedTrades([...(h.trades ?? []), trade]) }
+  const pos = position(next)
+  return pos.oversoldUnits === 0 && pos.units != null ? { ...next, units: pos.units, avgPrice: pos.avgPrice } : next
+}
+
+/** Elimina una compravendita con tombstone, mantenendo l'apertura legacy e la possibilità di sincronizzare il delete. */
+export function deleteTrade(h: Holding, id: string, at = new Date().toISOString()): Holding {
+  if (!id || !Number.isFinite(Date.parse(at))) throw Error('invalid trade deletion')
+  const opening = h.opening ?? (h.tradeLedgerVersion === 1 ? undefined : legacyOpening(h))
+  return { ...h, tradeLedgerVersion: 1, ...(opening ? { opening } : {}),
+    deletedTrades: { ...(h.deletedTrades ?? {}), [id]: at }, trades: (h.trades ?? []).filter(t => t.id !== id) }
+}
 
 /**
  * Quote e prezzo medio da acquisti e vendite (costo medio: una vendita toglie quote al prezzo medio del momento).
@@ -34,22 +75,31 @@ export const validTrades = (h: Holding): Trade[] =>
  * `realized` è la somma, `soldCost` quanto ti erano costate le quote vendute, `gains` il guadagno di ogni vendita.
  * Senza movimenti restano quelli scritti a mano.
  */
-export function position(h: Holding): { units: number | null; avgPrice: number | null; realized: number; soldCost: number; gains: Record<string, number> } {
-  const trades = validTrades(h)
-  if (!trades.length) return { units: fin(h.units) ? h.units : null, avgPrice: fin(h.avgPrice) ? h.avgPrice : null, realized: 0, soldCost: 0, gains: {} }
-  let units = 0, cost = 0, realized = 0, soldCost = 0
+export function position(h: Holding): { units: number | null; avgPrice: number | null; costBasis: number | null; realized: number; soldCost: number; gains: Record<string, number>; oversoldUnits: number } {
+  const trades = validTrades(h), legacy = !h.opening && h.tradeLedgerVersion !== 1 && trades.length ? legacyOpening(h) : undefined
+  const opening = h.opening ?? legacy
+  if (!trades.length && h.tradeLedgerVersion !== 1 && !opening) {
+    const units = fin(h.units) ? h.units : null, avgPrice = fin(h.avgPrice) ? h.avgPrice : null
+    return { units, avgPrice, costBasis: units != null && avgPrice != null ? units * avgPrice : null, realized: 0, soldCost: 0, gains: {}, oversoldUnits: 0 }
+  }
+  let units = opening?.units ?? 0, cost: number | null = opening ? opening.cost : 0, realized = 0, soldCost = 0, oversoldUnits = 0
   const gains: Record<string, number> = {}
-  for (const t of [...trades].sort((a, b) => a.date.localeCompare(b.date))) {
-    if (t.units >= 0) { units += t.units; cost += t.units * t.price }
+  for (const t of sortedTrades(trades)) {
+    if (t.units >= 0) { units += t.units; if (cost != null) cost += t.units * t.price }
     else {
-      const out = Math.min(units, -t.units), basis = units ? cost * out / units : 0
-      gains[t.id] = Math.round((out * t.price - basis) * 100) / 100
-      realized += out * t.price - basis; soldCost += basis
-      cost -= basis; units -= out
+      const available = Math.max(0, units), out = Math.min(available, -t.units), basis = units > 0 && cost != null ? cost * out / units : null
+      if (basis != null) {
+        gains[t.id] = out * t.price - basis
+        realized += gains[t.id]; soldCost += basis; cost = cost! - basis
+      }
+      units += t.units
+      if (out < -t.units) { oversoldUnits += -t.units - out; cost = null }
+      if (Math.abs(units) < 1e-12 && oversoldUnits === 0) { units = 0; if (cost != null && Math.abs(cost) < 1e-9) cost = 0 }
     }
   }
-  units = Math.round(units * 1e6) / 1e6
-  return { units, avgPrice: units > 0 ? cost / units : null, realized: Math.round(realized * 100) / 100, soldCost, gains }
+  return { units, avgPrice: units > 0 && cost != null && oversoldUnits === 0 ? cost / units : null,
+    costBasis: oversoldUnits === 0 ? cost : null, realized: oversoldUnits === 0 ? realized : 0,
+    soldCost: oversoldUnits === 0 ? soldCost : 0, gains, oversoldUnits }
 }
 
 /**
@@ -83,16 +133,17 @@ const rateTo = fxRate
 export function valueHolding(h: Holding, s: Settings) {
   const price = h.manualPrice ?? h.livePrice ?? null
   const rate = rateTo(h.currency, s)
-  const { units, avgPrice, realized: r0, soldCost: c0 } = position(h)
+  const { units, avgPrice, costBasis, realized: r0, soldCost: c0, oversoldUnits } = position(h)
   const closed = units === 0
-  const invested = closed && rate != null ? 0 : units != null && avgPrice != null && rate != null ? units * avgPrice * rate : null
-  const value = closed && rate != null ? 0 : units != null && price != null && rate != null ? units * price * rate : null
+  const invalid = oversoldUnits > 0
+  const invested = invalid ? null : closed && rate != null ? 0 : units != null && costBasis != null && rate != null ? costBasis * rate : null
+  const value = invalid ? null : closed && rate != null ? 0 : units != null && units >= 0 && price != null && rate != null ? units * price * rate : null
   const realized = rate != null ? r0 * rate : 0, soldCost = rate != null ? c0 * rate : 0
   const open = invested != null && value != null ? value - invested : null
   const gain = open != null ? open + realized : null
   const base = invested != null ? invested + soldCost : null
   const ret = gain != null && base ? gain / base : null
-  return { price, rate, units, avgPrice, invested, value, open, realized, soldCost, gain, return: ret, missingValue: units != null && value == null }
+  return { price, rate, units, avgPrice, invested, value, open, realized, soldCost, gain, return: ret, oversoldUnits, missingValue: units != null && value == null }
 }
 
 export interface Deposit {
@@ -119,6 +170,7 @@ export function pacFutureValue(monthly: number, yearlyReturn: number, years: num
 export interface PacPlan { monthly: number; yearlyReturn: number; years: number }
 
 export interface Investments {
+  ledgerSchema?: 1
   holdings: Holding[]
   deposits: Deposit[]
   pac: PacPlan
@@ -163,14 +215,16 @@ export function portfolioHistory(inv: Investments, s: Settings, today: string, s
     for (const h of inv.holdings) {
       const rate = rateTo(h.currency, s)
       const trades = validTrades(h).filter(t => t.date <= date)
-      if (rate == null || !trades.length) continue
+      const allTrades = validTrades(h), opening = !!h.opening || h.tradeLedgerVersion === 1 || allTrades.length > 0 && !!legacyOpening(h)
+      if (rate == null || !trades.length && !opening || opening && allTrades.length && date < sortedTrades(allTrades)[0].date) continue
       const pos = position({ ...h, trades })
+      if (pos.oversoldUnits > 0 || pos.units == null || pos.units <= 0 || pos.costBasis == null) continue
       const last = priceHistory(h).filter(p => p.date <= date).pop()
-      if (!pos.units || pos.avgPrice == null || !last) continue
-      value += pos.units * last.price * rate; invested += pos.units * pos.avgPrice * rate
+      if (!last) continue
+      value += pos.units * last.price * rate; invested += pos.costBasis * rate
     }
     for (const d of inv.deposits) if (isIsoDate(d.start) && d.start <= date && fin(d.amount)) { value += depositInterest(d, date).value; invested += d.amount }
-    return { date, value: Math.round(value * 100) / 100, invested: Math.round(invested * 100) / 100 }
+    return { date, value, invested }
   }).filter((p, i, a) => p.invested > 0 || i === a.length - 1)
 }
 

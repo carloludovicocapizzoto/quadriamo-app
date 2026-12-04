@@ -1,7 +1,7 @@
 // Le schede degli Investimenti (si aprono toccando una riga). Un titolo (ETF, azione, fondo…) nel dettaglio: quanto vale, come è andato il prezzo, gli acquisti e le vendite.
 // Il prezzo si aggiorna a mano (quando guardi il tuo broker): ogni aggiornamento diventa un punto del grafico.
 import { useState } from 'react'
-import { COMPOUNDS, depositInterest, pacFutureValue, pacProjection, pacTracker, position, priceHistory, valueHolding, withPrice,
+import { COMPOUNDS, deleteTrade, depositInterest, pacFutureValue, pacProjection, pacTracker, position, priceHistory, recordTrade, sortedTrades, valueHolding, withPrice,
   type Compound, type Deposit, type Holding, type Investments, type MonthResult, type PricePoint, type Settings } from '../engine'
 import { useI18n } from '../i18n/core'
 import { newId } from '../store/state'
@@ -33,7 +33,7 @@ export function HoldingDetail({ holding: h, settings, today, onChange, onDelete 
   const [tUnits, setTUnits] = useState('')
   const [tPrice, setTPrice] = useState('')
   const [price, setPrice] = useState(decimalText(v.price, lang))
-  const trades = [...(h.trades ?? [])].sort((a, b) => b.date.localeCompare(a.date))
+  const trades = sortedTrades(h.trades ?? []).reverse()
   const units = parseDecimal(tUnits), unitPrice = parseDecimal(tPrice)
   const pos = position(h)
   const owned = pos.units ?? 0
@@ -41,7 +41,7 @@ export function HoldingDetail({ holding: h, settings, today, onChange, onDelete 
   const add = () => {
     if (!canAdd) return
     tap()
-    onChange({ ...h, trades: [...(h.trades ?? []), { id: newId(), date: tDate, units: side === 'buy' ? units! : -units!, price: unitPrice! }] })
+    onChange(recordTrade(h, { id: newId(), date: tDate, units: side === 'buy' ? units! : -units!, price: unitPrice! }))
     setTUnits(''); setTPrice('')
   }
   const set = (patch: Partial<Holding>) => onChange({ ...h, ...patch })
@@ -71,7 +71,7 @@ export function HoldingDetail({ holding: h, settings, today, onChange, onDelete 
             <small>{date(x.date, { day: 'numeric', month: 'short', year: 'numeric' })} · {t(Math.abs(x.units) === 1 ? 'inv.tradeLineOne' : 'inv.tradeLine', { n: decimalText(Math.abs(x.units), lang), price: money(x.price, hcur) })}
               {pos.gains[x.id] != null && <> · <span className={pos.gains[x.id] < 0 ? 'bad-text' : 'good-text'}>{t(pos.gains[x.id] < 0 ? 'inv.saleLoss' : 'inv.saleGain', { amount: money(Math.abs(pos.gains[x.id]), hcur) })}</span></>}</small></span>
           <span className={`row-value${x.units < 0 ? ' good-text' : ''}`}>{x.units >= 0 ? '−' : '+'}<Money value={Math.abs(x.units) * x.price} currency={hcur} /></span>
-          <button className="icon-btn trade-del" aria-label={t('action.delete')} onClick={() => { tap(); set({ trades: (h.trades ?? []).filter(y => y.id !== x.id) }) }}>×</button>
+          <button className="icon-btn trade-del" aria-label={t('action.delete')} onClick={() => { tap(); onChange(deleteTrade(h, x.id)) }}>×</button>
         </div></li>
       ))}
     </ul> : <p className="small muted">{t('inv.tradesEmpty')}</p>}
@@ -105,7 +105,7 @@ export function HoldingDetail({ holding: h, settings, today, onChange, onDelete 
             {[...new Set([cur, ...CURRENCIES])].map(c => <option key={c}>{c}</option>)}
           </select></label>
         {/* senza acquisti segnati, quote e prezzo medio si scrivono a mano */}
-        {!h.trades?.length && <>
+        {!h.trades?.length && h.tradeLedgerVersion !== 1 && <>
           <label className="field"><span>{t('inv.units')}</span>
             <input inputMode="decimal" defaultValue={decimalText(h.units, lang)} onChange={e => set({ units: parseDecimal(e.target.value) })} /></label>
           <label className="field"><span>{t('inv.avgPrice')}</span>

@@ -33,7 +33,11 @@ export function InvestmentsView({ settings, transactions, today, year, onYear }:
   const inv: Investments = state.data?.investments ?? emptyInvestments()
   const cur = settings.currency
   const pct = (n: number | null) => n == null ? '—' : new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format(n)
-  const save = (fn: (x: Investments) => void) => { const next = structuredClone(inv); fn(next); dispatch({ type: 'setInvestments', investments: next }) }
+  const save = (fn: (x: Investments) => void) => {
+    const next = structuredClone(inv); fn(next)
+    if (next.holdings.some(h => h.tradeLedgerVersion === 1 || h.opening || !!Object.keys(h.deletedTrades ?? {}).length)) next.ledgerSchema = 1
+    dispatch({ type: 'setInvestments', investments: next })
+  }
 
   // prezzi automatici (crypto) e prezzi a mano precedenti: solo su questo dispositivo, mai nei dati sincronizzati
   const prices = useLivePrices(inv, settings, today)
