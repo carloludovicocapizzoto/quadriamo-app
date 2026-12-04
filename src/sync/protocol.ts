@@ -238,6 +238,9 @@ function mergePricePoints(base: Fields, local: Fields, remote: Fields, at: strin
     maps[i].set(point.date as string, point)
   }
   if (!valid) m.paths.push(at + '/prices')
+  // The amount is unresolved: history follows that parent decision and must not create
+  // a second, independent conflict. resolveConflict reruns this merge with the chosen side.
+  if (manual.side === 'asked') return Array.isArray(local.prices) ? clone(local.prices) as PricePoint[] : []
   const chosenSide = manual.side === 'remote' ? 2 : 1
   const source = docs[chosenSide], chosenPoint = manual.date && Array.isArray(source.prices)
     ? (source.prices as Fields[]).find(point => point.date === manual.date && point.price === manual.value[0]) : undefined
@@ -272,16 +275,19 @@ function mergeItem(base: Fields, local: Fields, remote: Fields, at: string, m: M
   }
   const hasManualPrice = all.includes('manualPrice')
   const manual = hasManualPrice ? selectManualPrice(base, local, remote, at, m) : null
+  const manualPriceHistory = hasManualPrice || [base, local, remote].some(item => Array.isArray(item.prices)
+    && (item.prices as unknown[]).some(point => isFields(point) && Object.hasOwn(point, 'price')))
   if (manual) {
     if (manual.value.length) out.manualPrice = manual.value[0]; else delete out.manualPrice
     kept.manualPrice = manual.side
   }
-  if (all.includes('prices')) {
+  if (all.includes('prices') && manualPriceHistory) {
     const history = mergePricePoints(base, local, remote, at, m, manual ?? { value: [], side: 'same' })
     if (base.prices || local.prices || remote.prices) out.prices = history; else delete out.prices
   }
   for (const key of [...all.filter(k => !FOLLOWS[k]), ...all.filter(k => FOLLOWS[k])]) {
-    if (['trades', 'deletedTrades', 'prices', 'manualPrice'].includes(key) || ledgerAware && ['units', 'avgPrice'].includes(key)) continue
+    if (['trades', 'deletedTrades', 'manualPrice'].includes(key) || key === 'prices' && manualPriceHistory
+      || ledgerAware && ['units', 'avgPrice'].includes(key)) continue
     const b = slot(base, key), l = slot(local, key), r = slot(remote, key)
     if (key === 'done' && [b, l, r].every(s => Array.isArray(s[0]))) { out.done = mergeSet(b[0] as unknown[], l[0] as unknown[], r[0] as unknown[]); continue }
     if (/^updatedAt$|UpdatedAt$/.test(key)) { put(out, key, latest(l, r)); continue }
