@@ -13,7 +13,7 @@ import { openChrome, sleep } from '../tools/chrome.mjs'
 import { startFakeAlpha, USERS } from './fake-alpha.mjs'
 
 const root = resolve(fileURLToPath(import.meta.url), '../..')
-const PORT = 4192, ORIGIN = `http://127.0.0.1:${PORT}`, OUT = join(root, 'dist-alpha-e2e'), OUT2 = join(root, 'dist-alpha-e2e-v2')
+const PORT = 4192, ORIGIN = `http://127.0.0.1:${PORT}`, OUT = join(root, 'dist-alpha-e2e'), OUT2 = join(root, 'dist-alpha-e2e-v2'), OUT3 = join(root, 'dist-alpha-e2e-v3')
 
 // 1. l'app Alpha costruita per il backend locale (stessi controlli di tools/alpha/build.mjs: solo localhost)
 if (!process.env.E2E_NO_BUILD) {
@@ -28,11 +28,14 @@ const leaks = readdirSync(OUT, { recursive: true }).map(String).filter(f => /\.(
 if (leaks.length) { console.error(`Il simulatore è finito nella build: ${leaks.join(', ')}`); process.exit(1) }
 console.log('Build controllata: il simulatore non è incluso.')
 // una seconda "versione" per provare l'aggiornamento del service worker: stessa app, index e precache diversi
-rmSync(OUT2, { recursive: true, force: true }); cpSync(OUT, OUT2, { recursive: true })
+rmSync(OUT2, { recursive: true, force: true }); rmSync(OUT3, { recursive: true, force: true }); cpSync(OUT, OUT2, { recursive: true })
 writeFileSync(join(OUT2, 'app/index.html'), readFileSync(join(OUT2, 'app/index.html'), 'utf8').replace('<head>', '<head><meta name="e2e-build" content="2">'))
 writeFileSync(join(OUT2, 'sw-account-v2.js'), readFileSync(join(OUT2, 'sw-account-v2.js'), 'utf8').replace(/(url:"app\/index\.html",revision:")[a-f0-9]+/, '$1e2e0000000000000000000000000002'))
+cpSync(OUT2, OUT3, { recursive: true })
+writeFileSync(join(OUT3, 'app/index.html'), readFileSync(join(OUT3, 'app/index.html'), 'utf8').replace('content="2"', 'content="3"'))
+writeFileSync(join(OUT3, 'sw-account-v2.js'), readFileSync(join(OUT3, 'sw-account-v2.js'), 'utf8').replace('e2e0000000000000000000000000002', 'e2e0000000000000000000000000003'))
 
-const server = await startFakeAlpha({ port: PORT, fixtures: { v1: OUT, v2: OUT2 } })
+const server = await startFakeAlpha({ port: PORT, fixtures: { v1: OUT, v2: OUT2, v3: OUT3 } })
 const api = async (path, body) => {
   const headers = { 'x-e2e-token': server.controlToken }
   try { return await (await fetch(`${ORIGIN}/__e2e/${path}`, body ? { method: 'POST', headers, body: JSON.stringify(body) } : { headers })).json() }
@@ -41,7 +44,7 @@ const api = async (path, body) => {
 const remote = user => api(`state?user=${user}`)
 const devices = []
 let n = 0, failed = false
-const done = async code => { for (const d of devices) await d.close().catch(() => {}); await server.close(); rmSync(OUT2, { recursive: true, force: true }); process.exit(code) }
+const done = async code => { for (const d of devices) await d.close().catch(() => {}); await server.close(); rmSync(OUT2, { recursive: true, force: true }); rmSync(OUT3, { recursive: true, force: true }); process.exit(code) }
 
 async function device(name, port) {
   const errors = []
@@ -471,6 +474,43 @@ await A1.offline(false)
 await step(A1, 'nuova versione pubblicata: l\'app si aggiorna e i dati locali restano', async () => {
   await api('root', { fixture: 'v2' }); await A1.reload(); await sleep(2500); await A1.reload(); await toList(A1)
 }, `!!document.querySelector('meta[name=e2e-build]') && ${appReady} && /12,50/.test(document.body.innerText)`, 20)
+
+const storedPending = amount => A1.js(`new Promise(resolve => {
+  const request = indexedDB.open('keyval-store')
+  request.onerror = () => resolve(null)
+  request.onsuccess = () => {
+    const db = request.result, tx = db.transaction('keyval', 'readonly'), store = tx.objectStore('keyval')
+    const keys = store.getAllKeys(), values = store.getAll()
+    tx.oncomplete = () => {
+      const index = keys.result.findIndex(key => typeof key === 'string' && key.startsWith('quadriamo.data.v2/'))
+      const envelope = index >= 0 ? values.result[index] : null
+      const includes = document => document?.transactions?.some(t => t.amount === ${amount}) ?? false
+      const result = envelope && includes(envelope.payload) ? { pendingId: envelope.cloud?.pending?.id ?? null,
+        candidateHasTransaction: includes(envelope.cloud?.pending?.document) } : null
+      db.close(); resolve(result)
+    }
+    tx.onerror = () => { db.close(); resolve(null) }
+  }
+})`)
+await api('fault', { route: 'rpc/qsync_write_v2', kind: 'rate', retryAfter: 15 })
+let pendingBeforeUpdate = null
+await step(A1, 'il retry 429 conserva un outbox durevole prima dell\'aggiornamento', async () => { await A1.js(`location.hash = '#/'`); await addExpense(A1, '4,20') }, async () => {
+  const stored = await storedPending(4.2)
+  if (!stored?.pendingId || !stored.candidateHasTransaction) return false
+  pendingBeforeUpdate = stored.pendingId; return true
+}, 20)
+await step(A1, 'aggiornamento del service worker mantiene lo stesso outbox e il movimento locale', async () => {
+  await api('root', { fixture: 'v3' }); await A1.reload(); await sleep(2500); await A1.reload(); await toList(A1)
+}, async () => {
+  const stored = await storedPending(4.2)
+  return await A1.js(`!!document.querySelector('meta[name=e2e-build][content="3"]') && ${appReady} && /4,20/.test(document.body.innerText)`)
+    && stored?.pendingId === pendingBeforeUpdate && stored.candidateHasTransaction
+}, 25)
+await api('clear-fault', { route: 'rpc/qsync_write_v2' })
+await step(A1, 'dopo il retry, il movimento pendente viene applicato una sola volta', null, async () => {
+  const stored = await storedPending(4.2), cloud = await remote('A')
+  return amounts(cloud.document).filter(amount => amount === 4.2).length === 1 && stored?.pendingId === null
+}, 35)
 
 // nessuna chiamata dell'app deve finire su una rotta che il gateway Alpha rifiuta (le funzioni senza rotta sono spente);
 // le foto profilo usano lo Storage di Supabase, che il finto backend non imita
