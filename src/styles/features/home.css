@@ -9,6 +9,8 @@
 .hero.over .hero-amount { color: var(--bad); }
 .hero-amount .cur { font-size: .5em; letter-spacing: -.02em; color: var(--muted); margin: 0 .08em; }
 .hero-sub { display: block; margin: var(--s3) 0 0; color: var(--muted); font-size: 15px; }
+.home-daily { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s2); margin: var(--s4) 0 0; padding-top: var(--s3); border-top: 1px solid var(--line); font-size: var(--t-sm); color: var(--muted); }
+.home-daily > :last-child { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 /* il numero grande si tocca (o si scorre) per passare da una parte all'altra; sotto, un trattino per parte */
 .hero-btn { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 .hero-btn:active .hero-amount { opacity: .7; }

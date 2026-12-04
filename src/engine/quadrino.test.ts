@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { answer, checkup, computeMonth, defaultSettings, occurrenceKey, QUESTIONS, type CalEvent, type Settings, type Transaction } from '.'
+import { safeToSpend } from './spend'
 
 const base = defaultSettings({ currency: 'EUR', firstMonth: { year: 2026, month: 12 } })
 const tx = (id: string, date: string, amount: number, category: string): Transaction =>
@@ -119,5 +120,13 @@ describe('Quadrino: le risposte', () => {
     const planned = { ...run([], s), s }
     expect(answer('canSpend', planned).key).toBe('needIncome')
     expect(answer('bigNumber', planned).key).toBe('needIncome')
+  })
+  it('redditi irregolari usano solo gli incassi registrati nel mese', () => {
+    const s = { ...base, expectedIncome: 2000, expectedFrom: '2026-12' }
+    const actual = run([tx('part1', '2026-12-01', 420, 'salary'), tx('part2', '2026-12-18', 180, 'salary')], s)
+    const essentials = safeToSpend(actual.r, s, today).find(x => x.bucketId === 'essentials')!
+    expect(actual.r.income).toBe(600)
+    expect(answer('canSpend', actual).money?.ess).toBe(essentials.free)
+    expect(answer('canSpend', actual).money?.ess).toBeLessThan(2000)
   })
 })

@@ -25,6 +25,7 @@ import { EventPeek, type Peek } from '../calendar/EventPeek'
 import { useMedia } from '../kit/useMedia'
 import { useMasonry } from './masonry'
 import { QuadrinoTour } from '../quadrino/QuadrinoTour'
+import { HomeDailyMetric } from './HomeDailyMetric'
 
 /**
  * Home: prima la domanda "quanto posso spendere oggi?" (il numero del giorno è il protagonista),
@@ -109,8 +110,8 @@ export function HomeScreen({ data, r, today, streak, onAdd, onOpen, onAll }: {
   // senza entrate niente da dividere: niente quattro parti a zero (come il numero del giorno)
   // le parti stanno fisse accanto al numero (scelta di Carlo, 3 dicembre 2026): non più tra i widget sotto «Adesso»
   const pinParts = hasPlan && ids.includes('parts')
-  // Il widget «Oggi» conserva il numero giornaliero dell'engine Alpha; con il piano usa il budget pianificato, non denaro incassato.
-  const daily = !hasPlan ? 0 : ENV.flags.monthlyPlan ? plan?.plannedDaily ?? 0 : budget.left
+  // La Home e il widget «Oggi» mostrano disponibilità giornaliera effettiva, mai reddito atteso.
+  const daily = hasPlan ? budget.left : 0
   const ctx = { data, r, today, streak, parts: hasPlan ? blocks : null, daily, onOpen, onAll, onEvent: (id: string, date: string) => setPeek({ id, date }) }
   // il posto del widget: porta la taglia e, sul computer, si trascina dalla maniglia per cambiare l'ordine
   const slot = (id: WidgetId) => (
@@ -150,6 +151,7 @@ export function HomeScreen({ data, r, today, streak, onAdd, onOpen, onAll }: {
         </button>
         {/* quale parte si sta guardando: un trattino per parte, quello scelto più lungo e scuro (non solo il colore) */}
         <span className="hero-dots" aria-hidden="true">{r.buckets.map((b, i) => <i key={b.bucket.id} className={i === heroI ? 'on' : ''} />)}</span>
+        {hasPlan && <HomeDailyMetric value={daily} currency={cur} />}
         {plan && <div className="plan-availability" data-testid="plan-availability">
           <p className="plan-availability-line"><span>{t('plan.availableShort')}</span> <Money value={plan.actualAvailable} currency={cur} /></p>
           {plan.shortfall > 0 && <p role="alert" data-testid="plan-alert" className="bad-text">{t('plan.shortfall')} <Money value={plan.shortfall} currency={cur} /></p>}
