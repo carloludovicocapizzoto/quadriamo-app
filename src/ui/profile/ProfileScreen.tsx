@@ -11,7 +11,7 @@ import type { ProfilePage } from '../../profile/pages'
 import type { AppData } from '../../store/state'
 import { supabase } from '../../sync/client'
 import { useSync } from '../../sync/context'
-import { usePlan } from '../../billing/plan'
+import { hasProEntitlementBadge, usePlan } from '../../billing/plan'
 import { Group, Page, Row } from '../kit/List'
 import { tap, turnPage } from '../kit/motion'
 import { Flame } from '../Streak'
@@ -71,13 +71,14 @@ export function ProfileScreen({ page, onPage, data, streak, today, onLogin, onAd
     openAdmin: onAdmin,
   }
   const name = sync.user ? [sync.user.firstName, sync.user.lastName].filter(Boolean).join(' ') || sync.user.email.split('@')[0] : t('prof.guest')
+  const streakCount = streak?.count ?? 0
 
   return (
     <div className="screen">
       <header className="me">
         <Avatar name={sync.user ? name : null} />
         <div className="me-text">
-          <h1>{name}{plan.pro && <span className="pro-badge">Pro</span>}</h1>
+          <h1>{name}{hasProEntitlementBadge(plan) && <span className="pro-badge">Pro</span>}</h1>
           <p>{sync.user ? <>{sync.user.email}{!sync.user.emailConfirmed && <span className="warn-text"> · {t('personal.unverified')}</span>}</> : t('prof.guestHint')}</p>
         </div>
       </header>
@@ -85,7 +86,7 @@ export function ProfileScreen({ page, onPage, data, streak, today, onLogin, onAd
 
       <button className="me-streak" onClick={() => { tap(); open('progress') }}>
         <Flame />
-        <span>{t('prof.streakLine', { n: streak?.count ?? 0 })}</span>
+        <span>{streakCount === 1 ? t('prof.streakLineOne', { n: streakCount }) : t('prof.streakLine', { n: streakCount })}</span>
         <Icon name="chevron" size={18} className="row-chev" />
       </button>
 

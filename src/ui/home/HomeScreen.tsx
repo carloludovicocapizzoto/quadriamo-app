@@ -109,7 +109,9 @@ export function HomeScreen({ data, r, today, streak, onAdd, onOpen, onAll }: {
   // senza entrate niente da dividere: niente quattro parti a zero (come il numero del giorno)
   // le parti stanno fisse accanto al numero (scelta di Carlo, 3 dicembre 2026): non più tra i widget sotto «Adesso»
   const pinParts = hasPlan && ids.includes('parts')
-  const ctx = { data, r, today, streak, parts: hasPlan ? blocks : null, daily: 0, onOpen, onAll, onEvent: (id: string, date: string) => setPeek({ id, date }) }
+  // Il widget «Oggi» conserva il numero giornaliero dell'engine Alpha; con il piano usa il budget pianificato, non denaro incassato.
+  const daily = !hasPlan ? 0 : ENV.flags.monthlyPlan ? plan?.plannedDaily ?? 0 : budget.left
+  const ctx = { data, r, today, streak, parts: hasPlan ? blocks : null, daily, onOpen, onAll, onEvent: (id: string, date: string) => setPeek({ id, date }) }
   // il posto del widget: porta la taglia e, sul computer, si trascina dalla maniglia per cambiare l'ordine
   const slot = (id: WidgetId) => (
     <div key={id} className={`w-slot size-${sizeOf(s, id)}${isFav(s, id) ? ' fav' : ''}${drag === id ? ' dragging' : ''}${over === id && drag !== id ? ' over' : ''}`}

@@ -12,6 +12,12 @@ describe('i18n', () => {
       expect(Object.values(d).every(v => v.trim().length > 0)).toBe(true)
     }
   })
+  it('Profile streak has distinct singular and plural forms in all four languages', () => {
+    for (const d of [itDict, en, fr, es]) {
+      expect(d['prof.streakLineOne'].replace('{n}', '1')).not.toBe(d['prof.streakLine'].replace('{n}', '1'))
+      expect(d['prof.streakLine'].replace('{n}', '2')).toContain('2')
+    }
+  })
   // regola del progetto: solo regole, mai «intelligenza artificiale» né la parola nell'interfaccia, in nessuna lingua
   it('no text says AI / IA / artificial intelligence', () => {
     // maiuscole: la sigla (AI, IA), non la preposizione italiana «ai» («Vai ai movimenti»)

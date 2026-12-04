@@ -82,8 +82,24 @@ describe('Quadrino: le risposte', () => {
   it('ogni domanda ha una risposta', () => {
     for (const q of [...QUESTIONS.money, ...QUESTIONS.app]) expect(answer(q, i).key).toBeTruthy()
   })
-  it('quanto posso spendere: quello che resta negli Essenziali e nella Qualità della vita', () => {
+  it('quanto posso spendere: il netto degli impegni negli Essenziali e nella Qualità della vita', () => {
     expect(answer('canSpend', i)).toMatchObject({ key: 'canSpend', money: { ess: 980, qol: 400 }, num: { days: 22 } })
+  })
+  it('se 100 restano negli Essenziali ma 130 sono impegnati, non li propone come spendibili; il numero Home resta il residuo lordo', () => {
+    const r = i.r
+    const essentials = r.buckets.find(b => b.bucket.id === 'essentials')!
+    const reserved = {
+      ...r,
+      buckets: r.buckets.map(b => b.bucket.id === 'essentials' ? { ...b, remaining: 100 } : b),
+      transactions: [...r.transactions, { ...r.transactions[0], id: 'future', upcoming: true, recurring: true, bucket: 'essentials', planned: 130 }],
+    }
+    const input = { ...i, r: reserved }
+    expect(essentials.remaining).toBe(980)
+    expect(answer('canSpend', input)).toMatchObject({ key: 'canSpendNone', money: { ess: -30 } })
+    expect(answer('bigNumber', input)).toMatchObject({ key: 'bigNumber', money: { left: 100 } })
+  })
+  it('fuori dal periodo non presenta il residuo mensile come cifra spendibile oggi', () => {
+    expect(answer('canSpend', { ...i, today: '2027-01-01' })).toEqual({ key: 'canSpendOutside', go: 'month' })
   })
   it('dove vanno i soldi: la categoria più grande', () => {
     expect(answer('topSpend', i)).toMatchObject({ key: 'topSpend', money: { amount: 120 } })
@@ -97,5 +113,11 @@ describe('Quadrino: le risposte', () => {
   })
   it('senza stipendio porta ad aggiungerlo', () => {
     expect(answer('canSpend', run([]))).toEqual({ key: 'needIncome', go: 'addIncome' })
+  })
+  it('un incasso previsto non sostituisce un reddito ricevuto per canSpend o bigNumber', () => {
+    const s = { ...base, expectedIncome: 2000, expectedFrom: '2026-12' as const }
+    const planned = { ...run([], s), s }
+    expect(answer('canSpend', planned).key).toBe('needIncome')
+    expect(answer('bigNumber', planned).key).toBe('needIncome')
   })
 })

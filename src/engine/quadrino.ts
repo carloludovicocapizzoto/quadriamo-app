@@ -136,10 +136,14 @@ export function answer(q: Question, i: QuadrinoInput): Answer {
   const days = inPeriod ? daysBetween(today, r.period.end) + 1 : 0
   switch (q) {
     case 'canSpend': {
-      if (r.income <= 0) return { key: 'needIncome', go: 'addIncome' }
-      const ess = part('essentials'), qol = part('qualityOfLife')
-      if ((ess?.remaining ?? 0) <= 0) return { key: 'canSpendNone', money: { ess: ess?.remaining ?? 0 }, go: 'month' }
-      return { key: 'canSpend', money: { ess: ess?.remaining ?? 0, qol: Math.max(0, qol?.remaining ?? 0) }, num: { days }, go: 'month' }
+      if (!inPeriod) return { key: 'canSpendOutside', go: 'month' }
+      if (r.income <= 0 && s.planVersion !== 1) return { key: 'needIncome', go: 'addIncome' }
+      const available = safeToSpend(r, s, today)
+      const ess = available.find(x => x.bucketId === 'essentials')
+      const qol = available.find(x => x.bucketId === 'qualityOfLife')
+      const essFree = ess?.free ?? 0
+      if (essFree <= 0) return { key: 'canSpendNone', money: { ess: essFree }, go: 'month' }
+      return { key: 'canSpend', money: { ess: essFree, qol: Math.max(0, qol?.free ?? 0) }, num: { days }, go: 'month' }
     }
     case 'endMonth': {
       if (r.income <= 0) return { key: 'needIncome', go: 'addIncome' }
@@ -171,7 +175,7 @@ export function answer(q: Question, i: QuadrinoInput): Answer {
     }
     case 'bigNumber': {
       const ess = part('essentials')
-      return r.income > 0 ? { key: 'bigNumber', money: { left: ess?.remaining ?? 0 } } : { key: 'needIncome', go: 'addIncome' }
+      return r.income > 0 || s.planVersion === 1 ? { key: 'bigNumber', money: { left: ess?.remaining ?? 0 } } : { key: 'needIncome', go: 'addIncome' }
     }
     case 'addIncome': return { key: 'addIncome', go: 'addIncome' }
     case 'goal': return { key: 'goal', go: 'goals' }

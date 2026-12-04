@@ -13,6 +13,8 @@ export type ProFeature = 'reports' | 'investments' | 'shared'
 
 export interface Subscription { status: string; interval: 'month' | 'year' | null; current_period_end: string | null; cancel_at_period_end: boolean; livemode: boolean }
 export interface Plan { pro: boolean; beta: boolean; sub: Subscription | null; loading: boolean }
+/** Nel Profilo il badge Pro certifica un piano effettivo, non l'accesso beta condiviso. */
+export const hasProEntitlementBadge = (plan: Pick<Plan, 'pro' | 'beta'>) => plan.pro && !plan.beta
 
 const PREVIEW = 'q.planPreview'   // "free": mostra l'app come la vedrebbe chi non ha Pro (per provare la schermata di Pro)
 export const previewFree = () => local.get(PREVIEW) === 'free'
