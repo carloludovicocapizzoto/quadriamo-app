@@ -494,22 +494,22 @@ const storedPending = amount => A1.js(`new Promise(resolve => {
 })`)
 await api('fault', { route: 'rpc/qsync_write_v2', kind: 'rate', retryAfter: 15 })
 let pendingBeforeUpdate = null
-await step(A1, 'il retry 429 conserva un outbox durevole prima dell\'aggiornamento', async () => { await A1.js(`location.hash = '#/'`); await addExpense(A1, '4,20') }, async () => {
-  const stored = await storedPending(4.2)
+await step(A1, 'il retry 429 conserva un outbox durevole prima dell\'aggiornamento', async () => { await A1.js(`location.hash = '#/'`); await addExpense(A1, '17,31') }, async () => {
+  const stored = await storedPending(17.31)
   if (!stored?.pendingId || !stored.candidateHasTransaction) return false
   pendingBeforeUpdate = stored.pendingId; return true
 }, 20)
 await step(A1, 'aggiornamento del service worker mantiene lo stesso outbox e il movimento locale', async () => {
   await api('root', { fixture: 'v3' }); await A1.reload(); await sleep(2500); await A1.reload(); await toList(A1)
 }, async () => {
-  const stored = await storedPending(4.2)
-  return await A1.js(`!!document.querySelector('meta[name=e2e-build][content="3"]') && ${appReady} && /4,20/.test(document.body.innerText)`)
+  const stored = await storedPending(17.31)
+  return await A1.js(`!!document.querySelector('meta[name=e2e-build][content="3"]') && ${appReady} && /17,31/.test(document.body.innerText)`)
     && stored?.pendingId === pendingBeforeUpdate && stored.candidateHasTransaction
 }, 25)
 await api('clear-fault', { route: 'rpc/qsync_write_v2' })
 await step(A1, 'dopo il retry, il movimento pendente viene applicato una sola volta', null, async () => {
-  const stored = await storedPending(4.2), cloud = await remote('A')
-  return amounts(cloud.document).filter(amount => amount === 4.2).length === 1 && stored?.pendingId === null
+  const stored = await storedPending(17.31), cloud = await remote('A')
+  return amounts(cloud.document).filter(amount => amount === 17.31).length === 1 && stored?.pendingId === null
 }, 35)
 
 // nessuna chiamata dell'app deve finire su una rotta che il gateway Alpha rifiuta (le funzioni senza rotta sono spente);
