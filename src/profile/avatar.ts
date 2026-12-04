@@ -16,7 +16,7 @@ const set = (v: string | null) => {
   local.set(KEY, v || null)
   listeners.forEach(f => f())
 }
-export const useAvatar = () => useSyncExternalStore(f => { listeners.add(f); return () => { listeners.delete(f) } }, () => current)
+export const useAvatar = () => useSyncExternalStore(f => { listeners.add(f); return () => { listeners.delete(f) } }, () => current, () => current)
 const path = (userId: string) => `${userId}/avatar.webp`
 
 const toDataUrl = (b: Blob) => new Promise<string>(r => { const fr = new FileReader(); fr.onload = () => r(fr.result as string); fr.readAsDataURL(b) })

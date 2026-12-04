@@ -22,7 +22,7 @@ export function Receipt({ ym }: { ym: YearMonth }) {
   const r = useMemo(() => monthReceipt(ym, data.transactions, s, today), [ym, data.transactions, s, today])
   const lines = useMemo(() => {
     const num = (n: number) => new Intl.NumberFormat(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)
-    const money = (n: number) => new Intl.NumberFormat(lang, { style: 'currency', currency: s.currency }).format(n)
+    const money = (n: number) => new Intl.NumberFormat(lang, { style: 'currency', currency: s.currency, currencyDisplay: 'narrowSymbol' }).format(n)
     const monthName = (m: YearMonth) => date(makeDate(m.year, m.month, 1), { month: 'long', year: 'numeric' })
     return receiptLines(r, {
       t: (k, v) => t(k as keyof Dict, v), money, num, monthName: monthName(ym), prevName: r.prev ? date(makeDate(prevMonth(ym).year, prevMonth(ym).month, 1), { month: 'long' }) : null,

@@ -1,8 +1,8 @@
 // I widget della Home: le cose che si guardano appena si apre l'app. Ognuno dice una cosa sola, con un mini grafico
 // o un indicatore che informa (non decora). L'utente sceglie quali vedere, in che ordine e di che dimensione.
-import type { ReactNode } from 'react'
+import { useState, type PointerEvent, type ReactNode } from 'react'
 import { capitalAdvice, capitalSummary, dailySpending, forecastMonth, goalStatus, lastDays, missions, portfolioSummary,
-  type ClassifiedTx, type MonthResult, type Streak, KIND_SIDE, addDays, agenda, daysBetween } from '../../engine'
+  type ClassifiedTx, type MonthResult, type Streak, daysBetween, upcomingPayments } from '../../engine'
 import { useI18n } from '../../i18n/core'
 import type { Dict } from '../../i18n/en'
 import type { AppData } from '../../store/state'
@@ -14,14 +14,17 @@ import { categoryName } from '../names'
 import { TxRow } from '../TxRow'
 import type { WidgetId } from './catalog'
 import { Events, Markets } from './widgetsMore'
-import { CalendarMini, Documents, Subscriptions } from './widgetsPlan'
+import { CalendarMini, Documents, Schedule, Subscriptions } from './widgetsPlan'
 import { Monogram } from '../kit/Monogram'
+import { press } from './press'
+import { useArrivals, useCountUp, useLeaving } from '../kit/motion'
 
 export interface WidgetCtx {
   data: AppData; r: MonthResult; today: string; streak: Streak | null
   parts: ReactNode                                   // i quattro blocchi (vivono nella Home: aprono il dettaglio); senza entrate niente
   daily: number                                      // quanto si può spendere oggi (il numero del giorno)
   onOpen: (tx: ClassifiedTx) => void; onAll: () => void
+  onEvent?: (id: string, date: string) => void          // apre una voce del calendario (prossimi pagamenti, programma)
 }
 const k = (s: string) => s as keyof Dict
 const essentialsMonth = (c: WidgetCtx) => (c.r.buckets.find(b => b.bucket.id === 'essentials')?.available ?? 0) + (c.r.paidFirst ?? 0)
@@ -41,6 +44,68 @@ function Spark({ values, dashedFrom }: { values: number[]; dashedFrom?: number }
   )
 }
 
+/** Il grafico di fine mese, da leggere col dito: tenendolo premuto (o passando col mouse) dice il giorno e la spesa
+ *  fino a quel giorno, vera prima di oggi e prevista dopo. Lasciato, torna com'era. */
+function ScrubSpark({ values, days, dashedFrom, currency }: { values: number[]; days: string[]; dashedFrom: number; currency: string }) {
+  const { t, money, date } = useI18n()
+  const [at, setAt] = useState<number | null>(null)
+  if (values.length < 2) return null
+  const max = Math.max(...values), min = Math.min(0, ...values), span = Math.max(1, max - min)
+  const y = (v: number) => 30 - ((v - min) / span) * 28
+  const pts = values.map((v, i) => [(i / (values.length - 1)) * 100, y(v)] as const)
+  const line = (a: readonly (readonly [number, number])[]) => a.map(p => p.join(',')).join(' ')
+  const pick = (e: PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    setAt(Math.max(0, Math.min(values.length - 1, Math.round(((e.clientX - r.left) / r.width) * (values.length - 1)))))
+  }
+  const i = at ?? dashedFrom - 1
+  const x = (i / (values.length - 1)) * 100
+  return (
+    <div className="w-scrub" onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); pick(e) }} onPointerMove={e => { if (at != null || e.pointerType === 'mouse') pick(e) }}
+         onPointerUp={() => setAt(null)} onPointerCancel={() => setAt(null)} onPointerLeave={e => { if (e.pointerType === 'mouse') setAt(null) }}>
+      <p className={`w-scrub-read${at == null ? ' idle' : ''}`} aria-live="polite">
+        {days[i] && <>{date(days[i], { day: 'numeric', month: 'short' })} · {t(i < dashedFrom ? 'hw.scrubSpent' : 'hw.scrubPlan', { amount: money(values[i], currency) })}</>}</p>
+      <div className="w-scrub-area">
+      <svg className="w-spark w-spark-big" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
+        <polyline points={line(pts.slice(0, dashedFrom))} />
+        {dashedFrom < values.length && <polyline className="dash" points={line(pts.slice(dashedFrom - 1))} />}
+        <line className="w-scrub-line" x1={x} x2={x} y1={0} y2={32} />
+      </svg>
+      <span className="w-scrub-dot" style={{ left: `${x}%`, top: `${(y(values[i]) / 32) * 100}%` }} aria-hidden="true" />
+      </div>
+    </div>
+  )
+}
+
+/** Un importo che scorre fino al valore nuovo quando cambia (il totale da pagare dopo «Segna come fatto»). */
+function CountMoney({ value, currency }: { value: number; currency: string }) {
+  return <Money value={useCountUp(value)} currency={currency} />
+}
+
+/** Le spese di oggi: quella appena aggiunta entra dall'alto, le altre restano ferme. */
+function TodayList({ list, c }: { list: ClassifiedTx[]; c: WidgetCtx }) {
+  const isNew = useArrivals(list.map(x => x.id))
+  return <ul className="tx-list">{list.map(tx => <TxRow key={tx.id} tx={tx} settings={c.data.settings} onOpen={c.onOpen} className={isNew(tx.id) ? 'row-in' : undefined} />)}</ul>
+}
+
+/** I prossimi pagamenti: quello segnato come fatto si spunta ed esce, le altre righe salgono; quella che arriva da sotto entra. */
+function UpcomingRows({ list, c }: { list: ReturnType<typeof upcomingPayments>; c: WidgetCtx }) {
+  const { t, date } = useI18n()
+  const cur = c.data.settings.currency
+  const id = (x: (typeof list)[number]) => x.event.id + x.date
+  const rows = useLeaving(list, id)
+  const isNew = useArrivals(list.map(id))
+  return <ul className="w-rows w-up">{rows.map(({ item: x, leaving }) => {
+    const n = daysBetween(c.today, x.date)
+    return <li key={id(x)} aria-hidden={leaving || undefined} {...(leaving ? { className: 'row-out' }
+               : { ...press(() => c.onEvent?.(x.event.id, x.date)), className: `w-press${isNew(id(x)) ? ' row-in' : ''}` })}>
+      {leaving ? <span className="w-done" aria-hidden="true"><Icon name="check" size={16} /></span> : <Monogram service={x.event.service} name={x.event.title} size={26} />}
+      <span>{x.event.title}</span>
+      <small>{n === 0 ? t('now.today') : n === 1 ? t('now.tomorrow') : n <= 7 ? t('now.inDays', { n }) : date(x.date, { day: 'numeric', month: 'short' })}</small>
+      {x.event.amount != null ? <Money value={x.event.amount} currency={cur} /> : <span />}</li>
+  })}</ul>
+}
+
 /** Barrette dei giorni (ultimi 7): l'ultima è oggi. */
 function Bars({ values }: { values: number[] }) {
   const max = Math.max(1, ...values)
@@ -57,7 +122,7 @@ function TrendTag({ delta, base, goodWhenDown }: { delta: number; base: number; 
 }
 
 export function Widget({ id, c }: { id: WidgetId; c: WidgetCtx }) {
-  const { t, money, date } = useI18n()
+  const { t, money } = useI18n()
   const s = c.data.settings, cur = s.currency
   const box = (body: ReactNode, more?: () => void, attention = false) => (
     <section className={`widget w-${id}${attention ? ' attention' : ''}`}>
@@ -75,8 +140,10 @@ export function Widget({ id, c }: { id: WidgetId; c: WidgetCtx }) {
       const over = c.daily > 0 && spent > c.daily
       return box(<>
         <p className="w-big"><Money value={spent} currency={cur} />{c.daily > 0 && <small> {t('hw.todayOf', { amount: money(c.daily, cur) })}</small>}</p>
+        {/* lo sforamento detto a parole e con un'icona, non solo con il rosso della barra */}
+        {over && <p className="w-over"><Icon name="alert" size={16} />{t('hw.todayOver', { amount: money(spent - c.daily, cur) })}</p>}
         {c.daily > 0 && <Meter value={spent / c.daily} color={over ? 'var(--bad)' : undefined} label={t('hw.today')} />}
-        {list.length ? <ul className="tx-list">{list.slice(0, 3).map(tx => <TxRow key={tx.id} tx={tx} settings={s} onOpen={c.onOpen} />)}</ul>
+        {list.length ? <TodayList list={list.slice(0, 3)} c={c} />
           : <p className="w-note">{t('home.nothingToday')}</p>}
       </>, c.onAll, over)
     }
@@ -92,7 +159,7 @@ export function Widget({ id, c }: { id: WidgetId; c: WidgetCtx }) {
       return box(<>
         <p className={`w-big${left < 0 ? ' bad-text' : ''}`}><Money value={left} currency={cur} /></p>
         <p className="w-note">{t(left < 0 ? 'ana.endOver' : 'ana.endLeft')}</p>
-        <Spark values={[...cum, ...proj]} dashedFrom={cum.length} />
+        <ScrubSpark values={[...cum, ...proj]} days={days.map(d => d.day)} dashedFrom={cum.length} currency={cur} />
         <p className="w-legend"><span>{t('hw.spentSoFar', { amount: money(f.spentSoFar, cur) })}</span><span>{t('hw.perDay', { amount: money(perDay, cur) })}</span></p>
       </>, () => navigate({ tab: 'analysis', view: 'month' }), left < 0)
     }
@@ -106,38 +173,37 @@ export function Widget({ id, c }: { id: WidgetId; c: WidgetCtx }) {
       const cat = s.categories.find(x => x.id === w.topCategory)
       return box(<>
         <p className="w-big"><Money value={w.spent} currency={cur} /> <TrendTag delta={w.spent - w.before} base={w.before} goodWhenDown /></p>
-        <Bars values={perDay} />
-        <p className="w-note">{cat ? t('hw.weekTop', { cat: categoryName(cat, t), amount: money(w.topAmount, cur) }) : t('hw.weekSpent', { n: w.count })}</p>
+        {/* senza spese il grafico sarebbe solo una riga vuota */}
+        {w.count > 0 && <Bars values={perDay} />}
+        <p className="w-note">{cat ? t('hw.weekTop', { cat: categoryName(cat, t), amount: money(w.topAmount, cur) }) : w.count ? t('hw.weekSpent', { n: w.count }) : t('hw.weekNone')}</p>
       </>)
     }
 
     case 'upcoming': {
       // i prossimi 30 giorni dal calendario: affitto, bollette, rate, abbonamenti (quelli non ancora fatti)
-      const list = agenda(s.events, c.today, addDays(c.today, 29)).filter(x => KIND_SIDE[x.event.kind] === 'out' && !x.done)
+      const list = upcomingPayments(s, c.today)
       if (!list.length) return null
       const total = list.reduce((a, x) => a + (x.event.amount ?? 0), 0)
       return box(<>
-        <p className="w-big"><Money value={total} currency={cur} /><small> {t('hw.upcomingCount', { n: list.length })}</small></p>
-        <ul className="w-rows w-up">{list.slice(0, 3).map(x => {
-          const n = daysBetween(c.today, x.date)
-          return <li key={x.event.id + x.date}><Monogram service={x.event.service} name={x.event.title} size={26} /><span>{x.event.title}</span>
-            <small>{n === 0 ? t('now.today') : n === 1 ? t('now.tomorrow') : n <= 7 ? t('now.inDays', { n }) : date(x.date, { day: 'numeric', month: 'short' })}</small>
-            {x.event.amount != null ? <Money value={x.event.amount} currency={cur} /> : <span />}</li>
-        })}</ul>
+        <p className="w-big"><CountMoney value={total} currency={cur} /><small> {t('hw.upcomingCount', { n: list.length })}</small></p>
+        <UpcomingRows list={list.slice(0, 3)} c={c} />
       </>, () => navigate({ tab: 'analysis', view: 'calendar' }))
     }
 
     case 'tips': {
       const end = forecastMonth(c.r, c.today)?.projectedLeftOver ?? null
-      const out: string[] = []
+      // ogni consiglio porta dove si agisce: i risparmi per quelli sul capitale, gli obiettivi per «nessun obiettivo»
+      const out: string[] = [], go: (() => void)[] = []
+      const toCapital = () => navigate({ tab: 'profile', page: 'capital' })
       if (s.capital?.parts.length) for (const a of capitalAdvice(s.capital, end, essentialsMonth(c))) {
+        go.push(toCapital)
         out.push(a.id === 'cover' ? t('cap.adv.cover', { deficit: money(a.deficit, cur), part: a.part, available: money(a.available, cur) })
           : a.id === 'protectedOnly' ? t('cap.adv.protectedOnly', { deficit: money(a.deficit, cur), usable: money(a.usable, cur) })
           : a.id === 'emergencyLow' ? t('cap.adv.emergencyLow', { months: String(a.months).replace('.', ',') }) : t('cap.adv.used', { pct: a.pct }))
-      } else if (end != null && end < 0) out.push(t('tip.overMonth', { amount: money(-end, cur) }))
-      if (!(c.data.goals ?? []).some(g => !g.removed)) out.push(t('tip.noGoal'))
+      } else if (end != null && end < 0) { out.push(t('tip.overMonth', { amount: money(-end, cur) })); go.push(() => navigate({ tab: 'analysis', view: 'month' })) }
+      if (!(c.data.goals ?? []).some(g => !g.removed)) { out.push(t('tip.noGoal')); go.push(() => navigate({ tab: 'profile', page: 'goals' })) }
       if (!out.length) return null
-      return box(<ul className="w-tips">{out.slice(0, 2).map(x => <li key={x}>{x}</li>)}</ul>, undefined, end != null && end < 0)
+      return box(<ul className="w-tips">{out.slice(0, 2).map((x, i) => <li key={x} {...press(go[i])}>{x}<Icon name="chevron" size={16} className="row-chev" /></li>)}</ul>, undefined, end != null && end < 0)
     }
 
     case 'missions': {
@@ -147,6 +213,8 @@ export function Widget({ id, c }: { id: WidgetId; c: WidgetCtx }) {
       const saved = (c.data.goals ?? []).some(g => g.contributions.some(x => x.amount > 0 && x.date >= weekAgo))
         || c.r.transactions.some(x => x.type === 'saving' && !x.upcoming && (x.date ?? '') >= weekAgo)
       const list = missions({ loggedToday: !!c.streak?.doneToday || todays.length > 0, spentToday, dailyAllowance: c.daily, streak: c.streak?.count ?? 0, savedThisWeek: saved })
+        // senza la cifra del giorno (la Home mostra gli Essenziali del mese) la missione «resta sotto il numero del giorno» non ha senso
+        .filter(m => m.id !== 'underDaily' || c.daily > 0)
       const done = list.filter(m => m.done).length
       return box(<>
         <p className="w-big">{t('hw.missionsDone', { done, total: list.length })}</p>
@@ -204,6 +272,7 @@ export function Widget({ id, c }: { id: WidgetId; c: WidgetCtx }) {
       </>, () => navigate({ tab: 'profile', page: 'progress' }))
     }
 
+    case 'schedule': return <Schedule c={c} box={box} />
     case 'calendar': return <CalendarMini c={c} box={box} />
     case 'subscriptions': return <Subscriptions c={c} box={box} />
     case 'documents': return <Documents c={c} box={box} />

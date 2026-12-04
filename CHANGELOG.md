@@ -4,6 +4,26 @@ Una voce per versione, dalla più recente. Il numero tra parentesi nell'app (es.
 cresce a ogni modifica pubblicata, così ogni segnalazione dei tester indica esattamente quale codice stavano usando.
 Come si pubblica una nuova versione: docs/RELEASE.md.
 
+## 0.21.0 — 4 dicembre 2026 · Quadrino e nuova grafica
+
+- Nuova grafica in tutta l'app: sfondo crema (scuro «cacao» col tema scuro), colori nuovi per le quattro parti,
+  schede in rilievo leggero, Home con il numero grande e le parti a colonne.
+- **Quadrino**, il personaggio di Quadriamo: in Profilo → Chiedi a Quadrino e accanto ad «Adesso» dice cosa conta
+  nel mese e risponde a domande già pronte con i tuoi numeri. Solo regole fisse, nessun consiglio d'investimento.
+  La prima volta accompagna nel giro della Home e festeggia la prima entrata del mese e gli obiettivi raggiunti.
+- Analisi in una pagina sola con il menu «Le analisi»; Mese, Anno, Calendario e Movimenti riordinati.
+- Investimenti: acquisti e vendite per ogni titolo, prezzo scritto a mano con il grafico dell'andamento, conti
+  deposito con gli interessi; il guadagno delle vendite resta nel totale.
+- Profilo in tre sezioni (Budget, Account e app, Dati e aiuto); «Giorni di fila» con il calendario delle fiamme.
+- «Il tuo profilo» facoltativo (entrate indicative, obiettivi, ricerca anonima) si cambia o si cancella di nuovo
+  da Profilo → Dati personali.
+- Sei animazioni che spiegano cosa succede (spesa nuova, pagamento fatto, linea del mese, parti che crescono…),
+  tutte spente con «Riduci movimento».
+- Testi rivisti in tutte e quattro le lingue: in francese si dà sempre del «vous» e si dice sempre «opération»,
+  inglese britannico ovunque, virgolette e apostrofi uniformi. Privacy e termini d'uso ora anche in francese e
+  spagnolo. Centro assistenza aggiornato, con le risposte su Quadrino, obiettivi e investimenti.
+- Schermate del sito rifatte con l'app di oggi.
+
 ## 0.20.1 — 17 ottobre 2026 · più veloce con tanti dati
 
 - Con molti mesi di movimenti la Home si apre in metà tempo e tornarci da un'altra sezione è immediato: i mesi già calcolati

@@ -14,13 +14,17 @@ import { tap } from '../kit/motion'
 import { useEvents } from '../calendar/useEvents'
 import { Sheet } from '../kit/Sheet'
 import { Receipt } from '../receipt/Receipt'
+import { QuadrinoPill } from '../quadrino/QuadrinoPill'
 
 const SHOWN = 3
 
-export function Now({ data, r, today, hasPlan, onLog }: { data: AppData; r: MonthResult; today: string; hasPlan: boolean; onLog: () => void }) {
+export function Now({ data, r, today, hasPlan, onLog, onEvent }: { data: AppData; r: MonthResult; today: string; hasPlan: boolean; onLog: () => void; onEvent?: (id: string, date: string) => void }) {
   const { t, money } = useI18n()
   const { toggleDone } = useEvents()
   const [open, setOpen] = useState(false)
+  // Quadrino fa un saltello quando segni una cosa come fatta
+  const [hop, setHop] = useState(false)
+  const cheer = () => { setHop(true); window.setTimeout(() => setHop(false), 800) }
   const [receipt, setReceipt] = useState<YearMonth | null>(null)
   // l'ora conta solo per il promemoria serale: si legge all'apertura della Home
   const [hour] = useState(() => new Date().getHours())
@@ -34,21 +38,26 @@ export function Now({ data, r, today, hasPlan, onLog }: { data: AppData; r: Mont
     receipt: daysBetween(r.period.start, today) < 5 && data.transactions.some(x => x.date && x.date < r.period.start && x.date >= periodOf(prevMonth(r.ym), s.monthStartDay).start) ? prevMonth(r.ym) : null,
   }), [s.events, s.monthStartDay, data.goals, data.transactions, today, hour, changes, hasPlan, r])
   const todo = items.filter(isActionable).length
+  // Quadrino si preoccupa se una parte è sotto zero o il mese rischia di finire sotto
+  const worried = r.buckets.some(b => b.remaining < 0) || items.some(x => x.type === 'pace')
   const when = (days: number) => days === 0 ? t('now.today') : days === 1 ? t('now.tomorrow') : t('now.inDays', { n: days })
 
   const row = (x: NowItem, i: number): ReactNode => {
     let lead: ReactNode, title: ReactNode, detail: ReactNode = null, end: ReactNode = null, go = () => navigate({ tab: 'analysis', view: 'calendar' })
     const ico = (n: IconName, tone = '') => <span className={`now-ico ${tone}`}><Icon name={n} size={18} /></span>
     const mono = (e: { service?: string | null; title: string }) => <Monogram service={e.service} name={e.title} size={32} />
+    // una voce sola del calendario si apre lì, sulla Home (dettaglio, Fatto, Modifica); più voci portano al calendario
+    const peek = (id: string, date: string) => { if (onEvent) go = () => onEvent(id, date) }
     switch (x.type) {
       case 'late':
-        lead = mono(x.event); title = x.event.title; detail = t('now.late', { n: x.days })
-        end = <button className="now-act" onClick={ev => { ev.stopPropagation(); tap(); toggleDone(x.event.id, x.date) }}>{t('now.done')}</button>
+        lead = mono(x.event); title = x.event.title; detail = t('now.late', { n: x.days }); peek(x.event.id, x.date)
+        end = <button className="now-act" onClick={ev => { ev.stopPropagation(); tap(); toggleDone(x.event.id, x.date); cheer() }}>{t('now.done')}</button>
         break
       case 'today':
         lead = isActionable(x) ? ico('alert', 'warn') : ico('month')
-        title = x.events.length === 1 ? t('now.todayOne', { name: x.events[0].title }) : t('now.todayMany', { n: x.events.length })
-        detail = x.events.length > 1 ? x.events.slice(0, 3).map(e => e.title).join(' · ') : null
+        title = x.events.length === 1 ? x.events[0].title : t('now.todayMany', { n: x.events.length })
+        if (x.events.length === 1) peek(x.events[0].id, today)
+        detail = x.events.length > 1 ? x.events.slice(0, 3).map(e => e.title).join(' · ') : t('now.today')
         end = x.amount > 0 ? <Money value={-x.amount} currency={cur} /> : null
         break
       case 'docExpired':
@@ -64,7 +73,7 @@ export function Now({ data, r, today, hasPlan, onLog }: { data: AppData; r: Mont
         go = () => navigate({ tab: 'analysis', view: 'month' })
         break
       case 'nextOut':
-        lead = mono(x.event); title = x.event.title; detail = `${t('now.nextOut')} · ${when(x.days)}`
+        lead = mono(x.event); title = x.event.title; detail = `${t('now.nextOut')} · ${when(x.days)}`; peek(x.event.id, x.date)
         end = x.event.amount != null ? <Money value={-x.event.amount} currency={cur} /> : null
         break
       case 'price':
@@ -77,7 +86,7 @@ export function Now({ data, r, today, hasPlan, onLog }: { data: AppData; r: Mont
         go = () => navigate({ tab: 'analysis', view: 'month' })
         break
       case 'nextIn':
-        lead = mono(x.event); title = x.event.title; detail = `${t('now.nextIn')} · ${when(x.days)}`
+        lead = mono(x.event); title = x.event.title; detail = `${t('now.nextIn')} · ${when(x.days)}`; peek(x.event.id, x.date)
         end = x.event.amount != null ? <Money className="good-text" value={x.event.amount} currency={cur} /> : null
         break
       case 'log':
@@ -104,13 +113,16 @@ export function Now({ data, r, today, hasPlan, onLog }: { data: AppData; r: Mont
 
   return (
     <section className="glass-card now" aria-label={t('now.title')}>
-      <p className="now-eyebrow">{t('now.title')}</p>
+      <div className="now-top">
+        <p className="now-eyebrow">{t('now.title')}</p>
+        <QuadrinoPill hop={hop} worried={worried} />
+      </div>
       <h2 className="now-head">{todo ? (todo === 1 ? t('now.todoOne') : t('now.todo', { n: todo })) : items.length ? t('now.calm') : t('now.nothing')}</h2>
       {items.length > 0 && <ul className="now-list">{items.slice(0, SHOWN).map(row)}</ul>}
       {items.length > SHOWN && <>
         <div className={`now-more${open ? ' open' : ''}`}><ul className="now-list">{items.slice(SHOWN).map((x, i) => row(x, i + SHOWN))}</ul></div>
         <button className="link-btn now-toggle" aria-expanded={open} onClick={() => { tap(); setOpen(o => !o) }}>
-          {open ? t('now.less') : t('now.more', { n: items.length - SHOWN })}</button>
+          {open ? t('now.less') : t('now.more', { n: items.length })}</button>
       </>}
       <Sheet open={!!receipt} onClose={() => setReceipt(null)} title={t('rc.title')}>{receipt && <Receipt ym={receipt} />}</Sheet>
     </section>

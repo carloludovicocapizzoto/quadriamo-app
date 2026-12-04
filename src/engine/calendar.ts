@@ -140,6 +140,16 @@ export function budgetEvents(s: Settings): CalEvent[] {
 }
 
 /** Le volte di ogni evento attivo in un intervallo, in ordine di data: quello che il calendario mostra. */
+/**
+ * I pagamenti dei prossimi giorni (da oggi, 30 di default) non ancora fatti: affitto, bollette, rate, abbonamenti.
+ * Quelli che entrano da soli nel budget, nel loro giorno sono già contati tra le spese: non sono più «prossimi».
+ */
+export function upcomingPayments(s: Settings, today: string, days = 30) {
+  const counted = new Set(budgetEvents(s).map(e => e.id))
+  return agenda(s.events, today, addDays(today, days - 1))
+    .filter(x => KIND_SIDE[x.event.kind] === 'out' && !x.done && !(x.date <= today && counted.has(x.event.id)))
+}
+
 export function agenda(events: CalEvent[], from: string, to: string): { date: string; event: CalEvent; done: boolean }[] {
   return events.filter(e => e.active)
     .flatMap(e => occurrences(e, from, to).map(date => ({ date, event: e, done: e.done.includes(date) })))

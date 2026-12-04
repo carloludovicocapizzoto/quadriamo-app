@@ -8,6 +8,7 @@ import fr from '../i18n/fr'
 import itDict from '../i18n/it'
 import { StoreContext } from '../store/context'
 import { InvestmentsView } from './InvestmentsView'
+import { HoldingDetail } from './HoldingSheet'
 
 const dicts = { it: itDict, en, fr, es }
 const h: Holding = { id: 'test', name: 'Test', units: 0.12345678, avgPrice: 100, manualPrice: null }
@@ -21,13 +22,21 @@ function render(lang: keyof typeof dicts, holding = h) {
   </I18nProvider>)
 }
 
+// la scheda del titolo (si apre toccando la riga): qui stanno quote, prezzo e cambio
+function detail(lang: keyof typeof dicts, holding = h) {
+  const settings = defaultSettings({ firstMonth: { year: 2026, month: 10 } })
+  return renderToStaticMarkup(<I18nProvider start={{ lang, dict: dicts[lang] }}>
+    <HoldingDetail holding={holding} settings={settings} today="2026-10-17" onChange={() => {}} onDelete={() => {}} />
+  </I18nProvider>)
+}
+
 describe('investimenti: valori incompleti e precisione nella UI', () => {
   it.each(['it', 'en', 'fr', 'es'] as const)('%s: mostra il valore mancante e conserva le quantità', lang => {
     const html = render(lang)
     expect(html).toContain('<span class="outcome-amount">—</span>')
     expect(html).toContain(dicts[lang]['inv.incomplete'])
-    expect(html).toContain(`value="${lang === 'en' ? '0.12345678' : '0,12345678'}"`)
     expect(html).not.toContain('-100%')
+    expect(detail(lang)).toContain(`value="${lang === 'en' ? '0.12345678' : '0,12345678'}"`)
   })
   it('un prezzo mancante in valuta estera non genera un falso errore di cambio', () => {
     const html = render('en', { ...h, currency: 'EUR' })
@@ -36,7 +45,7 @@ describe('investimenti: valori incompleti e precisione nella UI', () => {
   })
   it('un cambio mancante non viene chiamato prezzo mancante', () => {
     const html = render('en', { ...h, currency: 'XYZ', manualPrice: 10 })
-    expect(html).toContain('Missing exchange rate for XYZ')
+    expect(detail('en', { ...h, currency: 'XYZ', manualPrice: 10 })).toContain('Missing exchange rate for XYZ')
     expect(html).not.toContain('price missing')
   })
 })

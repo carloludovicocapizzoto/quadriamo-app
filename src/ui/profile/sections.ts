@@ -12,11 +12,9 @@ export interface Ctx {
   contactEmail: string
   version: string
   unread: number                    // notifiche non lette nel centro notifiche
-  stats: boolean
   privacyUrl: string
   termsUrl: string
   t: (k: keyof Dict) => string
-  setStats: (on: boolean) => void
   invite: () => void
   openAdmin: () => void
 }
@@ -29,12 +27,10 @@ export type Item = { label: keyof Dict; when?: (c: Ctx) => boolean; danger?: boo
   | { info: (c: Ctx) => string }
 )
 
+// Tre sezioni corte: il budget, l'account con le preferenze, i dati con l'aiuto. Le pagine che non stanno in elenco
+// (when: () => false) si aprono da dentro un'altra: Regole dal Budget, Notifiche dal Centro notifiche, Segnala dall'Aiuto,
+// Licenze, privacy e termini dalla riga in fondo al Profilo.
 export const SECTIONS: { title: keyof Dict; items: Item[] }[] = [
-  { title: 'prof.sec.account', items: [
-    { page: 'personal', label: 'prof.personal' },
-    { page: 'security', label: 'prof.security', when: c => c.signedIn },
-    { page: 'plan', label: 'prof.plan' },
-  ] },
   { title: 'prof.sec.budget', items: [
     { page: 'budget', label: 'prof.budget' },
     { page: 'capital', label: 'prof.capital' },
@@ -42,39 +38,37 @@ export const SECTIONS: { title: keyof Dict; items: Item[] }[] = [
     { page: 'yearCost', label: 'yc.title', when: () => false },   // si apre da Abbonamenti
     { page: 'goals', label: 'prof.goalsPage' },
     { page: 'documents', label: 'prof.documents' },
-    { page: 'rules', label: 'prof.rules' },
+    { page: 'rules', label: 'prof.rules', when: () => false },     // dentro Budget, regola e categorie
     { page: 'shared', label: 'prof.shared' },
   ] },
-  { title: 'prof.sec.prefs', items: [
+  { title: 'prof.sec.app', items: [
+    { page: 'personal', label: 'prof.personal' },
+    { page: 'security', label: 'prof.security', when: c => c.signedIn },
+    { page: 'plan', label: 'prof.plan' },
     { page: 'appearance', label: 'prof.appearance', value: c => c.t(`theme.${c.prefs.theme}`) },
     { page: 'language', label: 'prof.language' },
-    { page: 'inbox', label: 'prof.inbox', value: c => c.unread ? String(c.unread) : null },
-    { page: 'notifications', label: 'prof.notifications' },
-    { page: 'motion', label: 'prof.motion' },
+    { page: 'inbox', label: 'prof.notifications', value: c => c.unread ? String(c.unread) : null },
+    { page: 'notifications', label: 'prof.notifySettings', when: () => false },   // dal Centro notifiche
     { page: 'accessibility', label: 'prof.accessibility' },
+    { page: 'motion', label: 'prof.motion', when: () => false },  // dentro Accessibilità
   ] },
-  { title: 'prof.sec.privacy', items: [
-    { href: c => c.privacyUrl, label: 'legal.privacy' },
-    { href: c => c.termsUrl, label: 'legal.terms' },
-    { toggle: c => ({ on: c.stats, onChange: c.setStats }), label: 'beta.stats' },
+  { title: 'prof.sec.more', items: [
     { page: 'data', label: 'prof.exportImport' },
+    { page: 'quadrino', label: 'prof.quadrino' },
+    { page: 'help', label: 'prof.help', when: () => false },          // da Chiedi a Quadrino
+    { page: 'feedback', label: 'prof.feedback', when: () => false },  // dal Centro assistenza
+    { href: c => `mailto:${c.contactEmail}`, label: 'prof.contact', when: c => !!c.contactEmail },
+    { action: c => c.invite(), label: 'beta.invite' },
+    { page: 'licenses', label: 'prof.licenses', when: () => false },  // dalla riga in fondo
+    { action: c => c.openAdmin(), label: 'admin.open', when: c => c.isAdmin },
     { page: 'delete', label: 'prof.delete', danger: true, when: c => c.signedIn },
     { page: 'delete', label: 'prof.deleteLocal', danger: true, when: c => !c.signedIn },
   ] },
-  { title: 'prof.sec.support', items: [
-    { page: 'help', label: 'prof.help' },
-    { href: c => `mailto:${c.contactEmail}`, label: 'prof.contact', when: c => !!c.contactEmail },
-    { page: 'feedback', label: 'prof.feedback' },
-    { action: c => c.invite(), label: 'beta.invite' },
-    { page: 'licenses', label: 'prof.licenses' },
-    { action: c => c.openAdmin(), label: 'admin.open', when: c => c.isAdmin },
-    { info: c => c.version, label: 'prof.version' },
-  ] },
 ]
 
-/** Titolo di una pagina: l'etichetta della voce che la apre (Progressi non è in elenco: si apre dalla testata). */
+/** Titolo di una pagina: l'etichetta della voce che la apre (i giorni di fila non sono in elenco: si aprono dalla riga con la fiamma). */
 export function pageLabel(page: ProfilePage, signedIn: boolean): keyof Dict {
-  if (page === 'progress') return 'prof.progress'
+  if (page === 'progress') return 'prof.streak'
   if (page === 'delete') return signedIn ? 'prof.delete' : 'prof.deleteLocal'
   for (const s of SECTIONS) for (const i of s.items) if ('page' in i && i.page === page) return i.label
   return 'nav.profile'

@@ -2,7 +2,7 @@
 import { compareYm, monthOf, periodOf, prevMonth, ymKey } from './dates'
 import { budgetEvents, occurrences } from './calendar'
 import {
-  CUSTOM, FIRST, SPLIT,
+  CUSTOM, FIRST, SAVINGS, SPLIT,
   type BucketRow, type CheckKind, type ClassifiedTx, type MonthResult, type Settings,
   type Transaction, type YearMonth,
 } from './types'
@@ -136,7 +136,8 @@ export function computeMonth(
   }
 
   const of = (type: string) => txs.filter(t => t.type === type)
-  const income = sum(of('income')), spent = sum(of('expense')), saved = sum(of('saving'))
+  // le spese pagate con i risparmi non pesano sul mese: escono dai risparmi (engine/savings)
+  const income = sum(of('income')), spent = sum(of('expense').filter(t => t.bucket !== SAVINGS)), saved = sum(of('saving'))
   // entrate divise con la regola; quelle divise "a modo mio" vanno a ogni parte con le loro quote
   const split = sum(of('income').filter(t => t.bucket === SPLIT && !t.split))
   const custom = of('income').filter(t => t.bucket === SPLIT && t.split)

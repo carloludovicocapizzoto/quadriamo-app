@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useInbox } from '../../beta/inbox'
-import { badges, goalStatus, monthOf, monthlyTrend, prevMonth, type Streak } from '../../engine'
+import type { Streak } from '../../engine'
 import { useI18n } from '../../i18n/core'
 import { usePrefs } from '../../app/prefs'
-import { setStatsConsent, statsConsent } from '../../beta/device'
 import { track } from '../../beta/telemetry'
 import { PAGES as LEGAL } from '../../config'
 import { useHelp } from '../../profile/help'
@@ -13,18 +12,25 @@ import { supabase } from '../../sync/client'
 import { useSync } from '../../sync/context'
 import { usePlan } from '../../billing/plan'
 import { Group, Page, Row } from '../kit/List'
-import { morph } from '../kit/motion'
+import { tap, turnPage } from '../kit/motion'
+import { Flame } from '../Streak'
 import { Avatar } from './Avatar'
+import { Icon } from '../Icon'
 import { PAGES } from './registry'
 import { SECTIONS, pageLabel, type Ctx } from './sections'
 import { ENV } from '../../env'
+import { QuadrinoPill } from '../quadrino/QuadrinoPill'
+import type { Question } from '../../engine'
 
 const SITE = 'https://carloludovicocapizzoto.github.io/quadriamo-app/'
 
 /**
- * Profilo: chi sei (testata), i tuoi progressi in una riga, poi cinque sezioni disegnate dalla mappa (sections.ts).
+ * Profilo: chi sei (testata), i giorni di fila in una riga con la fiamma, poi tre sezioni corte disegnate dalla mappa (sections.ts).
  * Ogni voce apre una pagina di dettaglio (pages.tsx) con Indietro e titolo.
  */
+
+// le pagine con la pillola «Chiedi a Quadrino» e la domanda adatta
+const ASK: Partial<Record<ProfilePage, Question>> = { budget: 'rule', capital: 'fund', recurring: 'subs', yearCost: 'subs', goals: 'goal' }
 export function ProfileScreen({ page, onPage, data, streak, today, onLogin, onAdmin }: {
   page: ProfilePage | null; onPage: (p: ProfilePage | null) => void; data: AppData; streak: Streak | null; today: string
   onLogin: () => void; onAdmin: () => void
@@ -34,32 +40,24 @@ export function ProfileScreen({ page, onPage, data, streak, today, onLogin, onAd
   const plan = usePlan()
   const prefs = usePrefs()
   const help = useHelp()
-  const [stats, setStats] = useState(statsConsent() === 'yes')
   const [isAdmin, setIsAdmin] = useState(false)
   useEffect(() => {
     if (!supabase || !sync.user) return
     void supabase.rpc('is_admin').then(({ data: ok }) => setIsAdmin(ok === true))
   }, [sync.user])
   const unread = useInbox().filter(x => !x.read && !x.archived).length
-  const list = useMemo(() => {
-    // solo i mesi già chiusi (fino a 12)
-    const months = monthlyTrend(prevMonth(monthOf(today, data.settings.monthStartDay)), 12, data.transactions, data.settings, today)
-    const goalsDone = (data.goals ?? []).filter(g => !g.removed && goalStatus(g, today).done).length
-    return badges({ txCount: data.transactions.length, bestStreak: streak?.best ?? 0, imported: Object.keys(data.importDone ?? {}).length > 0, goalsDone, months })
-  }, [data, streak?.best, today])
   // la voce toccata diventa il titolo della pagina; "Indietro" fa la strada inversa
-  const open = (p: ProfilePage | null) => morph(p ?? page ?? '', () => { onPage(p); window.scrollTo(0, 0) })
+  const open = (p: ProfilePage | null) => turnPage(() => { onPage(p); window.scrollTo(0, 0) }, p ? 'in' : 'back')
 
   if (page) return (
-    <Page title={t(pageLabel(page, !!sync.user))} onBack={() => open(null)} morph={page}>
-      {PAGES[page]({ data, streak, today, badges: list, onBack: () => open(null), onLogin, onHome: () => open(null), onPage: open })}
+    <Page title={t(pageLabel(page, !!sync.user))} onBack={() => open(null)} aside={ASK[page] && <QuadrinoPill q={ASK[page]} />}>
+      {PAGES[page]({ data, streak, today, onBack: () => open(null), onLogin, onHome: () => open(null), onPage: open })}
     </Page>
   )
 
   const ctx: Ctx = {
-    signedIn: !!sync.user, isAdmin, prefs, contactEmail: help?.contact ?? '', version: ENV.label, stats, unread,
+    signedIn: !!sync.user, isAdmin, prefs, contactEmail: help?.contact ?? '', version: ENV.label, unread,
     privacyUrl: `${LEGAL.privacy}?lang=${lang}`, termsUrl: `${LEGAL.terms}?lang=${lang}`, t,
-    setStats: on => { setStats(on); setStatsConsent(on ? 'yes' : 'no') },
     invite: async () => {
       const url = `${SITE}?lang=${lang}`
       try {
@@ -71,7 +69,6 @@ export function ProfileScreen({ page, onPage, data, streak, today, onLogin, onAd
     openAdmin: onAdmin,
   }
   const name = sync.user ? [sync.user.firstName, sync.user.lastName].filter(Boolean).join(' ') || sync.user.email.split('@')[0] : t('prof.guest')
-  const done = list.filter(b => b.done).length
 
   return (
     <div className="screen">
@@ -84,9 +81,11 @@ export function ProfileScreen({ page, onPage, data, streak, today, onLogin, onAd
       </header>
       {!sync.user && sync.enabled && <button className="btn primary wide me-signin" onClick={onLogin}>{t('prof.signIn')}</button>}
 
-      <Group>
-        <Row label={t('prof.progress')} value={t('prof.progressLine', { n: streak?.count ?? 0, done, total: list.length })} onClick={() => open('progress')} morph="progress" />
-      </Group>
+      <button className="me-streak" onClick={() => { tap(); open('progress') }}>
+        <Flame />
+        <span>{t('prof.streakLine', { n: streak?.count ?? 0 })}</span>
+        <Icon name="chevron" size={18} className="row-chev" />
+      </button>
 
       {SECTIONS.map(s => {
         const items = s.items.filter(i => !i.when || i.when(ctx))
@@ -94,7 +93,7 @@ export function ProfileScreen({ page, onPage, data, streak, today, onLogin, onAd
           <Group key={s.title} title={t(s.title)}>
             {items.map((i, n) => {
               const label = t(i.label)
-              if ('page' in i) return <Row key={n} label={label} danger={i.danger} value={i.value?.(ctx)} onClick={() => open(i.page)} morph={i.page} />
+              if ('page' in i) return <Row key={n} label={label} danger={i.danger} value={i.value?.(ctx)} onClick={() => open(i.page)} />
               if ('href' in i) return <Row key={n} label={label} href={i.href(ctx)} />
               if ('toggle' in i) return <Row key={n} label={label} toggle={i.toggle(ctx)} />
               if ('action' in i) return <Row key={n} label={label} onClick={() => i.action(ctx)} />
@@ -103,6 +102,13 @@ export function ProfileScreen({ page, onPage, data, streak, today, onLogin, onAd
           </Group>
         )
       })}
+
+      <p className="me-foot">
+        <a href={ctx.privacyUrl} target="_blank" rel="noopener">{t('legal.privacy')}</a>
+        <a href={ctx.termsUrl} target="_blank" rel="noopener">{t('legal.terms')}</a>
+        <button className="link-btn" onClick={() => open('licenses')}>{t('prof.licensesShort')}</button>
+        <span>{t('prof.version')} {ctx.version}</span>
+      </p>
     </div>
   )
 }

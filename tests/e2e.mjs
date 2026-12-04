@@ -62,7 +62,7 @@ await step('registro 1.000 € di entrate', async () => {
   await click(`document.querySelector('.cat-pick button')`)
   await click(`document.querySelector('.tx-sheet button[type=submit]')`)
 }, `!!document.querySelector('.hero-amount')`)
-await step('compare il numero del giorno e le quattro parti', null, `document.querySelectorAll('.block').length === 4`)
+await step('compare il numero degli Essenziali, le quattro parti e i risparmi', null, `document.querySelectorAll('.block:not(.block-sav)').length === 4 && !!document.querySelector('.block-sav')`)
 await step('segno una spesa di 12,50 €', async () => {
   await click(`document.querySelector('.tab-add')`); await sleep(700)
   await type('12,50'); await sleep(200)
@@ -73,17 +73,26 @@ await step('segno una spesa di 12,50 €', async () => {
 await step('dopo aver ricaricato la pagina, la spesa c\'è ancora', async () => { await sleep(500); await cdp('Page.reload') }, `/12,50/.test(document.querySelector('.w-today')?.innerText ?? '')`)
 
 console.log('Le altre sezioni')
+await step('Analisi si apre sulla pagina generale con il menu delle analisi', () => js(`location.hash = '#/analysis'`),
+  `!!document.querySelector('.ana-ov .outcome-amount') && document.querySelectorAll('.ana-ov-menu .row').length === 5`)
+await step('dal menu si entra nel Mese, e dal menu a tendina si passa al Calendario', async () => {
+  await click(`document.querySelector('.ana-ov-menu .row')`); await sleep(300)
+  await click(`document.querySelector('.ana-pick-btn')`); await sleep(200)
+  await click(byText('/^Calendario$/', '.ana-pick-list button'))
+}, `location.hash === '#/analysis/calendar' && !!document.querySelector('.ana-back')`)
+await step('«‹ Analisi» riporta alla pagina generale', () => click(`document.querySelector('.ana-back')`), `location.hash === '#/analysis' && !!document.querySelector('.ana-ov')`)
 await step('Analisi → Mese mostra come finisce il mese', () => js(`location.hash = '#/analysis/month'`), `!!document.querySelector('.outcome-amount')`)
 await step('Analisi → Movimenti elenca la spesa', () => js(`location.hash = '#/analysis/transactions'`), has('/12,50/'))
 await step('Notizie si apre senza errori', () => js(`location.hash = '#/news'`), `!!document.querySelector('.news2') && !document.querySelector('[role=status] .btn') || ${has('/Notizie/')}`)
 await step('Profilo → Capitale: inserisco 2.000 €', async () => {
   await js(`location.hash = '#/profile/capital'`); await sleep(800)
   await click(`document.querySelector('.empty .btn')`); await sleep(400)
-  await js(`document.querySelector('.cap-parts input[inputmode]')?.focus() ?? [...document.querySelectorAll('.cap-parts input')][1]?.focus()`)
+  await js(`[...document.querySelectorAll('.bs-root.open .bs input')][1]?.focus()`)
   await type('2000'); await sleep(200)
+  await js(`document.querySelector('.bs-root.open')?.click()`); await sleep(500)
   await click(byText('/Salva il saldo/'))
 }, has('/2\\.000,00/', '.outcome'))
-await step('il capitale compare in Analisi → Investi', () => js(`location.hash = '#/analysis/investments'`), `/2\\.000,00/.test(document.querySelector('.cap-line')?.innerText ?? '')`)
+await step('il capitale compare in Analisi → Investi', () => js(`location.hash = '#/analysis/investments'`), `/2\\.000,00/.test(document.querySelector('.inv-list')?.innerText ?? '')`)
 
 console.log('Calendario')
 await step('Analisi → Calendario: creo una bolletta mensile', async () => {
@@ -147,7 +156,8 @@ await step('Analisi → Mese → Ricevuta del mese', async () => {
 }, `/RESTA PER ORA/.test(document.querySelector('.rc-paper')?.innerText ?? '')`)
 await step('Centro assistenza: le risposte sulle funzioni nuove', async () => {
   await js(`document.querySelector('.bs-root.open')?.click()`); await sleep(500)
-  await js(`location.hash = '#/profile/help'`)
+  await js(`location.hash = '#/profile/help'`); await sleep(1000)
+  await click(byText('/^Oggi e calendario$/', '[role=tab]'))
 }, has('/Cos.è «Adesso»[?]/'))
 
 console.log('Lingua')

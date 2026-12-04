@@ -55,7 +55,7 @@ export function RecurringList() {
         return <li key={e.id}><button className={`row${e.active ? '' : ' muted'}`} onClick={() => { tap(); setEdit(e) }}>
           <Monogram service={e.service} name={e.title} size={38} />
           <span className="row-main"><span>{e.title}</span>
-            <small>{[cycle(e), when(next), e.method ? t(k(`pm.${e.method}`)) : null].filter(Boolean).join(' · ')}</small></span>
+            <small>{[cycle(e), when(next)].filter(Boolean).join(' · ')}</small></span>
           <span className="row-value subs-price">{e.amount != null && <Money value={e.amount} currency={cur} />}
             {up != null && <small className="subs-up">+{up}%</small>}</span>
           <Icon name="chevron" size={18} className="row-chev" />

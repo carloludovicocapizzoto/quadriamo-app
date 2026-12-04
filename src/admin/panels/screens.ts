@@ -9,7 +9,7 @@ export function screenName(hash: string): string {
   const r = parse(hash)
   if (r.tab === 'home') return it['nav.home']
   if (r.tab === 'news') return it['nav.news']
-  if (r.tab === 'analysis') return `${it['nav.analysis']} · ${it[ANALYSIS_LABEL[r.view]]}`
+  if (r.tab === 'analysis') return r.view === 'overview' ? it['nav.analysis'] : `${it['nav.analysis']} · ${it[ANALYSIS_LABEL[r.view]]}`
   return r.page ? `${it['nav.profile']} · ${it[pageLabel(r.page, true)]}` : it['nav.profile']
 }
 

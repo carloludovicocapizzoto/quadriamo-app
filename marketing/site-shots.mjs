@@ -22,9 +22,10 @@ for (const lang of ['it', 'en', 'fr', 'es']) for (const theme of ['light', 'dark
   await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: theme }, { name: 'prefers-reduced-motion', value: 'reduce' }] })
   await cdp('Page.navigate', { url: APP }); await sleep(1200)
   await js(`localStorage.clear(); indexedDB.deleteDatabase('keyval-store'); localStorage.setItem('quadriamo.lang', '${lang}')`); await cdp('Page.reload'); await sleep(2500)
-  await js(`document.querySelector('.gate-cta')?.click()`); await sleep(900)
-  await js(`[...document.querySelectorAll('button')].find(b => /browser|navegador|navigateur/i.test(b.textContent))?.click()`); await sleep(900)
-  await js(`[...document.querySelectorAll('button')].find(b => /esempio|sample|exemple|ejemplo/i.test(b.textContent))?.click()`); await sleep(1500)
+  // i dati di esempio nella lingua giusta, scritti come li scrive l'app (solo server di sviluppo: i moduli sono quelli di /src)
+  await js(`(async () => { const [d, p, t] = await Promise.all([import('/src/demo.ts'), import('/src/store/persist.ts'), import('/src/engine/dates.ts')])
+    await p.saveData(d.demoAppData(t.todayIso(), '${lang}')); localStorage.setItem('quadriamo.installSkip', '1'); localStorage.setItem('quadriamo.tour.home', '1') })()`); await sleep(800)
+  await cdp('Page.reload'); await sleep(2500)
   const p = `${lang}-${theme}`
   await js(hide); await sleep(300); await shot(`${p}-home.jpg`)
   await js(`document.querySelector('.block')?.click()`); await sleep(900); await shot(`${p}-split.jpg`)

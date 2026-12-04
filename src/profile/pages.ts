@@ -6,6 +6,6 @@ export const PROFILE_PAGES = [
   'budget', 'capital', 'recurring', 'yearCost', 'goals', 'documents', 'rules', 'shared',
   'appearance', 'language', 'inbox', 'notifications', 'motion', 'accessibility',
   'data', 'delete',
-  'help', 'feedback', 'licenses',
+  'quadrino', 'help', 'feedback', 'licenses',
 ] as const
 export type ProfilePage = typeof PROFILE_PAGES[number]

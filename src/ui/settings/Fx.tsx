@@ -4,9 +4,12 @@ import { todayIso } from '../../engine'
 import { fetchRates, FX_SUPPORTED, neededCurrencies } from '../../fx'
 import { useI18n } from '../../i18n/core'
 import { parseAmount } from '../kit/amount'
+import { Icon } from '../Icon'
+import { Sheet } from '../kit/Sheet'
+import { tap } from '../kit/motion'
 import type { SettingsDraft } from './draft'
 
-export function FxSection({ d: { data, draft, edit, flash } }: { d: SettingsDraft }) {
+export function FxSection({ d: { data, draft, edit, flash }, bare = false }: { d: SettingsDraft; bare?: boolean }) {
   const { t, date } = useI18n()
   const [extraFx, setExtraFx] = useState<string[]>([])
   const [fxBusy, setFxBusy] = useState(false)
@@ -21,8 +24,8 @@ export function FxSection({ d: { data, draft, edit, flash } }: { d: SettingsDraf
     .filter(c => c !== draft.currency).sort()
 
   return (
-    <section className="card">
-      <h3 className="h-plain">{t('settings.fx')}</h3>
+    <section className={bare ? 'fx-bare' : 'card'}>
+      {!bare && <h3 className="h-plain">{t('settings.fx')}</h3>}
       <p className="muted small">{t('settings.fxHint')}</p>
       <p className="small">{data.settings.fxDate ? t('settings.fxDate', { date: date(data.settings.fxDate, { day: 'numeric', month: 'short', year: 'numeric' }) }) : t('settings.fxNever')}</p>
       <ul className="edit-list fx-list">
@@ -56,4 +59,19 @@ export function FxSection({ d: { data, draft, edit, flash } }: { d: SettingsDraf
       </div>
       </section>
   )
+}
+
+/** Nel Profilo i cambi stanno in una riga sola (quanti e di quando); toccandola si apre il foglio con tutto. */
+export function FxRow({ d }: { d: SettingsDraft }) {
+  const { t, date } = useI18n()
+  const [open, setOpen] = useState(false)
+  const day = d.data.settings.fxDate
+  return <>
+    <ul className="group-list fx-row"><li><button className="row" onClick={() => { tap(); setOpen(true) }}>
+      <span className="row-main"><span>{t('settings.fx')}</span>
+        <small>{day ? t('settings.fxDate', { date: date(day, { day: 'numeric', month: 'short', year: 'numeric' }) }) : t('settings.fxNever')}</small></span>
+      <Icon name="chevron" size={18} className="row-chev" />
+    </button></li></ul>
+    <Sheet open={open} onClose={() => setOpen(false)} title={t('settings.fx')}>{open && <FxSection d={d} bare />}</Sheet>
+  </>
 }

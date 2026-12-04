@@ -13,6 +13,13 @@ a ogni push su `main`.
   «Adesso», ricevuta) e su barra in basso e fogli.
 - **Solo regole, mai intelligenza artificiale**: nessuna funzione "AI", mai la parola nell'interfaccia o nel marketing.
 - Loghi dei servizi: solo i nostri monogrammi, mai i marchi ufficiali. Niente scansioni di documenti.
+- **Quadrino** è un personaggio nostro, originale: non somiglia a personaggi esistenti. Dice solo cose calcolate dalle
+  regole dell'app (mai "intelligenza artificiale", mai consigli d'investimento). Stile: umano-cartoon, né infantile
+  né realistico; giacca blu con il taschino dei quattro quadratini, pantaloni antracite, sneaker bianche, la moneta.
+  Nel disegno di oggi forme piatte con poche ombre morbide, niente finto 3D; il personaggio 3D vero arriverà come file
+  a parte (scheda per l'artista). Stati e durate stanno in un solo file
+  (`src/ui/quadrino/states.ts`), con gli stessi nomi della scheda per l'artista. Si muove per spiegare (saluta, indica,
+  festeggia, si preoccupa), mai per riempire lo schermo.
 - Ogni modifica vale per tutto l'ecosistema: app, sito (`index.html`, `public/*.html`) e admin (`src/admin`),
   con un solo design system (`src/design`).
 - Dopo ogni modifica verificata: commit (messaggio in italiano, cosa cambia per chi usa l'app), push su `main`,
@@ -35,7 +42,7 @@ npm run dev        # sito http://localhost:5173/ · app /app/ · admin /admin/ (
 VITE_SUPABASE_URL= VITE_SUPABASE_PUBLISHABLE_KEY= npx vite --port 5180   # app solo locale, sicura per le prove
 npm test           # vitest: motore, store, lingue, regole del database (PGlite)
 npm run lint       # oxlint (in CI con --deny-warnings)
-npm run e2e        # build senza server + Chrome headless: 32 passi da utente (tests/e2e.mjs)
+npm run e2e        # build senza server + Chrome headless: 35 passi da utente (tests/e2e.mjs)
 npm run build      # tsc + build di produzione in dist/
 ```
 Configurazioni per l'anteprima: `.claude/launch.json` (`quadriamo-app` porta 5173, `quadriamo-local` porta 5180).

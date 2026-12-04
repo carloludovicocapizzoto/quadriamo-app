@@ -48,3 +48,20 @@
 .story-detail .btn.primary { gap: var(--s2); text-decoration: none; }
 .story-detail .others-title { margin-top: var(--s8); }
 .tip-act { padding: 0 0 var(--s4); }
+
+.news-tabs { margin-top: calc(-1 * var(--s1)); margin-bottom: var(--s2); }
+
+/* cambio di sezione: il contenuto scorre nella stessa direzione della scheda toccata e le notizie entrano a scalare.
+   All'apertura nessun movimento (dir è vuoto finché non si tocca una scheda). */
+.news-section.sec-fwd { animation: from-left .32s var(--ease) both; }
+.news-section.sec-back { animation: from-right .32s var(--ease) both; }
+.news-section.sec-fwd .stories > li, .news-section.sec-back .stories > li { animation: fade-up var(--d-spring) var(--spring-gentle) both; }
+.news-section .stories > li:nth-child(2) { animation-delay: 50ms; } .news-section .stories > li:nth-child(3) { animation-delay: 100ms; }
+.news-section .stories > li:nth-child(4) { animation-delay: 150ms; } .news-section .stories > li:nth-child(n+5) { animation-delay: 200ms; }
+
+/* i consigli: compatti (righe basse, testo piccolo), i primi quattro e poi «Tutti i consigli»; sul computer in due colonne */
+.news-tips .row { min-height: 44px; padding-top: var(--s2); padding-bottom: var(--s2); font-size: var(--t-sm); }
+.news-tips-all { margin-top: var(--s2); min-height: 44px; }
+@media (min-width: 1024px) {
+  .news-tips { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s6); }
+}

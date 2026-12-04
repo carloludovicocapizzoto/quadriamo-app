@@ -53,13 +53,14 @@ export function DocumentsPage({ today }: { today: string }) {
   </>
 
   return <>
-    <section className="subs-head">
+    {/* con un documento solo il riepilogo ripeterebbe la sua riga: compare da due in su */}
+    {docs.length > 1 && <section className="subs-head">
       <p className="cs-label">{next ? t('doc.next') : t('doc.allGood')}</p>
       {next ? <>
         <p className={`doc-hero ${docStatus(next, today).state}`}>{next.title}</p>
         <p className="muted small">{status(next).text} · {date(next.date, { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-      </> : <p className="doc-hero">{t(docs.length === 1 ? 'doc.countOne' : 'doc.count', { n: docs.length })}</p>}
-    </section>
+      </> : <p className="doc-hero">{t('doc.count', { n: docs.length })}</p>}
+    </section>}
 
     {DOC_CATEGORIES.filter(c => docs.some(d => d.doc?.category === c)).map(c => (
       <section key={c} className="group">

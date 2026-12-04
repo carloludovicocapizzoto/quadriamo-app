@@ -12,7 +12,8 @@
 .gd-head h2 { margin: 0 0 var(--s2); font-size: var(--t-h2); }
 .gd-head p { margin: 0; }
 .gd-head .outcome-label { margin: 0 0 var(--s2); }
-.gd-quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); margin: var(--s2) 0; }
+.gd-quick { display: flex; gap: var(--s2); margin: 0 0 var(--s2); }
+.gd-quick .chip { min-height: 44px; }
 .gd-input { display: grid; grid-template-columns: 1fr auto 48px; gap: var(--s2); margin-bottom: var(--s2); }
 .gd-input .btn { padding: 0 14px; }
 .gd-hist { list-style: none; margin: var(--s1) 0 0; padding: 0; }

@@ -33,7 +33,7 @@ export function RuleSection({ d: { draft, edit, errors } }: { d: SettingsDraft }
                      setShares(prev => prev.map((x, j) => j === i ? v : x))
                      edit(s => { s.buckets[i].share = (parseAmount(v) ?? 0) / 100 })
                    }} />
-            <AmountInput aria-label={t('settings.startingBalance')} placeholder={t('settings.startingBalance')}
+            <AmountInput aria-label={t('settings.startingBalance')} placeholder="0"
                    defaultValue={b.startingBalance || null} onValue={n => edit(s => { s.buckets[i].startingBalance = n ?? 0 })} />
       </div>
         ))}

@@ -6,22 +6,26 @@
   "intro": "Le risposte alle domande più frequenti. Non trovi quello che cerchi? Scrivici.",
   "contactTitle": "Contattaci",
   "contactText": "Rispondiamo di solito entro due giorni lavorativi.",
-  "contactSoon": "L'indirizzo email arriva a breve. Intanto, dall'app: Profilo → Segnala un problema.",
+  "contactSoon": "L’indirizzo email arriva a breve. Intanto, dall’app: Profilo → Chiedi a Quadrino → Centro assistenza → Segnala un problema.",
   "sections": [
    {
     "title": "Per iniziare",
     "items": [
      {
-      "q": "Cos'è Quadriamo?",
-      "a": "Un'app per il budget personale: divide le tue entrate in quattro parti (essenziali, qualità della vita, fondo di sicurezza, investimenti) e ogni giorno ti dice quanto puoi ancora spendere senza rovinare il mese."
+      "q": "Cos’è Quadriamo?",
+      "a": "Un’app per il budget personale: divide le tue entrate in quattro parti (essenziali, qualità della vita, fondo di sicurezza, investimenti) e ogni giorno ti dice quanto puoi ancora spendere senza rovinare il mese."
      },
      {
       "q": "Serve un account?",
-      "a": "Sì, per usare l'app serve un account gratuito: così ritrovi i dati su ogni dispositivo e non li perdi se cambi telefono. Puoi provarla prima con i dati di esempio, senza registrarti."
+      "a": "Sì, per usare l’app serve un account gratuito: così ritrovi i dati su ogni dispositivo e non li perdi se cambi telefono. Puoi provarla prima con i dati di esempio, senza registrarti."
      },
      {
       "q": "Come la installo sul telefono?",
       "a": "Si installa dal browser, in un minuto. Su iPhone: Safari → Condividi → Aggiungi alla schermata Home. Su Android: Chrome → menu → Installa app. La guida passo passo è nella pagina Scarica del sito."
+     },
+     {
+      "q": "Chi è Quadrino?",
+      "a": "È il personaggio di Quadriamo. Lo trovi in Profilo → Chiedi a Quadrino e con il pulsante accanto ad «Adesso»: ti dice cosa conta nel mese e risponde a domande già pronte con i tuoi numeri. Usa solo regole fisse, sempre le stesse: non dà consigli d’investimento."
      }
     ]
    },
@@ -29,24 +33,32 @@
     "title": "Il budget",
     "items": [
      {
-      "q": "Come si calcola il numero del giorno?",
-      "a": "È quello che resta nelle parti di spesa, diviso i giorni che mancano alla fine del mese. I pagamenti ricorrenti in arrivo (bollette, abbonamenti, rate) sono già tenuti da parte."
+      "q": "Cos’è il numero grande della Home?",
+      "a": "È quanto ti resta nella parte Essenziali questo mese: la sua quota delle entrate, più quello che avanzava dal mese prima, meno le spese. Toccalo per vedere le altre parti. I pagamenti ricorrenti contano dal loro giorno, come nel calendario. Quanto puoi spendere oggi è nel widget «Oggi»."
      },
      {
-      "q": "Cos'è la regola 55-20-15-10? Posso cambiarla?",
+      "q": "Cos’è la regola 55-20-15-10? Posso cambiarla?",
       "a": "È la divisione di partenza: 55% essenziali, 20% qualità della vita, 15% fondo di sicurezza, 10% investimenti. Si cambia in Profilo → Budget, regola e categorie."
      },
      {
-      "q": "Perché l'affitto è fuori dalle quattro parti?",
+      "q": "Perché l’affitto è fuori dalle quattro parti?",
       "a": "Perché è una spesa fissa e grande: si toglie dalle entrate prima di dividerle, così le parti mostrano quello che puoi davvero usare. Se preferisci, in Profilo → Budget, regola e categorie puoi rimettere la categoria Affitto negli Essenziali."
      },
      {
-      "q": "Come divido un'entrata extra?",
+      "q": "Come divido un’entrata extra?",
       "a": "Nel nuovo movimento scegli Entrate, poi Dove va: con la tua regola, tutta in una parte, oppure Dividi a modo mio con le percentuali che vuoi."
      },
      {
       "q": "Come registro una rata o un finanziamento?",
-      "a": "In Profilo → Abbonamenti e ricorrenti tocca «Aggiungi un pagamento», scegli il tipo Rata, l'importo e la prima data, poi in Fine «Dopo un numero di volte» e quante rate mancano. Dopo l'ultima smette da sola di contare, e la trovi anche nel calendario."
+      "a": "In Profilo → Abbonamenti e ricorrenti tocca «Aggiungi un pagamento», scegli il tipo Rata, l’importo e la prima data, poi in Fine «Dopo un numero di volte» e quante rate mancano. Dopo l’ultima smette da sola di contare, e la trovi anche nel calendario."
+     },
+     {
+      "q": "Come funzionano gli obiettivi?",
+      "a": "In Profilo → Obiettivi tocca «Nuovo obiettivo»: un nome, l’importo e, se vuoi, una data. Quadriamo ti dice quanto mettere da parte ogni mese e ti avvisa se sei indietro. Quando lo raggiungi, Quadrino festeggia."
+     },
+     {
+      "q": "Come segno i miei investimenti?",
+      "a": "In Analisi → Investimenti tocca «Aggiungi titolo o conto». Per un titolo segna acquisti e vendite (quote e prezzo) e aggiorna il prezzo quando lo controlli sul tuo broker: ogni aggiornamento è un punto del grafico. Il guadagno delle vendite resta nel totale. I prezzi non si aggiornano da soli."
      }
     ]
    },
@@ -54,28 +66,28 @@
     "title": "Oggi e calendario",
     "items": [
      {
-      "q": "Cos'è «Adesso»?",
+      "q": "Cos’è «Adesso»?",
       "a": "La parte della Home sotto il numero del giorno: ti dice cosa conta oggi, in ordine di urgenza. Un pagamento da segnare come fatto, i pagamenti di oggi, un documento in scadenza, il prossimo pagamento, un abbonamento aumentato, una categoria sopra il solito. Lo calcola il telefono, con regole semplici; toccando una voce vai dove serve."
      },
      {
       "q": "Come aggiungo affitto, bollette o stipendio al calendario?",
-      "a": "In Analisi → Calendario tocca «Nuovo evento», scegli il tipo (affitto, bolletta, rata, stipendio…), il nome, l'importo e la data. Scegli quando si ripete (ogni mese, ogni 2, 3 o 6 mesi, ogni anno) e, se serve, quando finisce. Con un importo e una categoria, il pagamento entra nel budget dal suo giorno."
+      "a": "In Analisi → Calendario tocca «Nuovo evento», scegli il tipo (affitto, bolletta, rata, stipendio…), il nome, l’importo e la data. Scegli quando si ripete (ogni mese, ogni 2, 3 o 6 mesi, ogni anno) e, se serve, quando finisce. Con un importo e una categoria, il pagamento entra nel budget dal suo giorno."
      },
      {
       "q": "Come funzionano i promemoria?",
-      "a": "Nell'evento scegli quando avvisarti: 30, 14, 7, 3 o 1 giorno prima, il giorno stesso, qualche ora prima o a un orario preciso. Per le cose che rimandi c'è «Ricordamelo ogni giorno finché non è fatto». In Profilo → Notifiche scegli l'orario, le ore di silenzio, i giorni attivi e un massimo al giorno. Gli importi li aggiunge il telefono: al server arrivano solo l'ora e il nome."
+      "a": "Nell’evento scegli quando avvisarti: 30, 14, 7, 3 o 1 giorno prima, il giorno stesso, qualche ora prima o a un orario preciso. Per le cose che rimandi c’è «Ricordamelo ogni giorno finché non è fatto». In Profilo → Notifiche → Impostazioni delle notifiche scegli l’orario, le ore di silenzio, i giorni attivi e un massimo al giorno. Gli importi li aggiunge il telefono: al server arrivano solo l’ora e il nome."
      },
      {
       "q": "Cosa vuol dire «in ritardo»?",
-      "a": "Compare solo per le scadenze che segui «finché non è fatto» e che non hai ancora segnato. I pagamenti normali contano come pagati dal loro giorno, come nel budget. Quando paghi, tocca «Fatto» in «Adesso» o «Segna come fatto» nell'evento."
+      "a": "Compare solo per le scadenze che segui «finché non è fatto» e che non hai ancora segnato. I pagamenti normali contano come pagati dal loro giorno, come nel budget. Quando paghi, tocca «Fatto» in «Adesso» o «Segna come fatto» nell’evento."
      },
      {
       "q": "Cosa sono le proposte «Sembrano ricorrenti»?",
-      "a": "In fondo al calendario Quadriamo propone le spese che tornano ogni mese nei tuoi movimenti (stessa descrizione, importo simile). Con «Aggiungi al calendario» si apre il modulo già compilato; con «No» la proposta sparisce. Niente si aggiunge senza di te."
+      "a": "In fondo al calendario, la riga «Sembrano ricorrenti» raccoglie le spese che tornano ogni mese nei tuoi movimenti (stessa descrizione, importo simile). Toccala: con «Aggiungi al calendario» si apre il modulo già compilato, con «No» la proposta sparisce. Niente si aggiunge senza di te."
      },
      {
       "q": "Posso partire dai risparmi che ho già?",
-      "a": "Sì: in Profilo → Capitale inserisci i risparmi e li dividi per uso (fondo di emergenza, liquidità, da far crescere, solo grandi acquisti…), ognuno con la sua regola. Restano separati dal budget del mese: vedi quanto è protetto e quanto puoi usare."
+      "a": "Sì: in Profilo → Risparmi inserisci i risparmi e li dividi per uso (fondo di emergenza, liquidità, da far crescere, solo grandi acquisti…), ognuno con la sua regola. Restano separati dal budget del mese: vedi quanto è protetto e quanto puoi usare."
      }
     ]
    },
@@ -84,10 +96,10 @@
     "items": [
      {
       "q": "Come aggiungo un abbonamento?",
-      "a": "In Profilo → Abbonamenti e ricorrenti tocca «Aggiungi abbonamento»: cerca il servizio tra 80 (o scrivi il nome se non c'è), poi il prezzo, la ripetizione e come lo paghi. Se cambi il prezzo, Quadriamo tiene lo storico e ti mostra gli aumenti."
+      "a": "In Profilo → Abbonamenti e ricorrenti tocca «Aggiungi abbonamento»: cerca il servizio tra 80 (o scrivi il nome se non c’è), poi il prezzo, la ripetizione e come lo paghi. Se cambi il prezzo, Quadriamo tiene lo storico e ti mostra gli aumenti."
      },
      {
-      "q": "Cos'è il costo annuale?",
+      "q": "Cos’è il costo annuale?",
       "a": "In Abbonamenti e ricorrenti tocca «Vedi il costo annuale»: ogni abbonamento è un blocco grande quanto costa in un anno. Toccando un blocco vedi i dettagli e con «Prova senza» quanto risparmieresti. È solo una simulazione: niente viene cancellato."
      },
      {
@@ -95,12 +107,12 @@
       "a": "In Profilo → Documenti tocca «Aggiungi documento», scegli la categoria, il nome e la scadenza. Ti avvisa 30 e 7 giorni prima (puoi cambiarlo). Quando rinnovi, tocca «Rinnovato» e scrivi la nuova data. Solo nome e date: nessuna scansione."
      },
      {
-      "q": "Cos'è la ricevuta del mese?",
+      "q": "Cos’è la ricevuta del mese?",
       "a": "In Analisi → Mese tocca «Ricevuta del mese»: il riepilogo del mese come uno scontrino, con le categorie, il confronto col mese prima e qualche curiosità. Puoi condividerla, salvarla come immagine o come PDF. La crea il tuo telefono."
      },
      {
       "q": "Come personalizzo la Home?",
-      "a": "In fondo alla Home tocca «Personalizza la Home»: aggiungi o togli i widget, scegli la taglia (S, M, L), trascinali per cambiare l'ordine e tocca la stella per tenere un widget sempre in cima."
+      "a": "Tocca «Modifica» accanto alla data, in cima alla Home: aggiungi o togli i widget, scegli la taglia (S, M, L), trascinali per cambiare l’ordine e tocca la stella per tenere un widget sempre in cima."
      }
     ]
    },
@@ -108,16 +120,16 @@
     "title": "Movimenti",
     "items": [
      {
-      "q": "Come importo l'estratto conto?",
+      "q": "Come importo l’estratto conto?",
       "a": "Esporta un file CSV dalla tua banca e sceglilo in Analisi → Movimenti → Importa estratto conto. Il file viene letto sul telefono e non viene inviato a nessuno."
      },
      {
       "q": "Ho sbagliato un movimento.",
-      "a": "Toccalo per modificarlo o eliminarlo. I pagamenti ricorrenti si cambiano in Profilo → Spese ricorrenti."
+      "a": "Toccalo per modificarlo o eliminarlo. I pagamenti ricorrenti si cambiano in Profilo → Abbonamenti e ricorrenti."
      },
      {
-      "q": "Come funziona lo slancio?",
-      "a": "Sono i giorni di fila in cui hai aggiornato Quadriamo. Si aggiorna da solo quando aggiungi, modifichi o importi un movimento."
+      "q": "Cosa sono i giorni di fila?",
+      "a": "Sono i giorni consecutivi in cui hai aggiornato Quadriamo: si contano da soli quando aggiungi, modifichi o importi un movimento. Tocca la riga con la fiamma nel Profilo per vedere il calendario del mese e il tuo record."
      }
     ]
    },
@@ -126,7 +138,7 @@
     "items": [
      {
       "q": "Chi vede i miei dati?",
-      "a": "Solo tu. I dati sono su server nell'Unione europea, niente pubblicità e niente vendita di dati. La foto profilo è in uno spazio privato che può leggere solo il tuo account."
+      "a": "Solo tu. I dati sono su server nell’Unione europea, niente pubblicità e niente vendita di dati. La foto profilo è in uno spazio privato che può leggere solo il tuo account."
      },
      {
       "q": "Ho dimenticato la password.",
@@ -134,11 +146,11 @@
      },
      {
       "q": "Come esporto o cancello i miei dati?",
-      "a": "In Profilo → Privacy e dati: Esporta e importa per una copia, Elimina account e dati per cancellare tutto."
+      "a": "In Profilo → Esporta e importa fai una copia dei dati (JSON o CSV). Per cancellare tutto: Profilo → Elimina account e dati. Il profilo facoltativo (entrate, obiettivi, ricerca anonima) lo cambi o lo cancelli in Profilo → Dati personali → Il tuo profilo."
      },
      {
       "q": "Le notifiche non arrivano.",
-      "a": "Attivale in Profilo → Notifiche. Su iPhone servono iOS 16.4 o successivo e l'app installata nella schermata Home. Le notifiche arrivate restano in Profilo → Centro notifiche."
+      "a": "Attivale in Profilo → Notifiche. Su iPhone servono iOS 16.4 o successivo e l’app installata nella schermata Home. Le notifiche arrivate restano in Profilo → Notifiche; orari e ore di silenzio sono in Impostazioni delle notifiche."
      }
     ]
    }
@@ -146,10 +158,10 @@
  },
  "en": {
   "title": "Help centre",
-  "intro": "Answers to the most common questions. Can't find what you're looking for? Write to us.",
+  "intro": "Answers to the most common questions. Can’t find what you’re looking for? Write to us.",
   "contactTitle": "Contact us",
   "contactText": "We usually reply within two working days.",
-  "contactSoon": "Our email address is coming soon. In the meantime, from the app: Profile → Report a problem.",
+  "contactSoon": "Our email address is coming soon. In the meantime, from the app: Profile → Ask Quadrino → Help centre → Report a problem.",
   "sections": [
    {
     "title": "Getting started",
@@ -160,11 +172,15 @@
      },
      {
       "q": "Do I need an account?",
-      "a": "Yes, you need a free account to use the app: that way you find your data on every device and don't lose it if you change phone. You can try it first with sample data, without signing up."
+      "a": "Yes, you need a free account to use the app: that way you find your data on every device and don’t lose it if you change phone. You can try it first with sample data, without signing up."
      },
      {
       "q": "How do I install it on my phone?",
       "a": "It installs from the browser in a minute. On iPhone: Safari → Share → Add to Home Screen. On Android: Chrome → menu → Install app. The step-by-step guide is on the Download page of the website."
+     },
+     {
+      "q": "Who is Quadrino?",
+      "a": "He’s Quadriamo’s character. You’ll find him in Profile → Ask Quadrino and through the button next to “Now”: he tells you what matters this month and answers ready-made questions with your numbers. He only uses fixed rules, always the same ones: he doesn’t give investment advice."
      }
     ]
    },
@@ -172,16 +188,16 @@
     "title": "The budget",
     "items": [
      {
-      "q": "How is today's number calculated?",
-      "a": "It's what's left in your spending parts, divided by the days until the end of the month. Upcoming recurring payments (bills, subscriptions, instalments) are already set aside."
+      "q": "What is the big number on the Home screen?",
+      "a": "It’s what you have left in your Essentials part this month: its share of your income, plus whatever was left over from last month, minus your spending. Tap it to see the other parts. Recurring payments count from their day, as in the calendar. What you can spend today is in the “Today” widget."
      },
      {
       "q": "What is the 55-20-15-10 rule? Can I change it?",
-      "a": "It's the starting split: 55% essentials, 20% quality of life, 15% safety fund, 10% investments. Change it in Profile → Budget, rule and categories."
+      "a": "It’s the starting split: 55% essentials, 20% quality of life, 15% safety fund, 10% investments. Change it in Profile → Budget, rule and categories."
      },
      {
       "q": "Why is rent outside the four parts?",
-      "a": "Because it's a large fixed cost: it comes off your income before the split, so the parts show what you can really use. If you prefer, in Profile → Budget, rule and categories you can put the Rent category back into Essentials."
+      "a": "Because it’s a large fixed cost: it comes off your income before the split, so the parts show what you can really use. If you prefer, in Profile → Budget, rule and categories you can put the Rent category back into Essentials."
      },
      {
       "q": "How do I split extra income?",
@@ -190,6 +206,14 @@
      {
       "q": "How do I record an instalment or a loan?",
       "a": "In Profile → Subscriptions and recurring tap “Add a payment”, choose the Loan payment type, the amount and the first date, then under Ends pick “After a number of times” and how many payments are left. After the last one it stops counting by itself, and you also find it in the calendar."
+     },
+     {
+      "q": "How do goals work?",
+      "a": "In Profile → Goals tap “New goal”: a name, the amount and, if you like, a date. Quadriamo tells you how much to put aside each month and lets you know if you’re behind. When you reach it, Quadrino celebrates."
+     },
+     {
+      "q": "How do I track my investments?",
+      "a": "In Insights → Investments tap “Add a holding or account”. For a holding, record purchases and sales (units and price) and update the price when you check it with your broker: each update becomes a point on the chart. Gains from sales stay in the total. Prices don’t update by themselves."
      }
     ]
    },
@@ -198,7 +222,7 @@
     "items": [
      {
       "q": "What is “Now”?",
-      "a": "The part of Home below the daily number: it tells you what matters today, in order of urgency. A payment to mark as done, today's payments, a document about to expire, the next payment, a subscription that went up, a category above usual. Your phone works it out with simple rules; tap an item to go where it matters."
+      "a": "The part of Home below the daily number: it tells you what matters today, in order of urgency. A payment to mark as done, today’s payments, a document about to expire, the next payment, a subscription that went up, a category above usual. Your phone works it out with simple rules; tap an item to go where it matters."
      },
      {
       "q": "How do I add rent, bills or salary to the calendar?",
@@ -206,19 +230,19 @@
      },
      {
       "q": "How do reminders work?",
-      "a": "In the event choose when to be reminded: 30, 14, 7, 3 or 1 day before, on the day, a few hours before or at an exact time. For things you put off there is “Remind me every day until it’s done”. In Profile → Notifications choose the time, quiet hours, active days and a daily maximum. Your phone adds the amounts: the server only gets the time and the name."
+      "a": "In the event, choose when to be reminded: 30, 14, 7, 3 or 1 day before, on the day, a few hours before or at a set time. For things you keep putting off there’s “Remind me every day until it’s done”. In Profile → Notifications → Notification settings you choose the time, quiet hours, active days and a daily maximum. Your phone adds the amounts: the server only gets the time and the name."
      },
      {
       "q": "What does “overdue” mean?",
-      "a": "It only appears for due dates you follow “until it’s done” and haven't marked yet. Regular payments count as paid from their day, as in the budget. When you pay, tap “Done” in “Now” or “Mark as done” in the event."
+      "a": "It only appears for due dates you follow “until it’s done” and haven’t marked yet. Regular payments count as paid from their day, as in the budget. When you pay, tap “Done” in “Now” or “Mark as done” in the event."
      },
      {
       "q": "What are the “Looks like it repeats” suggestions?",
-      "a": "At the bottom of the calendar Quadriamo suggests expenses that come back every month in your transactions (same description, similar amount). “Add to calendar” opens the form already filled in; “No” hides the suggestion. Nothing is added without you."
+      "a": "At the bottom of the calendar, the “Looks like it repeats” row gathers the expenses that come back every month in your transactions (same description, similar amount). Tap it: “Add to calendar” opens the form already filled in, “No” makes the suggestion go away. Nothing is added without you."
      },
      {
       "q": "Can I start from the savings I already have?",
-      "a": "Yes: in Profile → Capital enter your savings and split them by purpose (emergency fund, cash, to grow, big purchases only…), each with its own rule. They stay apart from the monthly budget: you see how much is protected and how much you can use."
+      "a": "Yes: in Profile → Savings enter your savings and split them by use (emergency fund, cash, to grow, big purchases only…), each with its own rule. They stay separate from the monthly budget: you see how much is protected and how much you can use."
      }
     ]
    },
@@ -227,7 +251,7 @@
     "items": [
      {
       "q": "How do I add a subscription?",
-      "a": "In Profile → Subscriptions and recurring tap “Add subscription”: search among 80 services (or type the name if it isn't there), then the price, how often and how you pay. If you change the price, Quadriamo keeps the history and shows you increases."
+      "a": "In Profile → Subscriptions and recurring tap “Add subscription”: search among 80 services (or type the name if it isn’t there), then the price, how often and how you pay. If you change the price, Quadriamo keeps the history and shows you increases."
      },
      {
       "q": "What is the annual cost?",
@@ -243,7 +267,7 @@
      },
      {
       "q": "How do I customise Home?",
-      "a": "At the bottom of Home tap “Customize Home”: add or remove widgets, choose the size (S, M, L), drag them to reorder and tap the star to keep a widget always at the top."
+      "a": "Tap “Edit” next to the date at the top of the Home screen: add or remove widgets, choose their size (S, M, L), drag them to reorder and tap the star to keep a widget always at the top."
      }
     ]
    },
@@ -256,11 +280,11 @@
      },
      {
       "q": "I entered a transaction wrong.",
-      "a": "Tap it to edit or delete it. Recurring payments are changed in Profile → Recurring expenses."
+      "a": "Tap it to edit or delete it. Recurring payments are changed in Profile → Subscriptions and recurring."
      },
      {
-      "q": "How does the streak work?",
-      "a": "It's the number of days in a row you've updated Quadriamo. It updates by itself when you add, edit or import a transaction."
+      "q": "What are days in a row?",
+      "a": "They’re the consecutive days on which you updated Quadriamo: they count by themselves when you add, edit or import a transaction. Tap the row with the flame in Profile to see the month’s calendar and your record."
      }
     ]
    },
@@ -273,15 +297,15 @@
      },
      {
       "q": "I forgot my password.",
-      "a": "On the sign-in screen tap Forgot your password?: you'll get a code to choose a new one. You can also sign in with an email code, without a password."
+      "a": "On the sign-in screen tap Forgot your password?: you’ll get a code to choose a new one. You can also sign in with an email code, without a password."
      },
      {
       "q": "How do I export or delete my data?",
-      "a": "In Profile → Privacy and data: Export and import for a copy, Delete account and data to erase everything."
+      "a": "In Profile → Export and import you can make a copy of your data (JSON or CSV). To delete everything: Profile → Delete account and data. Your optional profile (income, goals, anonymous research) can be changed or deleted in Profile → Personal details → Your profile."
      },
      {
-      "q": "Notifications don't arrive.",
-      "a": "Turn them on in Profile → Notifications. On iPhone you need iOS 16.4 or later and the app installed on the Home Screen. Notifications you receive stay in Profile → Notification center."
+      "q": "Notifications don’t arrive.",
+      "a": "Turn them on in Profile → Notifications. On iPhone you need iOS 16.4 or later and the app installed on the Home Screen. Notifications you receive stay in Profile → Notifications; times and quiet hours are in Notification settings."
      }
     ]
    }
@@ -292,7 +316,7 @@
   "intro": "Respuestas a las preguntas más frecuentes. ¿No encuentras lo que buscas? Escríbenos.",
   "contactTitle": "Contáctanos",
   "contactText": "Solemos responder en dos días laborables.",
-  "contactSoon": "La dirección de correo llega pronto. Mientras tanto, desde la app: Perfil → Informar de un problema.",
+  "contactSoon": "La dirección de correo llega pronto. Mientras tanto, desde la app: Perfil → Pregunta a Quadrino → Centro de ayuda → Informar de un problema.",
   "sections": [
    {
     "title": "Primeros pasos",
@@ -308,6 +332,10 @@
      {
       "q": "¿Cómo la instalo en el teléfono?",
       "a": "Se instala desde el navegador en un minuto. En iPhone: Safari → Compartir → Añadir a pantalla de inicio. En Android: Chrome → menú → Instalar app. La guía paso a paso está en la página Descargar del sitio."
+     },
+     {
+      "q": "¿Quién es Quadrino?",
+      "a": "Es el personaje de Quadriamo. Lo encuentras en Perfil → Pregunta a Quadrino y con el botón junto a «Ahora»: te dice lo que importa este mes y responde a preguntas ya preparadas con tus números. Solo usa reglas fijas, siempre las mismas: no da consejos de inversión."
      }
     ]
    },
@@ -315,8 +343,8 @@
     "title": "El presupuesto",
     "items": [
      {
-      "q": "¿Cómo se calcula el número del día?",
-      "a": "Es lo que queda en las partes de gasto, dividido por los días que faltan para fin de mes. Los pagos recurrentes que llegan (facturas, suscripciones, cuotas) ya están apartados."
+      "q": "¿Qué es el número grande del inicio?",
+      "a": "Es lo que te queda en la parte Esenciales este mes: su cuota de los ingresos, más lo que sobró del mes anterior, menos los gastos. Tócalo para ver las otras partes. Los pagos recurrentes cuentan desde su día, como en el calendario. Lo que puedes gastar hoy está en el widget «Hoy»."
      },
      {
       "q": "¿Qué es la regla 55-20-15-10? ¿Puedo cambiarla?",
@@ -333,6 +361,14 @@
      {
       "q": "¿Cómo registro una cuota o un préstamo?",
       "a": "En Perfil → Suscripciones y recurrentes toca «Añadir un pago», elige el tipo Cuota, el importe y la primera fecha, y en Fin «Tras un número de veces» con las cuotas que faltan. Después de la última deja de contar sola, y también la encuentras en el calendario."
+     },
+     {
+      "q": "¿Cómo funcionan los objetivos?",
+      "a": "En Perfil → Objetivos toca «Nuevo objetivo»: un nombre, el importe y, si quieres, una fecha. Quadriamo te dice cuánto apartar cada mes y te avisa si vas con retraso. Cuando lo alcanzas, Quadrino lo celebra."
+     },
+     {
+      "q": "¿Cómo registro mis inversiones?",
+      "a": "En Análisis → Inversiones toca «Añadir título o cuenta». Para un título, anota compras y ventas (participaciones y precio) y actualiza el precio cuando lo consultes en tu bróker: cada actualización es un punto del gráfico. La ganancia de las ventas se queda en el total. Los precios no se actualizan solos."
      }
     ]
    },
@@ -349,7 +385,7 @@
      },
      {
       "q": "¿Cómo funcionan los recordatorios?",
-      "a": "En el evento elige cuándo avisarte: 30, 14, 7, 3 o 1 día antes, el mismo día, unas horas antes o a una hora exacta. Para lo que vas dejando está «Recuérdamelo cada día hasta que esté hecho». En Perfil → Notificaciones elige la hora, las horas de silencio, los días activos y un máximo al día. Los importes los añade el teléfono: al servidor solo llegan la hora y el nombre."
+      "a": "En el evento elige cuándo avisarte: 30, 14, 7, 3 o 1 día antes, el mismo día, unas horas antes o a una hora concreta. Para lo que vas dejando está «Recuérdamelo cada día hasta que esté hecho». En Perfil → Notificaciones → Ajustes de notificaciones eliges la hora, las horas de silencio, los días activos y un máximo al día. Los importes los añade el teléfono: al servidor solo llegan la hora y el nombre."
      },
      {
       "q": "¿Qué significa «con retraso»?",
@@ -357,11 +393,11 @@
      },
      {
       "q": "¿Qué son las sugerencias «Parece que se repite»?",
-      "a": "Al final del calendario Quadriamo propone los gastos que vuelven cada mes en tus movimientos (misma descripción, importe parecido). «Añadir al calendario» abre el formulario ya rellenado; «No» oculta la sugerencia. Nada se añade sin ti."
+      "a": "Al final del calendario, la fila «Parece que se repite» reúne los gastos que vuelven cada mes en tus movimientos (misma descripción, importe parecido). Tócala: «Añadir al calendario» abre el formulario ya rellenado y «No» hace desaparecer la sugerencia. No se añade nada sin ti."
      },
      {
       "q": "¿Puedo empezar con los ahorros que ya tengo?",
-      "a": "Sí: en Perfil → Capital introduce tus ahorros y divídelos por uso (fondo de emergencia, liquidez, para hacer crecer, solo grandes compras…), cada uno con su regla. Se quedan separados del presupuesto del mes: ves cuánto está protegido y cuánto puedes usar."
+      "a": "Sí: en Perfil → Ahorros introduce tus ahorros y divídelos por uso (fondo de emergencia, liquidez, para hacer crecer, solo grandes compras…), cada uno con su regla. Quedan separados del presupuesto del mes: ves cuánto está protegido y cuánto puedes usar."
      }
     ]
    },
@@ -386,7 +422,7 @@
      },
      {
       "q": "¿Cómo personalizo el inicio?",
-      "a": "Al final del inicio toca «Personalizar el inicio»: añade o quita widgets, elige el tamaño (S, M, L), arrástralos para cambiar el orden y toca la estrella para tener un widget siempre arriba."
+      "a": "Toca «Editar» junto a la fecha, arriba del inicio: añade o quita widgets, elige el tamaño (S, M, L), arrástralos para cambiar el orden y toca la estrella para dejar un widget siempre arriba."
      }
     ]
    },
@@ -399,11 +435,11 @@
      },
      {
       "q": "Me equivoqué en un movimiento.",
-      "a": "Tócalo para modificarlo o eliminarlo. Los pagos recurrentes se cambian en Perfil → Gastos recurrentes."
+      "a": "Tócalo para modificarlo o eliminarlo. Los pagos recurrentes se cambian en Perfil → Suscripciones y recurrentes."
      },
      {
-      "q": "¿Cómo funciona la racha?",
-      "a": "Son los días seguidos en que has actualizado Quadriamo. Se actualiza sola cuando añades, modificas o importas un movimiento."
+      "q": "¿Qué son los días seguidos?",
+      "a": "Son los días consecutivos en los que has actualizado Quadriamo: se cuentan solos cuando añades, modificas o importas un movimiento. Toca la fila con la llama en el Perfil para ver el calendario del mes y tu récord."
      }
     ]
    },
@@ -420,37 +456,41 @@
      },
      {
       "q": "¿Cómo exporto o borro mis datos?",
-      "a": "En Perfil → Privacidad y datos: Exportar e importar para una copia, Eliminar cuenta y datos para borrarlo todo."
+      "a": "En Perfil → Exportar e importar haces una copia de tus datos (JSON o CSV). Para borrarlo todo: Perfil → Eliminar cuenta y datos. El perfil opcional (ingresos, objetivos, investigación anónima) lo cambias o lo borras en Perfil → Datos personales → Tu perfil."
      },
      {
       "q": "No llegan las notificaciones.",
-      "a": "Actívalas en Perfil → Notificaciones. En iPhone necesitas iOS 16.4 o posterior y la app instalada en la pantalla de inicio. Las notificaciones recibidas se quedan en Perfil → Centro de notificaciones."
+      "a": "Actívalas en Perfil → Notificaciones. En iPhone necesitas iOS 16.4 o posterior y la app instalada en la pantalla de inicio. Las notificaciones recibidas se quedan en Perfil → Notificaciones; los horarios y las horas de silencio están en Ajustes de notificaciones."
      }
     ]
    }
   ]
  },
  "fr": {
-  "title": "Centre d'aide",
-  "intro": "Les réponses aux questions les plus fréquentes. Vous ne trouvez pas ? Écrivez-nous.",
+  "title": "Centre d’aide",
+  "intro": "Les réponses aux questions les plus fréquentes. Vous ne trouvez pas ? Écrivez-nous.",
   "contactTitle": "Nous contacter",
   "contactText": "Nous répondons en général sous deux jours ouvrés.",
-  "contactSoon": "Notre adresse e-mail arrive bientôt. En attendant, depuis l'app : Profil → Signaler un problème.",
+  "contactSoon": "Notre adresse e-mail arrive bientôt. En attendant, depuis l’app : Profil → Demander à Quadrino → Centre d’aide → Signaler un problème.",
   "sections": [
    {
     "title": "Pour commencer",
     "items": [
      {
-      "q": "Qu'est-ce que Quadriamo ?",
-      "a": "Une app de budget personnel : elle divise vos revenus en quatre parts (essentiels, qualité de vie, fonds de sécurité, investissements) et vous dit chaque jour combien vous pouvez encore dépenser sans gâcher le mois."
+      "q": "Qu’est-ce que Quadriamo ?",
+      "a": "Une app de budget personnel : elle divise vos revenus en quatre parts (essentiels, qualité de vie, fonds de sécurité, investissements) et vous dit chaque jour combien vous pouvez encore dépenser sans gâcher le mois."
      },
      {
-      "q": "Faut-il un compte ?",
-      "a": "Oui, il faut un compte gratuit pour utiliser l'app : vous retrouvez ainsi vos données sur chaque appareil et ne les perdez pas en changeant de téléphone. Vous pouvez d'abord l'essayer avec des données d'exemple, sans vous inscrire."
+      "q": "Faut-il un compte ?",
+      "a": "Oui, il faut un compte gratuit pour utiliser l’app : vous retrouvez ainsi vos données sur chaque appareil et ne les perdez pas en changeant de téléphone. Vous pouvez d’abord l’essayer avec des données d’exemple, sans vous inscrire."
      },
      {
-      "q": "Comment l'installer sur mon téléphone ?",
-      "a": "Elle s'installe depuis le navigateur en une minute. Sur iPhone : Safari → Partager → Sur l'écran d'accueil. Sur Android : Chrome → menu → Installer l'application. Le guide pas à pas est sur la page Télécharger du site."
+      "q": "Comment l’installer sur mon téléphone ?",
+      "a": "Elle s’installe depuis le navigateur en une minute. Sur iPhone : Safari → Partager → Sur l’écran d’accueil. Sur Android : Chrome → menu → Installer l’application. Le guide pas à pas est sur la page Télécharger du site."
+     },
+     {
+      "q": "Qui est Quadrino ?",
+      "a": "C’est le personnage de Quadriamo. Vous le trouvez dans Profil → Demander à Quadrino et avec le bouton à côté de « Maintenant » : il vous dit ce qui compte ce mois-ci et répond à des questions toutes prêtes avec vos chiffres. Il n’utilise que des règles fixes, toujours les mêmes : il ne donne pas de conseils en investissement."
      }
     ]
    },
@@ -458,24 +498,32 @@
     "title": "Le budget",
     "items": [
      {
-      "q": "Comment est calculé le chiffre du jour ?",
-      "a": "C'est ce qui reste dans les parts de dépense, divisé par les jours jusqu'à la fin du mois. Les paiements récurrents à venir (factures, abonnements, mensualités) sont déjà mis de côté."
+      "q": "Qu’est-ce que le grand chiffre de l’accueil ?",
+      "a": "C’est ce qui vous reste dans la part Essentiels ce mois-ci : sa part des revenus, plus ce qui restait du mois précédent, moins les dépenses. Touchez-le pour voir les autres parts. Les paiements récurrents comptent à partir de leur jour, comme dans le calendrier. Ce que vous pouvez dépenser aujourd’hui est dans le widget « Aujourd’hui »."
      },
      {
-      "q": "Qu'est-ce que la règle 55-20-15-10 ? Puis-je la changer ?",
-      "a": "C'est la répartition de départ : 55 % essentiels, 20 % qualité de vie, 15 % fonds de sécurité, 10 % investissements. Elle se change dans Profil → Budget, règle et catégories."
+      "q": "Qu’est-ce que la règle 55-20-15-10 ? Puis-je la changer ?",
+      "a": "C’est la répartition de départ : 55 % essentiels, 20 % qualité de vie, 15 % fonds de sécurité, 10 % investissements. Elle se change dans Profil → Budget, règle et catégories."
      },
      {
-      "q": "Pourquoi le loyer est-il hors des quatre parts ?",
-      "a": "Parce que c'est une grosse dépense fixe : elle est retirée des revenus avant la répartition, pour que les parts montrent ce que vous pouvez vraiment utiliser. Si vous préférez, dans Profil → Budget, règle et catégories, vous pouvez remettre la catégorie Loyer dans les Essentiels."
+      "q": "Pourquoi le loyer est-il hors des quatre parts ?",
+      "a": "Parce que c’est une grosse dépense fixe : elle est retirée des revenus avant la répartition, pour que les parts montrent ce que vous pouvez vraiment utiliser. Si vous préférez, dans Profil → Budget, règle et catégories, vous pouvez remettre la catégorie Loyer dans les Essentiels."
      },
      {
-      "q": "Comment répartir un revenu supplémentaire ?",
-      "a": "Dans le nouveau mouvement, choisissez Revenus puis Va vers : avec votre règle, tout dans une part, ou Répartir à ma façon avec les pourcentages voulus."
+      "q": "Comment répartir un revenu supplémentaire ?",
+      "a": "Dans la nouvelle opération, choisissez Revenus puis Va vers : avec votre règle, tout dans une part, ou Répartir à ma façon avec les pourcentages voulus."
      },
      {
-      "q": "Comment enregistrer une mensualité ou un prêt ?",
-      "a": "Dans Profil → Abonnements et récurrents, touchez « Ajouter un paiement », choisissez le type Mensualité, le montant et la première date, puis dans Fin « Après un nombre de fois » et le nombre de mensualités restantes. Après la dernière, elle cesse de compter toute seule, et vous la retrouvez aussi dans le calendrier."
+      "q": "Comment enregistrer une mensualité ou un prêt ?",
+      "a": "Dans Profil → Abonnements et récurrents, touchez « Ajouter un paiement », choisissez le type Mensualité, le montant et la première date, puis dans Fin « Après un nombre de fois » et le nombre de mensualités restantes. Après la dernière, elle cesse de compter toute seule, et vous la retrouvez aussi dans le calendrier."
+     },
+     {
+      "q": "Comment fonctionnent les objectifs ?",
+      "a": "Dans Profil → Objectifs, touchez « Nouvel objectif » : un nom, le montant et, si vous voulez, une date. Quadriamo vous dit combien mettre de côté chaque mois et vous prévient si vous êtes en retard. Quand vous l’atteignez, Quadrino fait la fête."
+     },
+     {
+      "q": "Comment suivre mes investissements ?",
+      "a": "Dans Analyse → Investissements, touchez « Ajouter un titre ou un compte ». Pour un titre, notez les achats et les ventes (parts et prix) et mettez à jour le prix quand vous le vérifiez chez votre courtier : chaque mise à jour devient un point du graphique. Le gain des ventes reste dans le total. Les prix ne se mettent pas à jour tout seuls."
      }
     ]
    },
@@ -483,28 +531,28 @@
     "title": "Aujourd’hui et calendrier",
     "items": [
      {
-      "q": "Qu’est-ce que « Maintenant » ?",
-      "a": "La partie de l’accueil sous le chiffre du jour : elle vous dit ce qui compte aujourd’hui, par ordre d’urgence. Un paiement à marquer comme fait, les paiements du jour, un document qui expire, le prochain paiement, un abonnement qui a augmenté, une catégorie au-dessus de l’habitude. Votre téléphone le calcule avec des règles simples ; touchez un élément pour aller où il faut."
+      "q": "Qu’est-ce que « Maintenant » ?",
+      "a": "La partie de l’accueil sous le chiffre du jour : elle vous dit ce qui compte aujourd’hui, par ordre d’urgence. Un paiement à marquer comme fait, les paiements du jour, un document qui expire, le prochain paiement, un abonnement qui a augmenté, une catégorie au-dessus de l’habitude. Votre téléphone le calcule avec des règles simples ; touchez un élément pour aller où il faut."
      },
      {
-      "q": "Comment ajouter loyer, factures ou salaire au calendrier ?",
-      "a": "Dans Analyse → Calendrier, touchez « Nouvel événement », choisissez le type (loyer, facture, mensualité, salaire…), le nom, le montant et la date. Choisissez la répétition (chaque mois, tous les 2, 3 ou 6 mois, chaque année) et, si besoin, la fin. Avec un montant et une catégorie, le paiement compte dans le budget à partir de son jour."
+      "q": "Comment ajouter loyer, factures ou salaire au calendrier ?",
+      "a": "Dans Analyse → Calendrier, touchez « Nouvel événement », choisissez le type (loyer, facture, mensualité, salaire…), le nom, le montant et la date. Choisissez la répétition (chaque mois, tous les 2, 3 ou 6 mois, chaque année) et, si besoin, la fin. Avec un montant et une catégorie, le paiement compte dans le budget à partir de son jour."
      },
      {
-      "q": "Comment fonctionnent les rappels ?",
-      "a": "Dans l’événement, choisissez quand être prévenu : 30, 14, 7, 3 ou 1 jour avant, le jour même, quelques heures avant ou à une heure précise. Pour ce que vous repoussez, il y a « Me le rappeler chaque jour jusqu’à ce que ce soit fait ». Dans Profil → Notifications, choisissez l’heure, les heures de silence, les jours actifs et un maximum par jour. Votre téléphone ajoute les montants : le serveur ne reçoit que l’heure et le nom."
+      "q": "Comment fonctionnent les rappels ?",
+      "a": "Dans l’événement, choisissez quand être prévenu : 30, 14, 7, 3 ou 1 jour avant, le jour même, quelques heures avant ou à une heure précise. Pour ce que vous repoussez, il y a « Me le rappeler chaque jour jusqu’à ce que ce soit fait ». Dans Profil → Notifications → Réglages des notifications, vous choisissez l’heure, les heures de silence, les jours actifs et un maximum par jour. Le téléphone ajoute les montants : le serveur ne reçoit que l’heure et le nom."
      },
      {
-      "q": "Que signifie « en retard » ?",
-      "a": "Cela n’apparaît que pour les échéances que vous suivez « jusqu’à ce que ce soit fait » et pas encore marquées. Les paiements normaux comptent comme payés à partir de leur jour, comme dans le budget. Quand vous payez, touchez « Fait » dans « Maintenant » ou « Marquer comme fait » dans l’événement."
+      "q": "Que signifie « en retard » ?",
+      "a": "Cela n’apparaît que pour les échéances que vous suivez « jusqu’à ce que ce soit fait » et pas encore marquées. Les paiements normaux comptent comme payés à partir de leur jour, comme dans le budget. Quand vous payez, touchez « Fait » dans « Maintenant » ou « Marquer comme fait » dans l’événement."
      },
      {
-      "q": "Que sont les suggestions « Cela semble se répéter » ?",
-      "a": "En bas du calendrier, Quadriamo propose les dépenses qui reviennent chaque mois dans vos opérations (même description, montant proche). « Ajouter au calendrier » ouvre le formulaire déjà rempli ; « Non » masque la suggestion. Rien n’est ajouté sans vous."
+      "q": "Que sont les suggestions « Cela semble se répéter » ?",
+      "a": "En bas du calendrier, la ligne « Cela semble se répéter » rassemble les dépenses qui reviennent chaque mois dans vos opérations (même description, montant proche). Touchez-la : « Ajouter au calendrier » ouvre le formulaire déjà rempli, « Non » fait disparaître la suggestion. Rien n’est ajouté sans vous."
      },
      {
-      "q": "Puis-je partir de l’épargne que j’ai déjà ?",
-      "a": "Oui : dans Profil → Capital, saisissez votre épargne et répartissez-la par usage (épargne de précaution, liquidités, à faire fructifier, grands achats seulement…), chacune avec sa règle. Elle reste séparée du budget du mois : vous voyez ce qui est protégé et ce que vous pouvez utiliser."
+      "q": "Puis-je partir de l’épargne que j’ai déjà ?",
+      "a": "Oui : dans Profil → Épargne, saisissez votre épargne et répartissez-la par usage (fonds d’urgence, liquidités, à faire fructifier, seulement les gros achats…), chacun avec sa règle. Elle reste séparée du budget du mois : vous voyez ce qui est protégé et ce que vous pouvez utiliser."
      }
     ]
    },
@@ -512,24 +560,24 @@
     "title": "Abonnements, documents et ticket",
     "items": [
      {
-      "q": "Comment ajouter un abonnement ?",
-      "a": "Dans Profil → Abonnements et récurrents, touchez « Ajouter un abonnement » : cherchez parmi 80 services (ou tapez le nom s’il n’y est pas), puis le prix, la répétition et le moyen de paiement. Si vous changez le prix, Quadriamo garde l’historique et vous montre les hausses."
+      "q": "Comment ajouter un abonnement ?",
+      "a": "Dans Profil → Abonnements et récurrents, touchez « Ajouter un abonnement » : cherchez parmi 80 services (ou tapez le nom s’il n’y est pas), puis le prix, la répétition et le moyen de paiement. Si vous changez le prix, Quadriamo garde l’historique et vous montre les hausses."
      },
      {
-      "q": "Qu’est-ce que le coût annuel ?",
-      "a": "Dans Abonnements et récurrents, touchez « Voir le coût annuel » : chaque abonnement est un bloc aussi grand que ce qu’il coûte sur un an. Touchez un bloc pour les détails et « Essayer sans » pour voir ce que vous économiseriez. C’est seulement une simulation : rien n’est résilié."
+      "q": "Qu’est-ce que le coût annuel ?",
+      "a": "Dans Abonnements et récurrents, touchez « Voir le coût annuel » : chaque abonnement est un bloc aussi grand que ce qu’il coûte sur un an. Touchez un bloc pour les détails et « Essayer sans » pour voir ce que vous économiseriez. C’est seulement une simulation : rien n’est résilié."
      },
      {
-      "q": "Comment ajouter un document qui expire ?",
-      "a": "Dans Profil → Documents, touchez « Ajouter un document », choisissez la catégorie, le nom et l’échéance. Il vous prévient 30 et 7 jours avant (modifiable). Quand vous renouvelez, touchez « Renouvelé » et saisissez la nouvelle date. Seulement le nom et les dates : aucun scan."
+      "q": "Comment ajouter un document qui expire ?",
+      "a": "Dans Profil → Documents, touchez « Ajouter un document », choisissez la catégorie, le nom et l’échéance. Il vous prévient 30 et 7 jours avant (modifiable). Quand vous renouvelez, touchez « Renouvelé » et saisissez la nouvelle date. Seulement le nom et les dates : aucun scan."
      },
      {
-      "q": "Qu’est-ce que le ticket du mois ?",
-      "a": "Dans Analyse → Mois, touchez « Ticket du mois » : le résumé du mois sous forme de ticket, avec les catégories, la comparaison avec le mois précédent et quelques curiosités. Partagez-le ou enregistrez-le en image ou en PDF. Votre téléphone le crée."
+      "q": "Qu’est-ce que le ticket du mois ?",
+      "a": "Dans Analyse → Mois, touchez « Ticket du mois » : le résumé du mois sous forme de ticket, avec les catégories, la comparaison avec le mois précédent et quelques curiosités. Partagez-le ou enregistrez-le en image ou en PDF. Votre téléphone le crée."
      },
      {
-      "q": "Comment personnaliser l’accueil ?",
-      "a": "En bas de l’accueil, touchez « Personnaliser l’accueil » : ajoutez ou retirez des widgets, choisissez la taille (S, M, L), faites-les glisser pour changer l’ordre et touchez l’étoile pour garder un widget toujours en haut."
+      "q": "Comment personnaliser l’accueil ?",
+      "a": "Touchez « Modifier » à côté de la date, en haut de l’accueil : ajoutez ou retirez des widgets, choisissez leur taille (S, M, L), faites-les glisser pour changer l’ordre et touchez l’étoile pour garder un widget toujours en haut."
      }
     ]
    },
@@ -537,16 +585,16 @@
     "title": "Mouvements",
     "items": [
      {
-      "q": "Comment importer un relevé bancaire ?",
-      "a": "Exportez un fichier CSV depuis votre banque et choisissez-le dans Analyse → Opérations → Importer un relevé. Le fichier est lu sur le téléphone et n'est envoyé nulle part."
+      "q": "Comment importer un relevé bancaire ?",
+      "a": "Exportez un fichier CSV depuis votre banque et choisissez-le dans Analyse → Opérations → Importer un relevé. Le fichier est lu sur le téléphone et n’est envoyé nulle part."
      },
      {
-      "q": "J'ai fait une erreur dans un mouvement.",
-      "a": "Touchez-le pour le modifier ou le supprimer. Les paiements récurrents se changent dans Profil → Dépenses récurrentes."
+      "q": "J’ai fait une erreur dans une opération.",
+      "a": "Touchez-le pour le modifier ou le supprimer. Les paiements récurrents se changent dans Profil → Abonnements et récurrents."
      },
      {
-      "q": "Comment fonctionne la série ?",
-      "a": "Ce sont les jours d'affilée où vous avez mis à jour Quadriamo. Elle se met à jour toute seule quand vous ajoutez, modifiez ou importez une opération."
+      "q": "Que sont les jours d’affilée ?",
+      "a": "Ce sont les jours consécutifs où vous avez mis à jour Quadriamo : ils se comptent tout seuls quand vous ajoutez, modifiez ou importez une opération. Touchez la ligne avec la flamme dans le Profil pour voir le calendrier du mois et votre record."
      }
     ]
    },
@@ -554,20 +602,20 @@
     "title": "Compte et confidentialité",
     "items": [
      {
-      "q": "Qui voit mes données ?",
-      "a": "Vous seul. Les données sont sur des serveurs dans l'Union européenne, sans publicité ni vente de données. La photo de profil est dans un espace privé que seul votre compte peut lire."
+      "q": "Qui voit mes données ?",
+      "a": "Vous seul. Les données sont sur des serveurs dans l’Union européenne, sans publicité ni vente de données. La photo de profil est dans un espace privé que seul votre compte peut lire."
      },
      {
-      "q": "J'ai oublié mon mot de passe.",
-      "a": "Sur l'écran de connexion, touchez Mot de passe oublié : vous recevez un code pour en choisir un nouveau. Vous pouvez aussi vous connecter avec un code par e-mail, sans mot de passe."
+      "q": "J’ai oublié mon mot de passe.",
+      "a": "Sur l’écran de connexion, touchez Mot de passe oublié : vous recevez un code pour en choisir un nouveau. Vous pouvez aussi vous connecter avec un code par e-mail, sans mot de passe."
      },
      {
-      "q": "Comment exporter ou supprimer mes données ?",
-      "a": "Dans Profil → Confidentialité et données : Exporter et importer pour une copie, Supprimer le compte et les données pour tout effacer."
+      "q": "Comment exporter ou supprimer mes données ?",
+      "a": "Dans Profil → Exporter et importer, vous faites une copie de vos données (JSON ou CSV). Pour tout supprimer : Profil → Supprimer le compte et les données. Le profil facultatif (revenus, objectifs, recherche anonyme) se modifie ou se supprime dans Profil → Informations personnelles → Votre profil."
      },
      {
-      "q": "Les notifications n'arrivent pas.",
-      "a": "Activez-les dans Profil → Notifications. Sur iPhone, il faut iOS 16.4 ou plus récent et l'app installée sur l'écran d'accueil. Les notifications reçues restent dans Profil → Centre de notifications."
+      "q": "Les notifications n’arrivent pas.",
+      "a": "Activez-les dans Profil → Notifications. Sur iPhone, il faut iOS 16.4 ou plus récent et l’app installée sur l’écran d’accueil. Les notifications reçues restent dans Profil → Notifications ; les horaires et les heures de silence sont dans Réglages des notifications."
      }
     ]
    }

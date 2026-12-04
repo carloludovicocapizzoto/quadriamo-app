@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/index.css'
 import { applyPrefs } from './app/prefs'
+import { installDepth } from './app/depth'
 import { watchDiagnostics } from './app/diagnostics'
 import { watchErrors } from './app/errors'
 import { watchSessions } from './beta/sessions'
@@ -13,6 +14,10 @@ import { prepareI18n } from './i18n/core'
 import { StoreProvider } from './store/StoreProvider'
 import { SyncProvider } from './sync/SyncProvider'
 
+// com'è stato l'ultimo gesto: mouse/dito o tastiera (il contorno della barra compare solo con la tastiera)
+addEventListener('pointerdown', () => { document.documentElement.dataset.input = 'pointer' }, true)
+addEventListener('keydown', e => { if (e.key === 'Tab' || e.key.startsWith('Arrow')) document.documentElement.dataset.input = 'key' }, true)
+installDepth()
 applyPrefs()   // tema, movimento e testo prima del primo disegno: niente lampo di colore
 watchDiagnostics()  // diario tecnico in memoria: schermate, azioni, rallentamenti
 watchErrors()       // gli errori sui telefoni degli utenti arrivano all'area admin, con il diario

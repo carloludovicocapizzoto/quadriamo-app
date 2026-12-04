@@ -1,5 +1,5 @@
 // I dati: copia di sicurezza, esportazione CSV, ripristino e azzeramento; installazione dell'app.
-import type { ChangeEvent } from 'react'
+import type { ChangeEvent, ReactNode } from 'react'
 import { CUSTOM, FIRST, SPLIT } from '../../engine'
 import { useI18n } from '../../i18n/core'
 import { useStore } from '../../store/context'
@@ -8,10 +8,11 @@ import { Icon } from '../Icon'
 import { InstallButton } from '../InstallButton'
 import { LegalLinks } from '../LegalLinks'
 import { downloadFile } from '../kit/download'
+import { tap } from '../kit/motion'
 import { bucketName, categoryName } from '../names'
 import type { SettingsDraft } from './draft'
 
-export function DataSection({ d: { data, flash, reset }, wizard }: { d: SettingsDraft; wizard: boolean }) {
+export function DataSection({ d: { data, flash, reset }, wizard, extra }: { d: SettingsDraft; wizard: boolean; extra?: ReactNode }) {
   const { t } = useI18n()
   const { dispatch } = useStore()
   const exportBackup = () => downloadFile('quadriamo-backup', 'json', JSON.stringify(data, null, 2), 'application/json')
@@ -35,22 +36,37 @@ export function DataSection({ d: { data, flash, reset }, wizard }: { d: Settings
     flash(t('settings.importOk'))
   }
 
-  return (
+  const importInput = <input type="file" accept="application/json,.json" hidden onChange={importBackup} />
+  if (wizard) return (
     <section className="card">
       <h3 className="h-plain">{t('settings.data')}</h3>
       <p className="muted small"><Icon name="lock" size={14} />{t('settings.dataHint')}</p>
-      {wizard && <p className="small">{t('setup.importHint')}</p>}
-      <div className="stack-row">
-        {!wizard && <button className="btn" onClick={exportBackup}>{t('settings.export')}</button>}
-        {!wizard && <button className="btn" onClick={exportCsv}>{t('settings.exportCsv')}</button>}
-        <label className="btn">{t('settings.import')}
-          <input type="file" accept="application/json,.json" hidden onChange={importBackup} /></label>
-        {!wizard && <button className="btn danger" onClick={() => { if (confirm(t('settings.resetConfirm'))) dispatch({ type: 'replace', data: null }) }}>
-          {t('settings.reset')}</button>}
-      </div>
+      <p className="small">{t('setup.importHint')}</p>
+      <div className="stack-row"><label className="btn">{t('settings.import')}{importInput}</label></div>
       <p className="muted small top-gap">{t('settings.install')}</p>
       <InstallButton />
-      {!wizard && <LegalLinks />}
-      </section>
+    </section>
+  )
+  // Profilo → Esporta e importa: tre righe (esporta, CSV, importa), poi le statistiche, l'installazione e in fondo,
+  // da sola, la cancellazione di tutto.
+  const row = (label: string, onClick: () => void) =>
+    <li><button className="row" onClick={() => { tap(); onClick() }}><span className="row-main"><span>{label}</span></span><Icon name="chevron" size={18} className="row-chev" /></button></li>
+  return (
+    <section className="data-page">
+      <ul className="group-list">
+        {row(t('settings.export'), exportBackup)}
+        {row(t('settings.exportCsv'), exportCsv)}
+        <li><label className="row"><span className="row-main"><span>{t('settings.import')}</span></span><Icon name="chevron" size={18} className="row-chev" />{importInput}</label></li>
+      </ul>
+      <p className="group-foot"><Icon name="lock" size={14} className="inline-ico" />{t('settings.dataHint')}</p>
+      {extra}
+      <p className="muted small top-gap">{t('settings.install')}</p>
+      <InstallButton />
+      <ul className="group-list data-danger">
+        <li><button className="row" onClick={() => { if (confirm(t('settings.resetConfirm'))) dispatch({ type: 'replace', data: null }) }}>
+          <span className="row-main"><span className="bad-text">{t('settings.reset')}</span></span></button></li>
+      </ul>
+      <LegalLinks />
+    </section>
   )
 }

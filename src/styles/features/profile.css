@@ -14,15 +14,11 @@
   border-top: 1px solid var(--line); z-index: 6; }
 .settings { padding-bottom: 64px; }
 @media (max-width: 560px) {
-  .rule-grid { grid-template-columns: 1fr 1fr; }
-  .rule-head { display: none; }
-  .rule-row label { grid-column: 1 / -1; margin-top: 8px; }
+  .rule-grid { grid-template-columns: minmax(0, 1fr) 64px 104px; }   /* una riga per parte anche sul telefono */
 }
 .edit-list.fx-list li { grid-template-columns: 80px 1fr 110px 40px; }
 .fx-code { font-weight: 600; font-variant-numeric: tabular-nums; }
 @media (max-width: 560px) { .edit-list.fx-list li { grid-template-columns: 70px 1fr 90px 36px; } .edit-list.fx-list li > :first-child { grid-column: auto; } }
-.edit-list.rules-list li { grid-template-columns: 1.2fr 1fr auto 44px; }
-@media (max-width: 560px) { .edit-list.rules-list li { grid-template-columns: 1fr 1fr 44px; } .edit-list.rules-list li > :first-child { grid-column: auto; } }
 .legal { margin-top: 14px; }
 .legal a { color: inherit; }
 .push-toggle { display: grid; gap: 6px; justify-items: start; margin-top: 8px; }
@@ -56,16 +52,28 @@
 .paywall-page p { margin: 0 0 6px; max-width: 34ch; }
 .paywall-ico { width: 60px; height: 60px; border-radius: var(--r-lg); display: grid; place-items: center; color: var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, transparent); }
-.cal-title { margin: 0 0 var(--s3); font-weight: 600; text-transform: capitalize; }
+.cal-head { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin: 0 0 var(--s3); }
+.cal-head .icon-btn:disabled { visibility: hidden; }
+.cal-title { margin: 0; display: grid; justify-items: center; font-weight: 600; }
+.cal-title small { font-size: var(--t-cap); font-weight: 400; color: var(--muted); text-transform: none; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 6px; text-align: center; }
-.cal-h { font-size: 11.5px; font-weight: 600; color: var(--muted); }
-.cal-d { height: 34px; display: grid; place-items: center; font-size: 13.5px; font-variant-numeric: tabular-nums; position: relative; }
-/* un giorno in cui hai aggiornato Quadriamo è un piccolo blocco pieno: lo slancio si vede come una fila di blocchi */
-.cal-d.on { font-weight: 600; }
-.cal-d.on::before { content: ''; position: absolute; inset: 3px 5px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--b1) 22%, transparent); z-index: -1; }
-.cal-d { z-index: 0; }
-.cal-d.today { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+.cal-h { font-size: var(--t-cap); font-weight: 600; color: var(--muted); }
+/* ogni giorno: il numero, e sopra la fiamma se quel giorno hai usato Quadriamo; i giorni di fila sono uniti da una striscia */
+.cal-d { height: 48px; display: grid; grid-template-rows: 26px auto; place-items: center; align-content: center; gap: 2px;
+  font-size: var(--t-sm); font-variant-numeric: tabular-nums; position: relative; z-index: 0; }
+.cal-d b { font-weight: 400; grid-row: 2; }
+.cal-d.on b { font-weight: 600; }
+.cal-d .streak-flame { grid-row: 1; width: 18px; height: 24px; filter: none; }
+.cal-d.on::before { content: ''; position: absolute; inset: 4px 4px; border-radius: var(--r-md); background: color-mix(in srgb, var(--b1) 16%, transparent); z-index: -1; }
+.cal-d.on.l::before { left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.cal-d.on.r::before { right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+/* a capo riga (lunedì, domenica) la striscia torna arrotondata */
+.cal-grid > .cal-d.on:nth-child(7n+1)::before { left: 4px; border-radius: var(--r-md) 0 0 var(--r-md); }
+.cal-grid > .cal-d.on:nth-child(7n)::before { right: 4px; border-top-right-radius: var(--r-md); border-bottom-right-radius: var(--r-md); }
+.cal-grid > .cal-d.on:not(.l):not(.r)::before, .cal-grid > .cal-d.on:nth-child(7n+1):not(.r)::before, .cal-grid > .cal-d.on:nth-child(7n):not(.l)::before { border-radius: var(--r-md); }
+.cal-d.today b { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
 .cal-d.future { color: color-mix(in srgb, var(--muted) 60%, transparent); }
+.streak-hint { margin: var(--s4) 0 0; font-size: var(--t-sm); }
 .notif-page .set-row + .set-row { border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
 
 /* ---------- Profilo: chi sei, poi le sezioni ---------- */
@@ -77,6 +85,17 @@
 .me-text h1 { display: flex; align-items: center; gap: var(--s2); font-size: var(--t-title); line-height: 1.15; margin: 0; }
 .me-text p { margin: 4px 0 0; color: var(--muted); font-size: 15px; overflow-wrap: anywhere; }
 .me-signin { margin-top: var(--s5); }
+/* i giorni di fila, in una riga sotto la testata */
+.me-streak { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 44px; margin: var(--s5) 0 0; padding: var(--s3) 0;
+  border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: none; color: var(--text); font: inherit;
+  font-size: var(--t-body); font-weight: 600; text-align: left; cursor: pointer; }
+.me-streak span { flex: 1; }
+.me-streak .streak-flame { width: 18px; height: 24px; filter: none; }
+/* in fondo: privacy, termini, licenze e versione in piccolo, invece di quattro righe */
+.me-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s4); margin: var(--s6) 0 0; font-size: var(--t-sm); color: var(--muted); }
+.me-foot a, .me-foot .link-btn { color: var(--muted); min-height: 44px; display: inline-flex; align-items: center; padding: 0; font: inherit; font-weight: 400;
+  text-decoration: underline; text-underline-offset: 3px; }
+.me-foot span { flex-basis: 100%; }
 .guest-note p { margin: 0 0 var(--s3); }
 .row-switch { display: flex; justify-content: flex-end; }
 
@@ -90,3 +109,18 @@
 .photo { display: flex; align-items: center; gap: var(--s4); margin: 0 0 var(--s6); }
 .photo-actions { display: grid; justify-items: start; gap: 2px; }
 .photo-actions .link-btn { padding: 4px 0; cursor: pointer; }
+
+/* Budget: categorie in elenco (una riga ciascuna), il dettaglio in un foglio; i cambi in una riga */
+.cat-list .row-main > span:first-child { display: flex; align-items: center; gap: 8px; }
+.cat-list .part-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }
+.cat-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s4); margin-top: var(--s2); }
+.cat-sheet { display: grid; gap: var(--s2); }
+.cat-sheet .danger-link { justify-self: start; margin-top: var(--s2); }
+.fx-row { margin: var(--s2) 0; }
+
+/* Profilo → Aiuto: una sezione alla volta */
+.help-tabs { margin-top: var(--s4); margin-bottom: var(--s1); }
+
+/* Profilo → Esporta e importa: la cancellazione sta da sola, in fondo */
+.data-page .data-danger { margin-top: var(--s8); }
+.data-page .stack-row { margin-top: var(--s2); }

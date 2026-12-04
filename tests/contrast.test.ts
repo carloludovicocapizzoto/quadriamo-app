@@ -13,11 +13,11 @@ const all = (src: string, name: string) => [...src.matchAll(new RegExp(`--${name
 
 describe('Contrasto del design system', () => {
   const [lightText, darkText] = all(tokens, 'text'), [lightMuted, darkMuted] = all(tokens, 'muted')
-  // i colori di sfondo per sezione: prima i chiari, poi gli scuri (stesso ordine in backgrounds.css)
-  const surfaces = [...all(bgs, 'bg-a'), ...all(bgs, 'bg-b'), ...all(bgs, 'bg-t')]
+  // gli sfondi: la carta (chiara e scura) e il velo di ogni sezione in alto (5 sezioni × chiaro, scuro di sistema, scuro scelto)
+  const surfaces = [...all(bgs, 'bg-a'), ...all(bgs, 'bg-t')]
   const isDark = (hex: string) => lum(hex) < 0.2
   it('testo e testo grigio leggibili su ogni sfondo, chiaro e scuro', () => {
-    expect(surfaces.length).toBeGreaterThan(20)
+    expect(surfaces.length).toBeGreaterThanOrEqual(17)
     for (const s of surfaces) {
       const [text, muted] = isDark(s) ? [darkText, darkMuted] : [lightText, lightMuted]
       expect(ratio(text, s), `testo su ${s}`).toBeGreaterThanOrEqual(7)

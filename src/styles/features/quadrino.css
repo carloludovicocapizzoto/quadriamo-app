@@ -1,0 +1,242 @@
+/* «Chiedi a Quadrino» (ui/quadrino): l'omino in alto, il controllo del mese, poi le domande come una chat corta.
+   Quadrino si muove davvero: sbatte gli occhi, ogni tanto saluta con la moneta, se lo tocchi fa un saltello e la moneta
+   gira, mentre «pensa» a una risposta inclina la testa. Con «riduci movimento» sta fermo. */
+.qd { display: grid; gap: var(--s4); }
+.qd-top { display: flex; align-items: center; gap: var(--s4); }
+.qd-me { flex: none; display: grid; place-items: end center; padding: 0; border: 0; background: none; cursor: pointer; border-radius: var(--r-md); }
+.qd-me .qd-figure { display: block; width: auto; overflow: visible; }
+.qd-top h2 { margin: 0 0 4px; font-size: var(--t-h2); font-weight: 650; letter-spacing: -.01em; }
+.qd-top p { margin: 0; }
+
+/* Lo scheletro di Quadrino (QuadrinoArt): ogni articolazione ruota attorno al suo punto. Destra/sinistra sono le sue
+   (il braccio destro, davanti, tiene la moneta). Gli stati (is-*) sono pose che si raggiungono con una transizione;
+   i gesti (act-*) sono piccole coreografie con tutte le articolazioni. */
+.qd-figure { overflow: visible; }
+.qd-figure g { transform-box: view-box; }
+.qd-figure :is(.qd-ua-r, .qd-fa-r, .qd-ua-l, .qd-fa-l, .qd-th-l, .qd-th-r, .qd-sh-l, .qd-sh-r, .qd-headg) { transition: transform .35s var(--ease); }
+.qd-figure .qd-ua-r { transform-origin: 146px 138px; transform: rotate(-4deg); }
+.qd-figure .qd-fa-r { transform-origin: 150px 184px; transform: rotate(-12deg); }
+.qd-figure .qd-ua-l { transform-origin: 94px 138px; transform: rotate(4deg); }
+.qd-figure .qd-fa-l { transform-origin: 90px 184px; transform: rotate(6deg); }
+.qd-figure .qd-th-l { transform-origin: 108px 226px; }
+.qd-figure .qd-sh-l { transform-origin: 104px 300px; }
+.qd-figure .qd-th-r { transform-origin: 132px 226px; }
+.qd-figure .qd-sh-r { transform-origin: 136px 300px; }
+.qd-figure .qd-headg { transform-origin: 120px 124px; }
+.qd-figure .qd-hair { transform-origin: 120px 60px; }
+.qd-figure .qd-body { transform-origin: 120px 404px; animation: qd-breathe 3.6s ease-in-out infinite; }
+.qd-figure .qd-coin { transform-box: fill-box !important; transform-origin: center; }
+.qd-figure .qd-spark { opacity: 0; transition: opacity .3s var(--ease); }
+.qd-eyes { transform-box: fill-box !important; transform-origin: center; animation: qd-blink 4.6s infinite; }
+.qd-pupils { transform: translate(var(--ex, 0), var(--ey, 0)); transition: transform .18s var(--ease); }
+.qd-brows path { transition: transform .25s var(--ease); }
+/* la faccia: sorriso di base, bocca aperta quando è contento, «oh» quando pensa o si stupisce */
+.qd-m-open, .qd-m-o { opacity: 0; }
+.qd-figure:is(.act-toss, .act-scratch, .act-stretch, .is-think) .qd-m-smile { opacity: 0; }
+.qd-figure:is(.act-toss, .act-scratch, .act-stretch, .is-think) .qd-m-o { opacity: 1; }
+.qd-figure:is(.act-toss, .act-jump, .is-party, .act-wave) .qd-brows path { transform: translateY(-3px); }
+.qd-figure.act-scratch .qd-brow-l, .qd-figure.is-think .qd-brow-r { transform: translateY(-3px) rotate(-6deg); transform-box: fill-box; transform-origin: center; }
+.qd-figure:is(.act-wave, .act-toss, .act-jump, .is-party, .is-point) .qd-spark { opacity: 1; animation: qd-spark 1.1s ease-in-out infinite; }
+
+/* pose: pensa (guarda la moneta, l'altra mano sul fianco) e indica (la risposta è alla sua destra) */
+.qd-figure:is(.is-think, .is-point) .qd-ua-l { transform: rotate(28deg); }
+.qd-figure:is(.is-think, .is-point) .qd-fa-l { transform: rotate(-74deg); }
+.qd-figure.is-think .qd-ua-r { transform: rotate(-20deg); }
+.qd-figure.is-think .qd-fa-r { transform: rotate(-120deg); }
+.qd-figure.is-think .qd-headg { transform: rotate(7deg); }
+.qd-figure.is-think .qd-pupils { transform: translate(2px, -1.5px); }
+.qd-figure.is-point .qd-ua-r { transform: rotate(-84deg); }
+.qd-figure.is-point .qd-fa-r { transform: rotate(-8deg); }
+.qd-figure.is-point .qd-headg { transform: rotate(5deg); }
+.qd-figure.is-point .qd-pupils { transform: translate(2.2px, 0); }
+
+/* gesti */
+.qd-figure.act-wave .qd-ua-r { animation: qd-wave-ua 1.7s var(--ease) both; }
+.qd-figure.act-wave .qd-fa-r { animation: qd-wave-fa 1.7s var(--ease) both; }
+.qd-figure.act-wave .qd-headg { transform: rotate(6deg); }
+.qd-figure.act-wave .qd-ua-l { transform: rotate(14deg); }
+.qd-figure.act-toss .qd-ua-r { animation: qd-toss-ua 1.6s var(--ease) both; }
+.qd-figure.act-toss .qd-fa-r { animation: qd-toss-fa 1.6s var(--ease) both; }
+.qd-figure.act-toss .qd-coin { animation: qd-toss-coin 1.6s var(--ease) both; }
+.qd-figure.act-toss .qd-pupils { animation: qd-look-up 1.6s var(--ease) both; }
+.qd-figure.act-toss .qd-ua-l { transform: rotate(22deg); }
+.qd-figure.act-look .qd-headg { animation: qd-look-head 1.8s var(--ease) both; }
+.qd-figure.act-look .qd-pupils { animation: qd-look-eyes 1.8s var(--ease) both; }
+.qd-figure.act-look .qd-ua-l { animation: qd-look-ua 1.8s var(--ease) both; }
+.qd-figure.act-look .qd-fa-l { animation: qd-look-fa 1.8s var(--ease) both; }
+.qd-figure.act-march .qd-th-l { animation: qd-step 1.6s ease-in-out both; }
+.qd-figure.act-march .qd-th-r { animation: qd-step 1.6s ease-in-out .4s both; }
+.qd-figure.act-march .qd-ua-l { animation: qd-swing-l 1.6s ease-in-out both; }
+.qd-figure.act-march .qd-ua-r { animation: qd-swing-r 1.6s ease-in-out both; }
+.qd-figure.act-march .qd-body { animation: qd-bob 1.6s ease-in-out both; }
+.qd-figure.act-dance .qd-body { animation: qd-dance-body 2s ease-in-out both; }
+.qd-figure.act-dance .qd-ua-l { animation: qd-dance-ua-l 2s ease-in-out both; }
+.qd-figure.act-dance .qd-fa-l { animation: qd-dance-fa-l 2s ease-in-out both; }
+.qd-figure.act-dance .qd-ua-r { animation: qd-dance-ua-r 2s ease-in-out both; }
+.qd-figure.act-dance .qd-fa-r { animation: qd-dance-fa-r 2s ease-in-out both; }
+.qd-figure.act-dance .qd-th-l { animation: qd-dance-leg 2s ease-in-out both; }
+.qd-figure.act-dance .qd-th-r { animation: qd-dance-leg 2s ease-in-out .5s both; }
+.qd-figure.act-dance .qd-headg { animation: qd-dance-head 2s ease-in-out both; }
+.qd-figure.act-scratch .qd-ua-l { animation: qd-scratch-ua 1.8s var(--ease) both; }
+.qd-figure.act-scratch .qd-fa-l { animation: qd-scratch-fa 1.8s var(--ease) both; }
+.qd-figure.act-scratch .qd-headg { transform: rotate(-6deg); }
+.qd-figure.act-stretch .qd-ua-l { animation: qd-stretch-l 1.8s var(--ease) both; }
+.qd-figure.act-stretch .qd-ua-r { animation: qd-stretch-r 1.8s var(--ease) both; }
+.qd-figure.act-stretch .qd-body { animation: qd-stretch-body 1.8s var(--ease) both; }
+.qd-figure.act-stretch .qd-eyes { animation: qd-yawn-eyes 1.8s var(--ease) both; }
+.qd-figure:is(.act-jump, .is-party) .qd-body { animation: qd-jump .9s var(--ease) both; }
+.qd-figure.is-party .qd-body { animation-iteration-count: 2; }
+.qd-figure:is(.act-jump, .is-party) .qd-ua-l { animation: qd-jump-ua-l .9s var(--ease) both; }
+.qd-figure:is(.act-jump, .is-party) .qd-ua-r { animation: qd-jump-ua-r .9s var(--ease) both; }
+.qd-figure:is(.act-jump, .is-party) .qd-th-l { animation: qd-jump-th-l .9s var(--ease) both; }
+.qd-figure:is(.act-jump, .is-party) .qd-sh-l { animation: qd-jump-sh-l .9s var(--ease) both; }
+.qd-figure:is(.act-jump, .is-party) .qd-th-r { animation: qd-jump-th-r .9s var(--ease) both; }
+.qd-figure:is(.act-jump, .is-party) .qd-sh-r { animation: qd-jump-sh-r .9s var(--ease) both; }
+.qd-figure:is(.act-jump, .is-party) .qd-hair { animation: qd-hair .9s var(--ease) both; }
+.qd-figure:is(.act-jump, .is-party) .qd-coin { animation: qd-flip .9s var(--ease) both; }
+.qd-figure.is-party :is(.qd-ua-l, .qd-ua-r, .qd-th-l, .qd-sh-l, .qd-th-r, .qd-sh-r, .qd-hair, .qd-coin) { animation-iteration-count: 2; }
+.qd-me:hover .qd-figure.is-rest:not([class*=" act-"]) .qd-headg { transform: rotate(4deg); }
+
+@keyframes qd-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes qd-breathe { 0%, 100% { transform: none; } 50% { transform: scale(1.006, 1.012); } }
+@keyframes qd-spark { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+@keyframes qd-wave-ua { 0%, 100% { transform: rotate(-4deg); } 18%, 82% { transform: rotate(-140deg); } }
+@keyframes qd-wave-fa { 0%, 100% { transform: rotate(-12deg); } 18% { transform: rotate(-15deg); } 30%, 54% { transform: rotate(-48deg); } 42%, 66% { transform: rotate(8deg); } 82% { transform: rotate(-15deg); } }
+@keyframes qd-toss-ua { 0%, 100% { transform: rotate(-4deg); } 18% { transform: rotate(10deg); } 30%, 80% { transform: rotate(-80deg); } }
+@keyframes qd-toss-fa { 0%, 100% { transform: rotate(-12deg); } 18% { transform: rotate(24deg); } 30%, 80% { transform: rotate(-100deg); } }
+/* con il braccio in alto il «giù» della moneta è il «su» dello schermo: per questo sale con +Y */
+@keyframes qd-toss-coin { 0%, 30% { transform: none; } 55% { transform: translateY(92px) rotate(540deg); } 76% { transform: none; } 84% { transform: translateY(-4px) scale(1.06, .94); } 100% { transform: none; } }
+@keyframes qd-look-up { 0%, 25%, 85%, 100% { transform: translate(0, 0); } 45%, 70% { transform: translate(1px, -2.8px); } }
+@keyframes qd-look-head { 0%, 100% { transform: none; } 25%, 45% { transform: rotate(-8deg); } 60%, 80% { transform: rotate(8deg); } }
+@keyframes qd-look-eyes { 0%, 100% { transform: none; } 25%, 45% { transform: translate(-2.5px, -.5px); } 60%, 80% { transform: translate(2.5px, -.5px); } }
+@keyframes qd-look-ua { 0%, 100% { transform: rotate(4deg); } 18%, 85% { transform: rotate(140deg); } }
+@keyframes qd-look-fa { 0%, 100% { transform: rotate(6deg); } 18%, 85% { transform: rotate(79deg); } }
+@keyframes qd-step { 0%, 50%, 100% { transform: none; } 25% { transform: translateY(-16px) rotate(4deg); } }
+@keyframes qd-swing-l { 0%, 50%, 100% { transform: rotate(4deg); } 25% { transform: rotate(-22deg); } 75% { transform: rotate(26deg); } }
+@keyframes qd-swing-r { 0%, 50%, 100% { transform: rotate(-4deg); } 25% { transform: rotate(18deg); } 75% { transform: rotate(-26deg); } }
+@keyframes qd-bob { 0%, 50%, 100% { transform: none; } 25%, 75% { transform: translateY(-4px); } }
+@keyframes qd-dance-body { 0%, 100% { transform: none; } 25% { transform: rotate(-5deg) translateY(-3px); } 50% { transform: rotate(0) translateY(0); } 75% { transform: rotate(5deg) translateY(-3px); } }
+@keyframes qd-dance-ua-l { 0%, 100% { transform: rotate(4deg); } 25%, 75% { transform: rotate(150deg); } 50% { transform: rotate(40deg); } }
+@keyframes qd-dance-fa-l { 0%, 100% { transform: rotate(6deg); } 25%, 75% { transform: rotate(30deg); } 50% { transform: rotate(-30deg); } }
+@keyframes qd-dance-ua-r { 0%, 100% { transform: rotate(-4deg); } 25%, 75% { transform: rotate(-40deg); } 50% { transform: rotate(-150deg); } }
+@keyframes qd-dance-fa-r { 0%, 100% { transform: rotate(-12deg); } 25%, 75% { transform: rotate(30deg); } 50% { transform: rotate(-30deg); } }
+@keyframes qd-dance-leg { 0%, 50%, 100% { transform: none; } 25% { transform: rotate(9deg) translateY(-6px); } }
+@keyframes qd-dance-head { 0%, 100% { transform: none; } 25% { transform: rotate(8deg); } 75% { transform: rotate(-8deg); } }
+@keyframes qd-scratch-ua { 0%, 100% { transform: rotate(4deg); } 15%, 85% { transform: rotate(150deg); } }
+@keyframes qd-scratch-fa { 0%, 100% { transform: rotate(6deg); } 15%, 85% { transform: rotate(55deg); } 30%, 50%, 70% { transform: rotate(44deg); } 40%, 60% { transform: rotate(62deg); } }
+@keyframes qd-stretch-l { 0%, 100% { transform: rotate(4deg); } 25%, 70% { transform: rotate(168deg); } }
+@keyframes qd-stretch-r { 0%, 100% { transform: rotate(-4deg); } 25%, 70% { transform: rotate(-168deg); } }
+@keyframes qd-stretch-body { 0%, 100% { transform: none; } 30%, 65% { transform: scale(.98, 1.04); } }
+@keyframes qd-yawn-eyes { 0%, 20%, 75%, 100% { transform: scaleY(1); } 30%, 65% { transform: scaleY(.15); } }
+@keyframes qd-jump { 0% { transform: none; } 18% { transform: scale(1.05, .92); } 50% { transform: translateY(-30px); } 80% { transform: scale(1.04, .95); } 100% { transform: none; } }
+@keyframes qd-jump-ua-l { 0%, 100% { transform: rotate(4deg); } 18% { transform: rotate(-10deg); } 50% { transform: rotate(155deg); } }
+@keyframes qd-jump-ua-r { 0%, 100% { transform: rotate(-4deg); } 18% { transform: rotate(10deg); } 50% { transform: rotate(-155deg); } }
+@keyframes qd-jump-th-l { 0%, 100% { transform: none; } 18% { transform: rotate(-6deg); } 50% { transform: rotate(14deg); } }
+@keyframes qd-jump-sh-l { 0%, 100% { transform: none; } 18% { transform: rotate(10deg); } 50% { transform: rotate(-28deg); } }
+@keyframes qd-jump-th-r { 0%, 100% { transform: none; } 18% { transform: rotate(6deg); } 50% { transform: rotate(-14deg); } }
+@keyframes qd-jump-sh-r { 0%, 100% { transform: none; } 18% { transform: rotate(-10deg); } 50% { transform: rotate(28deg); } }
+@keyframes qd-hair { 0%, 100% { transform: none; } 55% { transform: translateY(-3px) rotate(-4deg); } 80% { transform: translateY(1px); } }
+@keyframes qd-flip { 0% { transform: none; } 50% { transform: scaleX(-1); } 100% { transform: none; } }
+@keyframes qd-hop { 0%, 100% { transform: none; } 40% { transform: translateY(-6px) rotate(-8deg); } 70% { transform: translateY(0) rotate(4deg); } }
+
+.qd-check { gap: var(--s3); align-items: center; }
+.qd-check .row-main > span { white-space: normal; }
+.qd-check .row-main small { color: var(--accent); font-weight: 600; }
+.qd-label { margin: var(--s2) 0 0; font-size: var(--t-sm); font-weight: 600; color: var(--muted); }
+.qd-chips .chip { min-height: 44px; text-align: left; }
+.qd-log { display: grid; gap: var(--s3); margin-bottom: var(--s2); }
+.qd-turn { display: grid; gap: var(--s2); animation: fade-up var(--d-base) var(--ease) both; scroll-margin: 96px; }
+.qd-msg { margin: 0; max-width: 88%; }
+.qd-msg.me { justify-self: end; padding: 10px 14px; border-radius: 18px 18px 4px 18px; background: var(--accent); color: var(--on-accent); font-weight: 500; }
+.qd-msg.him { display: flex; gap: var(--s2); align-items: flex-start; }
+.qd-msg.him .qd-head { flex: none; width: 32px; height: 38px; }
+.qd-msg.him > div { padding: 10px 14px; border-radius: 18px 18px 18px 4px; background: var(--fill); animation: fade-up var(--d-base) var(--ease) both; }
+.qd-msg.him p { margin: 0; line-height: 1.45; }
+.qd-go { flex: none; min-height: 40px; padding: 0; font-weight: 600; text-align: left; }
+.qd-clear { justify-self: start; min-height: 44px; }
+/* i tre puntini mentre pensa */
+.qd-dots { display: inline-flex; gap: 5px; padding: 6px 2px; }
+.qd-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: qd-dot 1s ease-in-out infinite; }
+.qd-dots i:nth-child(2) { animation-delay: .15s; } .qd-dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes qd-dot { 0%, 100% { opacity: .3; transform: none; } 50% { opacity: 1; transform: translateY(-3px); } }
+
+
+/* versione compatta (commento di Carlo sul telefono): omino piccolo, domande in due colonne, una scheda alla volta */
+.qd { gap: var(--s3); }
+.qd-top { gap: var(--s3); }
+.qd-me .qd-figure { height: 150px; }
+@media (min-width: 1024px) { .qd-me .qd-figure { height: 220px; } .qd-top h2 { font-size: var(--t-h2); } .qd-top p { font-size: var(--t-base, 16px); } }
+.qd-top h2 { font-size: var(--t-lg, 19px); }
+.qd-top p { font-size: var(--t-sm); line-height: 1.4; }
+.qd .group { margin: 0; }
+.qd-check { padding-block: 8px; }
+.qd-check .now-ico { width: 28px; height: 28px; }
+.qd-more { justify-self: start; min-height: 44px; margin-top: calc(-1 * var(--s3)); font-size: var(--t-sm); font-weight: 600; }
+.qd-tabs { margin-top: calc(-1 * var(--s1)); }
+.qd-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.qd-chip { min-height: 44px; padding: 8px 12px; font-size: 14px; line-height: 1.25; text-align: left; }
+.qd-wait { padding: 8px 14px; border-radius: 18px 18px 18px 4px; background: var(--fill); }
+
+/* «riduci movimento» (sistema o Profilo): Quadrino e la festa stanno fermi */
+@media (prefers-reduced-motion: reduce) {
+  .qd-figure *, .qd-turn, .qd-msg.him > div, .qd-dots i, .now-qd.hop .qd-head, .qd-party * { animation: none !important; transition: none !important; }
+}
+:root[data-motion="reduce"] :is(.qd-figure *, .qd-turn, .qd-msg.him > div, .qd-dots i, .now-qd.hop .qd-head, .qd-party *) { animation: none !important; transition: none !important; }
+
+/* la pillola in cima alle pagine: accanto al titolo, va a capo se non c'è posto */
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s2) var(--s3); flex-wrap: wrap; }
+.title-row { margin-bottom: var(--s5); }
+.title-row > .screen-title { min-width: 0; margin: 0; }
+.ana-top { flex-wrap: wrap; }
+.ana-qd { margin-left: auto; }
+
+/* la festa (QuadrinoParty): in basso al centro, sopra la barra, con quadratini dei quattro colori che cadono */
+.qd-party { position: fixed; z-index: 60; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); translate: -50% 0;
+  display: grid; justify-items: center; gap: var(--s2); width: min(320px, calc(100vw - 32px)); padding: var(--s4) var(--s4) var(--s3);
+  border-radius: 24px; background: var(--raise-bg, var(--surface)); box-shadow: var(--raise), 0 24px 60px -20px rgba(0,0,0,.45);
+  cursor: pointer; overflow: hidden; animation: qd-party-in .45s var(--spring-gentle, var(--ease)) both, qd-party-out .35s var(--ease) 2.25s both; }
+.qd-party .qd-figure { height: 170px; width: auto; }
+.qd-party-say { margin: 0; text-align: center; font-weight: 650; font-size: 17px; line-height: 1.3; }
+.qd-bits { position: absolute; inset: 0; pointer-events: none; }
+.qd-bits i { position: absolute; top: -12px; width: 9px; height: 9px; border-radius: 2px; animation: qd-fall 1.6s ease-in both; }
+@keyframes qd-fall { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(260px) rotate(320deg); opacity: 0; } }
+@keyframes qd-party-in { from { opacity: 0; transform: translateY(24px) scale(.96); } }
+@keyframes qd-party-out { to { opacity: 0; transform: translateY(12px); } }
+@media (min-width: 1024px) { .qd-party { bottom: 32px; } }
+@media (prefers-reduced-motion: reduce) { .qd-party { animation: none; } .qd-bits { display: none; } }
+:root[data-motion="reduce"] .qd-party { animation: none; }
+:root[data-motion="reduce"] .qd-bits { display: none; }
+
+/* faccia preoccupata (un problema vero nel mese): sopracciglia alzate al centro, bocca a onda; e il cenno di «sì» */
+.qd-m-worry { opacity: 0; }
+:is(.qd-head, .qd-figure).is-worried :is(.qd-m-smile, .qd-m-open, .qd-m-o) { opacity: 0; }
+:is(.qd-head, .qd-figure).is-worried .qd-m-worry { opacity: 1; }
+:is(.qd-head, .qd-figure).is-worried .qd-brow-l { transform: rotate(-12deg) translateY(-1px); transform-box: fill-box; transform-origin: right center; }
+:is(.qd-head, .qd-figure).is-worried .qd-brow-r { transform: rotate(12deg) translateY(-1px); transform-box: fill-box; transform-origin: left center; }
+/* a figura intera (pagina di Quadrino, se c'è un problema vero): testa un po' giù, braccia basse, guarda in basso */
+.qd-figure.is-worried .qd-headg { transform: rotate(-4deg) translateY(3px); }
+.qd-figure.is-worried .qd-ua-r { transform: rotate(2deg); }
+.qd-figure.is-worried .qd-fa-r { transform: rotate(-4deg); }
+.qd-figure.is-worried .qd-ua-l { transform: rotate(1deg); }
+.qd-figure.is-worried .qd-fa-l { transform: rotate(2deg); }
+.qd-figure.is-worried .qd-pupils { transform: translate(0, 1.6px); }
+.now-qd.nod .qd-head { animation: qd-nod .9s var(--ease) both; transform-origin: 50% 90%; }
+@keyframes qd-nod { 0%, 100% { transform: none; } 20%, 60% { transform: rotate(4deg) translateY(2px); } 40%, 80% { transform: rotate(-2deg) translateY(-1px); } }
+
+/* il giro della Home: una luce sul punto, il fumetto con Quadrino dall'altra parte */
+.qd-tour { position: fixed; inset: 0; z-index: 70; }
+.qd-tour-spot { position: fixed; border-radius: 18px; box-shadow: 0 0 0 9999px rgba(10, 10, 12, .62), 0 0 0 3px var(--b4);
+  transition: top .35s var(--ease), left .35s var(--ease), width .35s var(--ease), height .35s var(--ease); pointer-events: none; }
+.qd-tour-card { position: fixed; left: 50%; translate: -50% 0; width: min(380px, calc(100vw - 24px)); display: flex; gap: var(--s3); align-items: flex-end;
+  padding: var(--s4); border-radius: 22px; background: var(--raise-bg, var(--surface)); box-shadow: var(--raise), 0 24px 60px -20px rgba(0,0,0,.5);
+  animation: fade-up var(--d-base) var(--ease) both; }
+.qd-tour-card .qd-figure { flex: none; height: 110px; width: auto; }
+.qd-tour-card > div { display: grid; gap: var(--s2); }
+.qd-tour-n { margin: 0; font-size: var(--t-sm); color: var(--muted); font-weight: 600; }
+.qd-tour-text { margin: 0; line-height: 1.4; animation: fade-up var(--d-base) var(--ease) both; }
+.qd-tour-btns { display: flex; justify-content: flex-end; align-items: center; gap: var(--s3); }
+.qd-tour-btns button { min-height: 44px; }
+.qd-tour-next { padding: 0 18px; }
+@media (prefers-reduced-motion: reduce) { .qd-tour-spot { transition: none; } .now-qd.nod .qd-head { animation: none; } }
+:root[data-motion="reduce"] .qd-tour-spot { transition: none; }   /* «Riduci movimento» dell'app, come quello del telefono */
+:root[data-motion="reduce"] .now-qd.nod .qd-head { animation: none; }

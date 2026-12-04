@@ -4,12 +4,34 @@
 /* il numero del giorno: il protagonista, senza riquadro */
 .hero { margin: var(--s8) 0 var(--s12); }
 .hero-amount { display: block; font-size: var(--t-hero); font-weight: 600; letter-spacing: -.045em; line-height: 1; }
+/* oltre la parte Essenziali: rosso, e la frase sotto lo dice a parole */
+.hero.over .hero-amount { color: var(--bad); }
 .hero-amount .cur { font-size: .5em; letter-spacing: -.02em; color: var(--muted); margin: 0 .08em; }
-.hero-sub { margin: var(--s3) 0 0; color: var(--muted); font-size: 15px; }
+.hero-sub { display: block; margin: var(--s3) 0 0; color: var(--muted); font-size: 15px; }
+/* il numero grande si tocca (o si scorre) per passare da una parte all'altra; sotto, un trattino per parte */
+.hero-btn { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.hero-btn:active .hero-amount { opacity: .7; }
+.hero-dots { display: flex; gap: 6px; margin-top: var(--s3); }
+.hero-dots i { width: 8px; height: 3px; border-radius: 2px; background: var(--line); transition: width var(--d-spring) var(--spring-snappy), background var(--d-spring); }
+.hero-dots i.on { width: 20px; background: var(--text); }
+/* le righe dei widget che si aprono: zona da toccare piena, freccia per i consigli */
+.w-press { cursor: pointer; min-height: 44px; }
+.w-press:active { opacity: .6; }
+.w-tips li.w-press { display: flex; align-items: center; gap: var(--s2); justify-content: space-between; }
+/* il grafico di fine mese, da leggere col dito */
+.w-scrub-area { position: relative; }
+.w-scrub { touch-action: pan-y; cursor: crosshair; padding-top: var(--s1); }
+.w-scrub-read { margin: 0; min-height: 20px; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
+.w-scrub-read.idle { color: var(--muted); }
+.w-spark-big { height: 56px; margin-top: var(--s1); }
+.w-scrub-line { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.w-scrub-dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--text); box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
 
 /* i quattro blocchi: ognuno si svuota dall'alto mentre spendi; il colore è la parte */
-.blocks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s2); }
-.block { display: grid; gap: 2px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+.blocks { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: var(--s2); }
+/* il quinto blocco, i risparmi: fuori dalle quattro parti, quindi in inchiostro e non in uno dei loro colori */
+.block-sav { --bc: color-mix(in srgb, var(--text) 62%, transparent); }
+.block { display: grid; align-content: start; gap: 2px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer;
   -webkit-tap-highlight-color: transparent; }
 .block-shape { position: relative; height: 64px; border-radius: var(--r-sm); overflow: hidden; margin-bottom: var(--s2);
   background: color-mix(in srgb, var(--bc) 16%, transparent); transition: transform 120ms var(--ease); }
@@ -25,15 +47,39 @@
 .today .tx-list { margin: 0; }
 
 @media (min-width: 720px) {
-  .hero-amount { font-size: 84px; }
   .block-shape { height: 88px; }
 }
+
+/* le parti in colonne (3 dicembre 2026): tubi sottili con volume. La luce arriva da sinistra (riflesso chiaro, bordo destro
+   in ombra), il colore riempie dal basso con una riga di luce sul livello; il vuoto è vetro appena colorato.
+   La colonna del numero grande ha un anello e il nome in grassetto (non solo il colore). */
+.block-shape { border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bc) 8%, transparent), color-mix(in srgb, var(--bc) 20%, transparent) 40%, color-mix(in srgb, var(--bc) 6%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bc) 30%, transparent), inset 0 6px 8px -6px color-mix(in srgb, black 25%, transparent); }
+.block-shape > span { background: linear-gradient(90deg, color-mix(in srgb, var(--bc) 72%, black), var(--bc) 28%, color-mix(in srgb, var(--bc) 62%, white) 42%, var(--bc) 58%, color-mix(in srgb, var(--bc) 78%, black));
+  box-shadow: inset 0 3px 0 color-mix(in srgb, white 45%, transparent); }
+.block-shape { filter: drop-shadow(0 6px 8px color-mix(in srgb, var(--bc) 26%, transparent)); }
+.blocks { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); }
+.block { justify-items: center; text-align: center; }
+.block .block-shape { width: 30px; height: 84px; }
+.block.on .block-shape { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bc) 30%, transparent), 0 0 0 2px var(--bg), 0 0 0 3.5px var(--text); }
+.block.on .block-name { color: var(--text); font-weight: 600; }
+.block .block-shape { transition: transform 120ms var(--ease), box-shadow var(--d-base) var(--ease); }
+.home-top:not(.band) .hero { margin-bottom: var(--s6); }
+.home-top:not(.band) .home-parts { margin-bottom: var(--s8); }
+.home-parts { animation: fade-up var(--d-spring) var(--spring-gentle) both; }
+/* computer largo: numero a sinistra, colonne strette a destra, allineate in basso con il numero */
+.home-top.band { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s12); align-items: end; margin: var(--s8) 0 var(--s12); }
+.home-top.band .hero { margin: 0; }
+.home-top.band .blocks { grid-template-columns: repeat(var(--n, 4), 76px); gap: var(--s2); }
+.home-top.band .block .block-shape { width: 36px; height: 96px; }
 
 /* widget: uno sotto l'altro, separati solo dallo spazio e dal titolo; in fondo "Personalizza la Home" */
 .widget { margin-top: var(--s6); }
 .widget.w-parts { margin-top: var(--s5); }
 .widget .outcome { margin-top: var(--s2); }
-.home-edit { display: block; margin: var(--s8) 0 var(--s4); color: var(--muted); }
+.home-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
+.home-edit { display: inline-flex; align-items: center; gap: var(--s1); min-height: 44px; flex: none; }
 .widget .outcome-amount { font-size: var(--t-title); letter-spacing: -.03em; }
 
 /* ---------- griglia dei widget: le colonne dipendono dallo spazio del riquadro, non dallo schermo ----------
@@ -58,7 +104,8 @@
 
 /* ---------- pannello a destra (da 1280 px): notizie, prossimi pagamenti, mercati, eventi ---------- */
 .home-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: var(--s8); align-items: start; }
-.home-side { position: sticky; top: var(--s4); padding-left: var(--s6); border-left: 1px solid var(--line); }
+.home-main { min-width: 0; }
+.home-side { position: sticky; top: var(--s4); margin-top: var(--s2); padding-left: var(--s6); border-left: 1px solid var(--line); }
 .home-side > .w-slot { grid-column: auto; }
 
 /* ---------- dentro i widget ---------- */
@@ -72,9 +119,11 @@
 .w-title { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin: 0 0 var(--s2);
   font-size: var(--t-sm); font-weight: 600; letter-spacing: .02em; color: var(--muted); }
 .w-more { display: grid; place-items: center; width: 28px; height: 28px; margin: -6px -6px -6px 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); cursor: pointer; }
+.w-more { position: relative; }
+.w-more::after { content: ''; position: absolute; inset: -8px; }   /* zona da toccare di 44 punti, il disegno resta di 28 */
 .w-more:hover { background: var(--fill); color: var(--text); }
 /* ciò che chiede attenzione (mese in rosso, consiglio importante): un segno arancione accanto all'etichetta */
-.widget.attention > .w-title::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--b1); margin-right: auto; order: -1; flex: none; }
+.widget.attention > .w-title::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--b1); order: -1; flex: none; }
 .widget.attention > .w-title { justify-content: flex-start; }
 .widget.attention > .w-title .w-more { margin-left: auto; }
 .w-big { margin: 0 0 var(--s2); font-size: 26px; font-weight: 600; letter-spacing: -.03em; line-height: 1.15; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; }
@@ -84,8 +133,9 @@
 .w-legend { display: flex; justify-content: space-between; gap: var(--s3); margin: var(--s2) 0 0; font-size: var(--t-sm); color: var(--muted); }
 .w-trend { font-size: var(--t-sm); font-weight: 600; letter-spacing: 0; color: var(--muted); }
 .w-trend.good { color: var(--good); } .w-trend.bad { color: var(--bad); }
+.w-over { display: flex; align-items: center; gap: var(--s1); margin: 0 0 var(--s2); font-size: var(--t-sm); font-weight: var(--w-strong); color: var(--bad); }
 /* mini grafici */
-.w-spark { display: block; width: 100%; height: 40px; margin-top: var(--s2); overflow: visible; }
+.w-spark { display: block; width: 100%; height: var(--s6); margin-top: var(--s2); overflow: visible; }
 .w-spark polyline { fill: none; stroke: var(--text); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
 .w-spark polyline.dash { stroke: var(--muted); stroke-dasharray: 3 3; }
 .w-bars { display: flex; align-items: flex-end; gap: 4px; height: 40px; margin-top: var(--s2); }
@@ -159,6 +209,10 @@
 .w-doc { font-size: 20px; }
 .w-doc.soon { color: var(--warn); } .w-doc.expired { color: var(--bad); }
 .w-up li { grid-template-columns: auto 1fr auto auto; align-items: center; }
+/* il programma: nome e, sotto, ogni quanto e la prossima volta */
+.w-sched li { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+.w-sched li > span:nth-child(2) { display: grid; min-width: 0; }
+.w-sched li > span:nth-child(2) > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .w-up li > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* microinterazioni: i widget entrano uno dopo l'altro; toccarli dà una pressione fisica; nella galleria la stella dei preferiti */
@@ -169,3 +223,13 @@
 .wg-fav.on { color: var(--b1); }
 .wg-fav.on svg { fill: currentColor; }
 .wg-fav:active { transform: scale(.85); transition: transform var(--d-fast) var(--ease); }
+
+/* movimento che spiega (dicembre 2026): la spesa appena aggiunta entra in «Oggi»; il pagamento segnato come fatto si spunta,
+   esce e le altre righe salgono; la linea del mese si disegna fino a oggi, poi compare il tratteggio della previsione */
+.row-in { animation: row-in var(--d-spring) var(--spring-gentle) both; }
+.row-out { animation: row-out 480ms var(--ease) 260ms both; overflow: hidden; pointer-events: none; }
+.w-done { width: 26px; height: 26px; border-radius: var(--r-sm); display: grid; place-items: center; background: var(--text); color: var(--bg);
+  animation: pop var(--d-spring) var(--spring-snappy) both; }
+.w-spark-big polyline:first-of-type { animation: reveal 700ms var(--ease) 150ms both; }
+.w-spark-big polyline.dash { animation: fade var(--d-base) var(--ease) 800ms both; }
+.w-scrub-dot { animation: pop var(--d-spring) var(--spring-snappy) 750ms both; }

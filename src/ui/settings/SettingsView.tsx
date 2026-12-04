@@ -1,18 +1,18 @@
 // Impostazioni, una sezione per file. `only` sceglie quali mostrare (pagine del Profilo, passaggi della configurazione iniziale).
-import { Fragment } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { useI18n } from '../../i18n/core'
 import { Icon } from '../Icon'
 import { CategoriesSection } from './Categories'
 import { DataSection } from './Data'
 import { useSettingsDraft } from './draft'
-import { FxSection } from './Fx'
+import { FxRow, FxSection } from './Fx'
 import { GeneralSection } from './General'
 import { RuleSection } from './Rule'
 import { RulesSection } from './Rules'
 
 export type SettingsSection = 'general' | 'fx' | 'rule' | 'categories' | 'rules' | 'data'
 
-export function SettingsView({ only, wizard = false }: { only: SettingsSection[]; wizard?: boolean }) {
+export function SettingsView({ only, wizard = false, extra }: { only: SettingsSection[]; wizard?: boolean; extra?: ReactNode }) {
   const { t } = useI18n()
   const d = useSettingsDraft()
   const { errors, msg } = d
@@ -20,12 +20,12 @@ export function SettingsView({ only, wizard = false }: { only: SettingsSection[]
   return (
     <div className="settings">
       <Fragment key={d.version}>
-        {show('general') && <GeneralSection d={d} />}
-        {show('fx') && <FxSection d={d} />}
+        {show('general') && <GeneralSection d={d} wizard={wizard} />}
+        {show('fx') && (wizard ? <FxSection d={d} /> : <FxRow d={d} />)}
         {show('rule') && <RuleSection d={d} />}
         {show('categories') && <CategoriesSection d={d} />}
-        {show('rules') && <RulesSection d={d} />}
-        {show('data') && <DataSection d={d} wizard={wizard} />}
+        {show('rules') && <RulesSection d={d} titled={only.length > 1} />}
+        {show('data') && <DataSection d={d} wizard={wizard} extra={extra} />}
       </Fragment>
 
       {(errors.length > 0 || msg) && (
