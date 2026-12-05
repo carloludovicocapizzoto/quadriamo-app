@@ -11,6 +11,7 @@ import { Icon, type IconName } from '../ui/Icon'
 import { CommandPalette, type Command } from './CommandPalette'
 import { AccountsPanel, DashboardPanel, DevicesPanel, ErrorsPanel, FeedbackPanel, PushPanel, ReportsPanel, ResearchPanel, SetupPanel, UsagePanel } from './panels'
 import { ENV } from '../env'
+import { ControlCenter } from './control/ControlCenter'
 
 type Panel = 'dashboard' | 'uso' | 'dispositivi' | 'account' | 'ricerca' | 'feedback' | 'segnalazioni' | 'notifiche' | 'errori' | 'configurazione'
 const NAV: { group: string; items: [Panel, string, IconName][] }[] = [
@@ -35,6 +36,8 @@ const APP_URL = `${ENV.base}app/`
 // scorciatoie: G poi la lettera del pannello (come Linear)
 const KEYS: Record<string, Panel> = { d: 'dashboard', u: 'uso', v: 'dispositivi', a: 'account', r: 'ricerca', f: 'feedback', s: 'segnalazioni', n: 'notifiche', e: 'errori', c: 'configurazione' }
 const DEMO = new URLSearchParams(window.location.search).get('demo') === '1'
+// Control Center dell'Alpha: per ora solo anteprima con dati inventati, senza collegamento al server
+const CENTER = new URLSearchParams(window.location.search).get('centro') === '1'
 
 export function AdminApp() {
   const [session, setSession] = useState<Session | null>(null)
@@ -46,6 +49,7 @@ export function AdminApp() {
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
     return () => data.subscription.unsubscribe()
   }, [])
+  if (CENTER) return <ControlCenter />
   if (DEMO) return <Shell email="anteprima con dati di esempio" demo />
   if (!ready) return null
   if (!supabase) return <Gate><p className="az-msg error">Questa versione non è collegata a Supabase.</p></Gate>

@@ -112,7 +112,7 @@ table.az-table { width: 100%; border-collapse: collapse; font-size: 13.5px; whit
 /* moduli e pulsanti */
 .az-form { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; max-width: 520px; }
 .az-field span { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
-.az-field input, .az-field textarea { width: 100%; padding: 12px 14px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--fill); }
+.az-field input, .az-field textarea, .az-field select { width: 100%; padding: 12px 14px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--fill); }
 .az-field textarea { min-height: 70px; resize: vertical; }
 .az-field input:focus, .az-field textarea:focus { outline: none; border-color: var(--accent); }
 .az-btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--fill);
