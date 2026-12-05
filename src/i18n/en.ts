@@ -341,7 +341,7 @@ const en = {
   'inv.saleLoss': "loss {amount}",
   'inv.return': 'Return',
   'inv.holdings': 'Portfolio: ETFs, stocks, funds, crypto',
-  'inv.holdingsHint': "Prices are in the currency of each holding; values are converted to your currency. For crypto the price comes in by itself if you enter the ticker (BTC, ETH…); for ETFs and stocks update it when you check your broker.",
+  'inv.holdingsHint': "Prices use each holding's currency and values are converted to yours. Enter prices manually for crypto, ETFs, and stocks; each update is added to history.",
   'inv.addHolding': 'Add holding',
   'inv.add': "Add a holding or account",
   'inv.kind.savings': "Your savings",
@@ -409,7 +409,7 @@ const en = {
   'inv.moveSince': "Since {date} {amount} ({pct})",
   'inv.rowToday': "24 hours {pct}",
   'inv.rowSince': "since {date} {pct}",
-  'inv.liveAt': "Crypto prices from CoinGecko, updated at {time}. For other holdings the change starts from the last price you entered on another day.",
+  'inv.manualQuotesOff': 'Automatic crypto quotes are off. Enter the price manually.',
 
   'imp.import': 'Import bank statement',
   'imp.short': "CSV from your bank: only your phone reads it",

@@ -341,7 +341,7 @@ const it: Dict = {
   'inv.saleLoss': "perdita {amount}",
   'inv.return': 'Rendimento',
   'inv.holdings': 'Portafoglio: ETF, azioni, fondi, crypto',
-  'inv.holdingsHint': "I prezzi sono nella valuta di ogni titolo; i valori sono convertiti nella tua valuta. Per le crypto il prezzo arriva da solo se scrivi il ticker (BTC, ETH…); per ETF e azioni aggiornalo quando controlli il tuo broker.",
+  'inv.holdingsHint': "I prezzi sono nella valuta di ogni titolo e i valori sono convertiti nella tua. Inserisci il prezzo a mano per crypto, ETF e azioni; ogni aggiornamento entra nello storico.",
   'inv.addHolding': 'Aggiungi titolo',
   'inv.add': "Aggiungi titolo o conto",
   'inv.kind.savings': "I tuoi risparmi",
@@ -409,7 +409,7 @@ const it: Dict = {
   'inv.moveSince': "Dal {date} {amount} ({pct})",
   'inv.rowToday': "24 ore {pct}",
   'inv.rowSince': "dal {date} {pct}",
-  'inv.liveAt': "Prezzi crypto da CoinGecko, aggiornati alle {time}. La variazione degli altri titoli parte dall’ultimo prezzo che hai scritto in un altro giorno.",
+  'inv.manualQuotesOff': 'Le quotazioni automatiche crypto sono disattivate: inserisci il prezzo a mano.',
 
   'imp.import': 'Importa estratto conto',
   'imp.short': "CSV della tua banca: lo legge solo il telefono",

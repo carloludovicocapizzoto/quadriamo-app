@@ -17,7 +17,7 @@ import { Sheet } from './kit/Sheet'
 import { tap } from './kit/motion'
 import { DepositDetail, HoldingDetail, PacDetail, PriceChart } from './HoldingSheet'
 import { InvestChart } from './InvestChart'
-import { useLivePrices } from './livePrices'
+import { useManualPriceHistory } from './livePrices'
 
 type Open = { kind: 'holding' | 'deposit'; id: string } | { kind: 'pac' } | null
 
@@ -42,14 +42,12 @@ export function InvestmentsView({ settings, transactions, today, year, onYear }:
     dispatch({ type: 'setInvestments', investments: next })
   }
 
-  // prezzi automatici (crypto) e prezzi a mano precedenti: solo su questo dispositivo, mai nei dati sincronizzati
-  const prices = useLivePrices(inv, settings, today)
+  // I prezzi correnti arrivano solo da manualPrice; resta la memoria locale dei prezzi manuali precedenti.
+  const prices = useManualPriceHistory(inv, today)
   const o = portfolioSummary(investmentsWithLive(inv, prices.byHolding), settings, today)
   const move = portfolioMove(inv, settings, prices.byHolding, prices.days)
   const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${money(Math.abs(n), cur)}`
   const day = (iso: string) => date(iso, { day: 'numeric', month: 'short' })
-  const liveTimes = Object.values(prices.byHolding).map(q => q.at).sort()
-  const liveAt = liveTimes.length ? new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' }).format(new Date(liveTimes[0])) : null
   const history = useMemo(() => portfolioHistory(inv, settings, today), [inv, settings, today])
   const months = useMemo(() => computeYear(year, transactions, settings, today).months, [year, transactions, settings, today])
   const fv = pacFutureValue(inv.pac.monthly, inv.pac.yearlyReturn, inv.pac.years)
@@ -78,7 +76,7 @@ export function InvestmentsView({ settings, transactions, today, year, onYear }:
         ? <Outcome value={o.value} currency={cur} label={t('inv.valueToday')} detail={o.value == null || o.invested == null ? t('inv.incomplete') : undefined}
             totals={[{ label: t('inv.invested'), value: o.invested }, { label: t('inv.gain'), value: o.gain },
               ...(o.realized ? [{ label: t('inv.realized'), value: o.realized }] : []), { label: t('inv.return'), value: pct(o.return) }]}>
-            {/* come si è mosso il mercato per te: 24 ore per i prezzi automatici, dall'ultimo prezzo scritto per gli altri */}
+            {/* La variazione usa lo storico dei prezzi scritti a mano; non dipende da quotazioni automatiche. */}
             {move && <p className={`inv-move${move.amount < 0 ? ' bad-text' : ''}`} data-testid="inv-move">
               {t(move.since ? 'inv.moveSince' : 'inv.moveToday', { date: move.since ? day(move.since) : '', amount: signed(move.amount), pct: pct(move.pct) })}</p>}
           </Outcome>
@@ -128,7 +126,7 @@ export function InvestmentsView({ settings, transactions, today, year, onYear }:
         <button className="link-btn" onClick={() => setAdding(false)}>{t('action.cancel')}</button>
       </div> : <button className="link-btn inv-add" onClick={() => { tap(); setAdding(true) }}>+ {t('inv.add')}</button>}
 
-      {liveAt && <p className="group-foot" data-testid="inv-live-at">{t('inv.liveAt', { time: liveAt })} · <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data provided by CoinGecko</a></p>}
+      {inv.holdings.some(h => h.type === 'crypto') && <p className="group-foot" data-testid="inv-manual-quotes">{t('inv.manualQuotesOff')}</p>}
       <p className="group-foot">{t('inv.disclaimer')}</p>
       </div>
 

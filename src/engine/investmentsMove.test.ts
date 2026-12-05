@@ -42,25 +42,24 @@ describe('prezzi automatici', () => {
   it('il prezzo del dispositivo entra nel valore di sempre', () => {
     const inv = { ...emptyInvestments(), holdings: [btc] }
     expect(portfolioSummary(inv, s, '2026-10-29').value).toBeNull()
-    expect(portfolioSummary(investmentsWithLive(inv, { btc: { price: 60000, change: 0, at: '' } }), s, '2026-10-29').value).toBeCloseTo(30000)
+    expect(portfolioSummary(investmentsWithLive(inv, { btc: { price: 60000, change: 0, at: '' } }), s, '2026-10-29').value).toBeNull()
   })
 })
 
 describe('movimento del portafoglio', () => {
   const inv = { ...emptyInvestments(), holdings: [etf, btc, { ...etf, id: 'x', manualPrice: null }] }
-  it('somma i titoli con un confronto e calcola la percentuale su quanto valevano prima', () => {
-    const m = portfolioMove(inv, s, { btc: { price: 60000, change: 0.2, at: '' } },
+  it('somma solo i titoli con prezzo e confronto manuale', () => {
+    const m = portfolioMove(inv, s, {},
       { etf: [{ date: '2026-10-27', price: 100 }, { date: '2026-10-29', price: 110 }] })
-    // etf: 1000 → 1100 (+100); btc: 25000 → 30000 (+5000)
-    expect(m?.amount).toBeCloseTo(5100); expect(m?.pct).toBeCloseTo(5100 / 26000); expect(m?.count).toBe(2)
+    expect(m?.amount).toBeCloseTo(100); expect(m?.pct).toBeCloseTo(0.1); expect(m?.count).toBe(1)
     expect(m?.since).toBe('2026-10-27')
   })
-  it('solo prezzi automatici: nelle 24 ore', () => {
-    expect(portfolioMove(inv, s, { btc: { price: 60000, change: 0.2, at: '' } }, {})?.since).toBeNull()
+  it('una quotazione automatica senza prezzo manuale non crea un movimento corrente', () => {
+    expect(portfolioMove(inv, s, { btc: { price: 60000, change: 0.2, at: '' } }, {})).toBeNull()
   })
   it('nessun confronto: niente da mostrare', () => {
     expect(portfolioMove(inv, s, {}, {})).toBeNull()
   })
 })
 
-it('an old saved livePrice is not a fallback for missing provider data; original data stays intact',async()=>{const {withLive,valueHolding,defaultSettings}=await import('.');const h={id:'a',name:'a',units:1,avgPrice:10,livePrice:999};expect(valueHolding(withLive(h,{}),defaultSettings({firstMonth:{year:2026,month:11}})).value).toBeNull();expect(h.livePrice).toBe(999);expect(valueHolding(withLive({...h,manualPrice:12},{}),defaultSettings({firstMonth:{year:2026,month:11}})).value).toBe(12)})
+it('an old saved livePrice is never current; manual price still wins and old data stays intact',async()=>{const {withLive,valueHolding,defaultSettings}=await import('.');const h={id:'a',name:'a',units:1,avgPrice:10,livePrice:999};expect(valueHolding(h,defaultSettings({firstMonth:{year:2026,month:11}})).value).toBeNull();expect(valueHolding(withLive({...h,manualPrice:12},{}),defaultSettings({firstMonth:{year:2026,month:11}})).value).toBe(12);expect(h.livePrice).toBe(999)})

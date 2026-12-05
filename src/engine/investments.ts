@@ -166,7 +166,8 @@ const rateTo = fxRate
  * Un titolo venduto tutto vale 0 e resta solo il guadagno delle vendite.
  */
 export function valueHolding(h: Holding, s: Settings) {
-  const price = h.manualPrice ?? h.livePrice ?? null
+  // Cached automatic quotes (including older livePrice fields) are not current prices.
+  const price = h.manualPrice ?? null
   const rate = rateTo(h.currency, s)
   const { units, avgPrice, costBasis, realized: r0, soldCost: c0, oversoldUnits } = position(h)
   const closed = units === 0

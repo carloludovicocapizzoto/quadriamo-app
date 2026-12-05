@@ -26,20 +26,20 @@ const done = async code => {
   rmSync(fixtureDir, { recursive: true, force: true })
   process.exit(code)
 }
-// i prezzi crypto non vanno sulla rete vera: CoinGecko risponde con un prezzo sintetico, e si ricorda cosa è stato chiesto
+// Registra soltanto l'eventuale tentativo CoinGecko; l'app manual-only non deve farne.
 const quoteRequests = []
 const onEvent = m => {
-  if (m.method !== 'Fetch.requestPaused') return
-  quoteRequests.push(m.params.request.url)
-  // lo stesso prezzo in ogni valuta chiesta (la valuta dipende dalla configurazione scelta)
-  const vs = new URL(m.params.request.url).searchParams.get('vs_currencies')?.split(',') ?? []
-  const body = Buffer.from(JSON.stringify({ bitcoin: { ...Object.fromEntries(vs.flatMap(v => [[v, 60000], [`${v}_24h_change`, 2.5]])), last_updated_at: Math.floor(Date.now()/1000) } })).toString('base64')
-  void chrome.cdp('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, body,
-    responseHeaders: [{ name: 'Content-Type', value: 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }] })
+  if (m.method !== 'Network.requestWillBeSent') return
+  try { if (new URL(m.params.request.url).hostname.toLowerCase() === 'api.coingecko.com') quoteRequests.push('api.coingecko.com') }
+  catch { /* URL invalida: nessun dato della richiesta viene scritto nel log */ }
 }
-try { chrome = await openChrome({ port: 9444, args: ['--lang=it-IT'], waitMs: 45_000, onError: e => errors.push(e), onEvent }) } catch (e) { console.error(e.message); await done(1) }
+try { chrome = await openChrome({ port: 9444, args: ['--lang=it-IT', ...(process.env.E2E_DENY_EGRESS === '1' ? [
+  '--proxy-server=http://127.0.0.1:18769', '--proxy-bypass-list=localhost;127.0.0.1;[::1]',
+  '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1', '--disable-quic',
+  '--disable-background-networking', '--disable-component-update', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+] : [])], waitMs: 45_000, onError: e => errors.push(e), onEvent }) } catch (e) { console.error(e.message); await done(1) }
 const { cdp, js } = chrome
-await cdp('Fetch.enable', { patterns: [{ urlPattern: 'https://api.coingecko.com/*' }] })
+await cdp('Network.enable')
 const type = async text => { for (const ch of text) await cdp('Input.insertText', { text: ch }) }
 
 // un passo del percorso: fa qualcosa e aspetta che la condizione diventi vera (al massimo 6 secondi)
@@ -237,16 +237,15 @@ const fillHolding = async (name, kind, ticker, units, avg, price) => {
   await js(`${field(0)}?.focus()`); await cdp('Input.insertText', { text: name }); await sleep(300)
   await escape()
 }
-await step('aggiungo 0,5 Bitcoin: il prezzo arriva da solo, con la variazione delle 24 ore', () => fillHolding('Bitcoin di prova', 'crypto', 'BTC', '0,5', '40000'),
-  `/30\\.000,00/.test(${invList}) && /24 ore \\+2,5/.test(${invList})
-   && /Nelle ultime 24 ore \\+731,71/.test(document.querySelector('[data-testid=inv-move]')?.innerText ?? '') && !!document.querySelector('[data-testid=inv-live-at]')`)
+await step('aggiungo 0,5 Bitcoin con prezzo manuale; il valore non usa una quota automatica', () => fillHolding('Bitcoin di prova', 'crypto', 'BTC', '0,5', '40000', '60000'),
+  `/30\\.000,00/.test(${invList}) && !!document.querySelector('[data-testid=inv-manual-quotes]')
+   && !document.querySelector('[data-testid=inv-live-at]') && !/24 ore/.test(document.querySelector('[data-testid=inv-move]')?.innerText ?? '')`)
 n++
-if (quoteRequests.length && quoteRequests.every(u => /^https:\/\/api\.coingecko\.com\/api\/v3\/simple\/price\?ids=bitcoin&vs_currencies=[a-z]{3}&include_24hr_change=true&include_last_updated_at=true$/.test(u))) {
-  console.log(`  ✓ ${n}. a CoinGecko arrivano solo moneta e valuta, mai le quote`)
-} else { console.error(`  ✗ ${n}. richieste a CoinGecko inattese: ${JSON.stringify(quoteRequests)}`); await done(1) }
+if (quoteRequests.length === 0) console.log(`  ✓ ${n}. nessuna richiesta CoinGecko nei percorsi dell'app`)
+else { console.error(`  ✗ ${n}. rilevate ${quoteRequests.length} richieste CoinGecko`); await done(1) }
 await step('un ETF con il prezzo scritto a mano: valore subito, nessuna variazione inventata', () => fillHolding('ETF di prova', 'etf', 'TEST', '10', '100', '100'),
   `/1\\.000,00/.test(${invList}) && !/dal /.test(${invList})`)
-await step('il giorno dopo cambio il prezzo dell’ETF: vedo la variazione da quel giorno', async () => {
+await step('il giorno dopo cambio il prezzo dell’ETF: lo storico manuale guida la variazione, senza quote crypto automatiche', async () => {
   // il prezzo di ieri: si sposta indietro la data nella memoria del dispositivo, poi si riapre Investi
   await js(`(() => { const k = Object.keys(localStorage).find(k => k.includes('quadriamo.prices')); const p = JSON.parse(localStorage.getItem(k))
     for (const d of Object.values(p.days)) for (const x of d) x.date = '2026-01-05'; localStorage.setItem(k, JSON.stringify(p)) })()`)
@@ -254,7 +253,8 @@ await step('il giorno dopo cambio il prezzo dell’ETF: vedo la variazione da qu
   await click(`[...document.querySelectorAll('.inv-list button.row')].find(b => /ETF di prova/.test(b.textContent))`); await sleep(600)
   await js(`(() => { const i = ${holdingSheet}.querySelector('.txs-rows input[inputmode]'); i.focus(); i.select() })()`); await type('110')
   await js(`document.activeElement.blur()`); await sleep(200); await escape()
-}, `/dal 5 gen \\+10/.test(${invList}) && /Dal 5 gen \\+831,71/.test(document.querySelector('[data-testid=inv-move]')?.innerText ?? '')`)
+}, `/dal 5 gen \\+10/.test(${invList}) && /Dal 5 gen \\+100,00/.test(document.querySelector('[data-testid=inv-move]')?.innerText ?? '')
+   && !/24 ore/.test(document.querySelector('[data-testid=inv-move]')?.innerText ?? '')`)
 if (screenshotDir) {
   await js(`window.scrollTo(0, 0)`); await sleep(300)
   const shot = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true })

@@ -5,8 +5,6 @@ import { ENV } from '../../env'
 import { monthPlanning } from '../../engine/monthPlanning'
 import { capitalAdvice, capitalSummary, dailySpending, forecastMonth, goalStatus, investmentsWithLive, lastDays, linkedOccurrences, missions, portfolioSummary,
   type ClassifiedTx, type MonthResult, type Streak, daysBetween, upcomingPayments } from '../../engine'
-import { quotesFor } from '../../quotes'
-import { readPrices } from '../livePrices'
 import { useI18n } from '../../i18n/core'
 import type { Dict } from '../../i18n/en'
 import type { AppData } from '../../store/state'
@@ -249,9 +247,9 @@ export function Widget({ id, c }: { id: WidgetId; c: WidgetCtx }) {
     case 'capital': {
       if (!s.capital?.parts.length) return null
       const sum = capitalSummary(s.capital)
-      // con i prezzi crypto già scaricati su questo dispositivo, come in Investi
+      // I valori degli investimenti usano solo i prezzi inseriti a mano.
       const inv = c.data.investments?.holdings.length
-        ? portfolioSummary(investmentsWithLive(c.data.investments, quotesFor(c.data.investments.holdings, s.currency, readPrices().live)), s, c.today).value : 0
+        ? portfolioSummary(investmentsWithLive(c.data.investments, {}), s, c.today).value : 0
       return box(<>
         <p className="w-big"><Money value={sum.total} currency={cur} /> <TrendTag delta={sum.total - sum.start} base={sum.start} /></p>
         {s.capital.history.length > 1 && <Spark values={s.capital.history.map(h => h.total)} />}
