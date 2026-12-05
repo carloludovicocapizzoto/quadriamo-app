@@ -49,7 +49,8 @@ async function step(name, action, check) {
   if (action) await action()
   for (let i = 0; i < 30; i++) { if (await js(check)) { console.log(`  ✓ ${n}. ${name}`); return } await sleep(200) }
   const page = await js(`(document.body.innerText || '').replace(/\\s+/g, ' ').slice(0, 900)`).catch(() => '')
-  console.error(`  ✗ ${n}. ${name}\n    condizione non vera: ${check}\n    pagina: ${page}`)
+  const focus = await js(`(() => { const e=document.activeElement; return { tag:e?.tagName, className:typeof e?.className==='string'?e.className:'', id:e?.id, html:e?.outerHTML?.slice(0,180), isAdd:e?.classList.contains('tab-add') } })()`).catch(() => null)
+  console.error(`  ✗ ${n}. ${name}\n    condizione non vera: ${check}\n    focus: ${JSON.stringify(focus)}\n    pagina: ${page}`)
   await done(1)
 }
 const click = sel => js(`(() => { const el = ${sel}; el?.click(); return !!el })()`)
@@ -72,10 +73,18 @@ const has = (re, scope = 'body') => `${re}.test(document.querySelector('${scope}
 await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true })
 await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
 await cdp('Page.navigate', { url: URL_APP }); await sleep(1500)
-await js(`localStorage.setItem('quadriamo.lang', 'it')`); await cdp('Page.reload')
+await js(`localStorage.setItem('quadriamo.lang', 'it'); localStorage.setItem('quadriamo.tour.home', '1')`); await cdp('Page.reload')
 
 console.log('Primo avvio')
 await step('si apre il benvenuto', null, `!!document.querySelector('.gate-cta')`)
+await step('Tab mostra un contorno visibile sul selettore lingua', async () => {
+  await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 })
+  await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 })
+}, `document.activeElement?.matches('.gate-lang') && getComputedStyle(document.activeElement).outlineStyle === 'solid' && parseFloat(getComputedStyle(document.activeElement).outlineWidth) >= 2`)
+await step('Tab mostra un contorno visibile sul pulsante iniziale', async () => {
+  await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 })
+  await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 })
+}, `document.activeElement?.matches('.gate-cta') && getComputedStyle(document.activeElement).outlineStyle === 'solid' && parseFloat(getComputedStyle(document.activeElement).outlineWidth) >= 2`)
 await step('Inizia porta alla configurazione', async () => {
   await click(`document.querySelector('.gate-cta')`); await sleep(600)
   await click(byText('/browser/i'))
@@ -90,6 +99,14 @@ await step('completo la configurazione', async () => {
 
 console.log('Entrate e spese')
 await step('la Home chiede le entrate del mese', null, `!!document.querySelector('.home .empty')`)
+await step('il pannello nuovo movimento riceve il focus', async () => {
+  await js(`document.querySelector('.tab-add')?.focus()`)
+  await click(`document.querySelector('.tab-add')`)
+}, `(() => { const d=document.querySelector('.bs[role=dialog]'); return !!d && d.contains(document.activeElement) })()`)
+await step('Esc chiude il pannello e restituisce il focus al pulsante', async () => {
+  await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+  await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+}, `!document.querySelector('.bs-root.open') && document.activeElement === document.querySelector('.tab-add')`)
 await step('registro 1.000 € di entrate', async () => {
   await click(`document.querySelector('.home .empty .btn')`); await sleep(700)
   await type('1000'); await sleep(200)
@@ -98,6 +115,7 @@ await step('registro 1.000 € di entrate', async () => {
 }, `!!document.querySelector('.hero-amount')`)
 await step('compare il numero degli Essenziali, le quattro parti e i risparmi', null, `document.querySelectorAll('.block:not(.block-sav)').length === 4 && !!document.querySelector('.block-sav')`)
 await step('segno una spesa di 12,50 €', async () => {
+  await js(`document.querySelector('.tab-add')?.focus()`)
   await click(`document.querySelector('.tab-add')`); await sleep(700)
   await type('12,50'); await sleep(200)
   await click(`document.querySelector('.cat-pick button')`)

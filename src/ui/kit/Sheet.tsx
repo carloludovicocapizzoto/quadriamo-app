@@ -8,19 +8,22 @@ import { createPortal } from 'react-dom'
  * - accessibile: Esc chiude, il fuoco entra nel pannello e torna dove era alla chiusura.
  */
 export function Sheet({ open, onClose, title, children, label }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; label?: string }) {
-  const [mounted, setMounted] = useState(open)
+  const [mounted, setMounted] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const back = useRef<HTMLElement | null>(null)
   const drag = useRef<{ y: number; t: number; dy: number; v: number } | null>(null)
-  if (open && !mounted) setMounted(true)
-
   // la posizione la decide la classe "open" (CSS), il movimento è una transizione: per questo si interrompe e si inverte da sola
   useLayoutEffect(() => {
+    if (open && !mounted) {
+      back.current = document.activeElement as HTMLElement | null
+      setMounted(true)
+      return
+    }
+    if (!open && !mounted) { back.current?.focus?.(); return }
     const r = root.current
     if (!r) return
     if (open) {
-      back.current = document.activeElement as HTMLElement | null
       void panel.current?.getBoundingClientRect()   // prima la posizione chiusa, poi quella aperta: la transizione parte sempre
       r.classList.add('open')
       const first = panel.current?.querySelector<HTMLElement>('[autofocus]')
@@ -28,7 +31,7 @@ export function Sheet({ open, onClose, title, children, label }: { open: boolean
       return
     }
     r.classList.remove('open')
-    // rete di sicurezza: se la transizione non parte (es. chiuso prima di aprirsi) si smonta comunque
+    // rete di sicurezza: se la transizione non emette transitionend, smonta comunque; l'effetto seguente restituisce il focus dopo lo smontaggio
     const id = setTimeout(() => setMounted(false), 700)
     return () => clearTimeout(id)
   }, [open, mounted])
@@ -44,7 +47,7 @@ export function Sheet({ open, onClose, title, children, label }: { open: boolean
   if (!mounted) return null
   // chiusura finita: si smonta solo quando il pannello ha davvero finito di scendere
   const onEnd = (e: React.TransitionEvent) => {
-    if (e.target === panel.current && e.propertyName === 'transform' && !open) { setMounted(false); back.current?.focus?.() }
+    if (e.target === panel.current && e.propertyName === 'transform' && !open) setMounted(false)
   }
   const setY = (y: number | null) => { if (panel.current) panel.current.style.transform = y == null ? '' : `translateY(${y}px)` }
   return createPortal(
