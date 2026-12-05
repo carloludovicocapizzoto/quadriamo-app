@@ -17,8 +17,8 @@ export function Sheet({ open, onClose, title, children, label }: { open: boolean
   useLayoutEffect(() => {
     if (open && !mounted) {
       back.current = document.activeElement as HTMLElement | null
-      setMounted(true)
-      return
+      const frame = requestAnimationFrame(() => setMounted(true))
+      return () => cancelAnimationFrame(frame)
     }
     if (!open && !mounted) { back.current?.focus?.(); return }
     const r = root.current

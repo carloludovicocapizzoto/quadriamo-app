@@ -107,6 +107,16 @@ await step('Esc chiude il pannello e restituisce il focus al pulsante', async ()
   await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
   await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
 }, `!document.querySelector('.bs-root.open') && document.activeElement === document.querySelector('.tab-add')`)
+await step('riaprire durante la chiusura mantiene il pannello e il focus', async () => {
+  await click(`document.querySelector('.tab-add')`); await sleep(100)
+  await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+  await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(80)
+  await click(`document.querySelector('.tab-add')`)
+}, `!!document.querySelector('.bs-root.open') && document.querySelector('.bs')?.contains(document.activeElement)`)
+await step('Esc chiude il pannello riaperto e restituisce il focus', async () => {
+  await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+  await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
+}, `!document.querySelector('.bs-root.open') && document.activeElement === document.querySelector('.tab-add')`)
 await step('registro 1.000 € di entrate', async () => {
   await click(`document.querySelector('.home .empty .btn')`); await sleep(700)
   await type('1000'); await sleep(200)
