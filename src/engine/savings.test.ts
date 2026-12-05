@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SAVINGS, computeMonth, defaultSettings, forecastMonth, partInterest, savingsOf, type Transaction } from './index'
+import { SAVINGS, computeMonth, defaultSettings, emptyInvestments, forecastMonth, partInterest, portfolioSummary, savingsOf, type Transaction } from './index'
 
 const base = defaultSettings({ firstMonth: { year: 2026, month: 12 } })
 const s = { ...base, capital: { date: '2026-12-01', parts: [{ id: 'a', name: 'Conto', kind: 'liquid' as const, amount: 1000, policy: 'always' as const }],
@@ -25,6 +25,23 @@ describe('Risparmi', () => {
   })
   it('senza risparmi segnati il saldo parte da zero', () => {
     expect(savingsOf(txs, base, '2026-12-02').balance).toBe(-399)
+  })
+  it('tiene separati risparmi, trasferimenti nelle quattro parti e valore del ledger investimenti', () => {
+    const mixed: Transaction[] = [
+      { id: 'income', date: '2026-12-01', description: 'Entrata', category: inc, amount: 1000 },
+      { id: 'to-investments', date: '2026-12-02', description: 'Quota investimenti', category: 'investmentsSaving', amount: 100 },
+      { id: 'from-savings', date: '2026-12-02', description: 'Spesa dai risparmi', category: exp, amount: 20, paidFrom: SAVINGS },
+    ]
+    const month = computeMonth({ year: 2026, month: 12 }, mixed, s, '2026-12-02')
+    const savings = savingsOf(mixed, s, '2026-12-02')
+    const portfolio = portfolioSummary({ ...emptyInvestments(), holdings: [{ id: 'etf', name: 'ETF', units: null, avgPrice: null,
+      trades: [{ id: 'buy', date: '2026-12-02', units: 1, price: 100 }], manualPrice: 120 }] }, base, '2026-12-02')
+
+    expect(month).toMatchObject({ income: 1000, spent: 0, saved: 100, leftOver: 900 })
+    expect(month.buckets.find(b => b.bucket.id === 'investments')?.spent).toBe(100)
+    expect(savings).toMatchObject({ start: 1000, spent: 20, balance: 980 })
+    expect(savings.txs.map(t => t.id)).toEqual(['from-savings'])
+    expect(portfolio).toMatchObject({ invested: 100, value: 120, gain: 20 })
   })
 })
 

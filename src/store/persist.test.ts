@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { defaultSettings } from '../engine'
+import { defaultSettings, emptyInvestments, recordTrade, withPrice } from '../engine'
 import type { AppData } from './types'
 import { archiveLegacy, LEGACY_ARCHIVE, legacyCopies, loadData, recoverLegacy, saveData, StorageConflict } from './persist'
 import { dataKey } from './scope'
 import { AccountStore } from './accountStore'
 import { emptyCloud } from '../sync/protocol'
+import { parseBackup } from './backup'
 
 const db = vi.hoisted(() => ({ values: new Map<string, unknown>(), failRead: false, failWrite: false, crashAfterWrite: false }))
 vi.mock('idb-keyval', () => ({
@@ -31,6 +32,25 @@ describe('account cache boundaries', () => {
     expect(await loadData(scope)).toMatchObject({ data: legacy, cloud })
     expect(db.values.get(dataKey(scope))).toMatchObject({ storageFormat: 3, previous: original })
     await expect(saveData(scope, legacy, 2)).rejects.toThrow()
+  })
+  it('keeps the complete portfolio in offline cache, pending outbox and JSON export', async () => {
+    const opening = recordTrade({ id: 'legacy', name: 'ETF', currency: 'USD', units: 10, avgPrice: 100 },
+      { id: 'buy-1', date: '2026-03-01', units: 1, price: 120 })
+    const investments = { ...emptyInvestments(), ledgerSchema: 1 as const,
+      holdings: [withPrice(opening, 130, '2026-03-02')],
+      deposits: [{ id: 'deposit', name: 'Term deposit', amount: 500, yearlyRate: 0.02, start: '2026-01-01', termMonths: 12 }],
+      pac: { monthly: 120, yearlyReturn: 0.06, years: 10 }, portfolioValues: { '2026-03': 1200 } }
+    const data: AppData = { ...legacy, investments }
+    const cloud = emptyCloud()
+    cloud.pending = { id: 'offline-ledger-op', expected: '4', document: data, localAtStart: data }
+    cloud.status = 'pending'
+
+    // Il piano è uno stato di presentazione/entitlement, non una trasformazione del documento locale.
+    await saveData(scope, data, 0, cloud)
+    const offline = await loadData(scope)
+    expect(offline).toMatchObject({ kind: 'found', data, cloud })
+    if (offline.kind !== 'found') throw new Error('offline portfolio did not reload')
+    expect(parseBackup(JSON.stringify(offline.data)).investments).toEqual(investments)
   })
   it('a failed cloud metadata save preserves the last complete financial envelope', async () => {
     await saveData(scope, legacy, 0)

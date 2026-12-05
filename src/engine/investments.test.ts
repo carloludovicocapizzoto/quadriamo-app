@@ -106,6 +106,21 @@ describe('acquisti e vendite di un titolo', () => {
     expect(position(h).gains.b).toBeCloseTo(0.16665, 12)
     expect(position(h).costBasis).toBeCloseTo(0.16665, 12)
   })
+  it('converte P&L realizzato e aperto in valuta base senza arrotondare i valori interni', () => {
+    const s = { ...defaultSettings({ currency: 'EUR', firstMonth: { year: 2026, month: 1 } }), fxRates: { USD: 0.91 } }
+    const h = withPrice(etf({ currency: 'USD', trades: [
+      { id: 'buy', date: '2026-01-10', units: 2, price: 100 },
+      { id: 'sell', date: '2026-02-10', units: -1, price: 120 },
+    ] }), 130, '2026-03-01')
+    const v = valueHolding(h, s)
+    expect(v.invested).toBeCloseTo(91, 12)
+    expect(v.value).toBeCloseTo(118.3, 12)
+    expect(v.realized).toBeCloseTo(18.2, 12)
+    expect(v.soldCost).toBeCloseTo(91, 12)
+    expect(v.open).toBeCloseTo(27.3, 12)
+    expect(v.gain).toBeCloseTo(45.5, 12)
+    expect(v.return).toBeCloseTo(45.5 / 182, 12)
+  })
   it('non clampa una vendita eccedente e marca il valore come incompleto', () => {
     const h = etf({ opening: { units: 10, cost: 1000 }, tradeLedgerVersion: 1, trades: [
       { id: 'a', date: '2026-01-10', units: -6, price: 110 }, { id: 'b', date: '2026-01-10', units: -6, price: 111 },
@@ -141,6 +156,16 @@ describe('conto deposito', () => {
     const i = depositInterest({ ...d, compound: 'month' }, '2027-01-01').interest
     expect(i).toBeGreaterThan(300)
     expect(i).toBeLessThan(310)
+  })
+  it('ferma l’interesse alla scadenza, anche se il conto resta aperto nei dati', () => {
+    const term = { ...d, termMonths: 12 }
+    expect(depositInterest(term, '2026-12-31').maturity).toBe('2027-01-01')
+    expect(depositInterest(term, '2027-01-01').interest).toBeCloseTo(300)
+    expect(depositInterest(term, '2028-01-01')).toEqual(depositInterest(term, '2027-01-01'))
+  })
+  it('PAC a rendimento zero resta la somma dei versamenti', async () => {
+    const { pacFutureValue } = await import('.')
+    expect(pacFutureValue(120, 0, 10)).toBe(14400)
   })
 })
 
