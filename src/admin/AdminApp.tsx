@@ -11,7 +11,8 @@ import { Icon, type IconName } from '../ui/Icon'
 import { CommandPalette, type Command } from './CommandPalette'
 import { AccountsPanel, DashboardPanel, DevicesPanel, ErrorsPanel, FeedbackPanel, PushPanel, ReportsPanel, ResearchPanel, SetupPanel, UsagePanel } from './panels'
 import { ENV } from '../env'
-import { ControlCenter } from './control/ControlCenter'
+import { ControlCenter, ControlCenterLive } from './control/ControlCenter'
+import type { Rpc } from './control/api'
 
 type Panel = 'dashboard' | 'uso' | 'dispositivi' | 'account' | 'ricerca' | 'feedback' | 'segnalazioni' | 'notifiche' | 'errori' | 'configurazione'
 const NAV: { group: string; items: [Panel, string, IconName][] }[] = [
@@ -36,7 +37,7 @@ const APP_URL = `${ENV.base}app/`
 // scorciatoie: G poi la lettera del pannello (come Linear)
 const KEYS: Record<string, Panel> = { d: 'dashboard', u: 'uso', v: 'dispositivi', a: 'account', r: 'ricerca', f: 'feedback', s: 'segnalazioni', n: 'notifiche', e: 'errori', c: 'configurazione' }
 const DEMO = new URLSearchParams(window.location.search).get('demo') === '1'
-// Control Center dell'Alpha: per ora solo anteprima con dati inventati, senza collegamento al server
+// Control Center dell'Alpha: con &demo=1 dati inventati, altrimenti le funzioni server del contratto (solo con l'account)
 const CENTER = new URLSearchParams(window.location.search).get('centro') === '1'
 
 export function AdminApp() {
@@ -49,10 +50,12 @@ export function AdminApp() {
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
     return () => data.subscription.unsubscribe()
   }, [])
-  if (CENTER) return <ControlCenter />
+  if (CENTER && DEMO) return <ControlCenter />
   if (DEMO) return <Shell email="anteprima con dati di esempio" demo />
   if (!ready) return null
   if (!supabase) return <Gate><p className="az-msg error">Questa versione non è collegata a Supabase.</p></Gate>
+  // nel Control Center chi agisce lo decide il server dalla sessione: si entra solo con l'account, mai con nome e codice
+  if (CENTER) return session ? <ControlCenterLive rpc={centerRpc} who={session.user.email ?? ''} /> : <Login emailOnly onKey={() => {}} />
   // con nome + codice si entra senza account
   if (key) return <Shell email={key.name} adminKey={key} onLogout={() => { saveKey(null); setKey(null) }} />
   if (!session) return <Login onKey={k => { saveKey(k); setKey(k) }} />
@@ -70,8 +73,10 @@ function Gate({ children }: { children: React.ReactNode }) {
   )
 }
 
-function Login({ onKey }: { onKey: (k: AdminKey) => void }) {
-  const [mode, setMode] = useState<'key' | 'email'>('key')
+const centerRpc: Rpc = (name, args) => supabase!.rpc(name, args)
+
+function Login({ onKey, emailOnly = false }: { onKey: (k: AdminKey) => void; emailOnly?: boolean }) {
+  const [mode, setMode] = useState<'key' | 'email'>(emailOnly ? 'email' : 'key')
   const [name, setName] = useState('')
   const [code, setCode] = useState('')
   const [email, setEmail] = useState('')
@@ -120,7 +125,7 @@ function Login({ onKey }: { onKey: (k: AdminKey) => void }) {
   return (
     <Gate>
       <h1>Accedi</h1>
-      <p className="az-hint">Con lo stesso account che usi nell'app. <button className="az-link" onClick={() => { setMode('key'); setMsg(null) }}>Usa nome e codice</button></p>
+      <p className="az-hint">Con lo stesso account che usi nell'app.{!emailOnly && <> <button className="az-link" onClick={() => { setMode('key'); setMsg(null) }}>Usa nome e codice</button></>}</p>
       <form className="az-form" onSubmit={submit}>
         <label className="az-field"><span>Email</span><input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
         <label className="az-field"><span>Password</span><input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></label>

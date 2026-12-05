@@ -1,12 +1,14 @@
 // Control Center dell'Alpha (/admin/?centro=1): cinque schede per gestire l'Alpha chiusa senza SQL e senza mai vedere
-// i soldi dei tester. Per ora solo anteprima con dati inventati: la parte sul server arriva dopo backup, ripristino e 007.
-import { useState, type FormEvent } from 'react'
+// i soldi dei tester. Anteprima con dati inventati (&demo=1) oppure collegato alle funzioni server del contratto
+// (docs/CONTROL-CENTER-CONTRATTO.md); finché quelle mancano, dice «non ancora attivo».
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Icon, type IconName } from '../../ui/Icon'
 import { Bars, Stat } from '../panels/kit'
 import { d, dt, sorted } from '../panels/format'
 import { ACTION_LABEL, SYNC_LABEL, attempt, cleanHealth, grantPortfolio, markStep, nextStep, portfolioOpen, revokePortfolio,
   type ControlState, type Health } from './model'
 import { sampleControl, sampleHealth } from './sample'
+import { CC_RPC, loadControl, sendAction, type Load, type Rpc } from './api'
 
 type Tab = 'rilascio' | 'tester' | 'portafoglio' | 'salute' | 'registro'
 const TABS: [Tab, string, IconName, string][] = [
@@ -16,14 +18,11 @@ const TABS: [Tab, string, IconName, string][] = [
   ['salute', 'Salute', 'chart', 'I blocchi di oggi, solo conteggi.'],
   ['registro', 'Registro', 'folder', 'Ogni azione fatta da qui: chi, cosa, quando, perché. Non si cancella.'],
 ]
-const WHO = 'Anteprima'
+type Ok = boolean | Promise<boolean>
+type Actions = { mark: (id: string, note: string) => Ok; grant: (email: string, reason: string) => Ok; revoke: (email: string, reason: string) => Ok }
 
+/** Anteprima: tutto resta nella pagina, nessuna chiamata al server. */
 export function ControlCenter({ initial = sampleControl(), health = sampleHealth }: { initial?: ControlState; health?: Health }) {
-  const [tab, setTab] = useState<Tab>(() => {
-    // ?scheda=… apre una scheda; un valore sconosciuto (o nessuna finestra, nei test) riporta al Rilascio
-    const q = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('scheda')
-    return TABS.find(t => t[0] === q)?.[0] ?? 'rilascio'
-  })
   const [s, setS] = useState(initial)
   const [error, setError] = useState('')
   const act = (f: (s: ControlState, now: string) => ControlState) => {
@@ -32,6 +31,48 @@ export function ControlCenter({ initial = sampleControl(), health = sampleHealth
     setS(r.state); setError(r.error)
     return !r.error
   }
+  return <Frame who="Anteprima" s={s} health={health} error={error} clearError={() => setError('')}
+    note={<p className="az-msg ok">Anteprima con dati inventati: niente è collegato al server.</p>}
+    actions={{ mark: (id, note) => act((c, now) => markStep(c, id, 'Anteprima', note, now)),
+      grant: (e, r) => act((c, now) => grantPortfolio(c, e, 'Anteprima', r, now)),
+      revoke: (e, r) => act((c, now) => revokePortfolio(c, e, 'Anteprima', r, now)) }} />
+}
+
+/** Collegato al server: prima le stesse regole dell'anteprima (avviso subito), poi decide il server; dopo ogni azione si ricarica. */
+export function ControlCenterLive({ rpc, who }: { rpc: Rpc; who: string }) {
+  const [load, setLoad] = useState<Load | null>(null)
+  const [error, setError] = useState('')
+  const reload = useCallback(async () => { setLoad(await loadControl(rpc)) }, [rpc])
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- caricamento dati dal server
+  useEffect(() => { void reload() }, [reload])
+  if (!load) return <Gate text="Caricamento…" />
+  if (load.status === 'not-ready') return <Gate text="Il Control Center non è ancora attivo sul server: mancano le funzioni del contratto (le prepara Federico)." />
+  if (load.status === 'denied') return <Gate text="Questo account non ha i permessi del Control Center." bad />
+  if (load.status === 'error') return <Gate text={`Errore nel caricare i dati: ${load.message}`} bad />
+  const run = (local: (c: ControlState, now: string) => ControlState, name: Parameters<typeof sendAction>[1], args: Record<string, string>): Ok => {
+    const check = attempt(load.state, local, new Date().toISOString())
+    if (check.error) { setError(check.error); return false }
+    return sendAction(rpc, name, args).then(async e => { setError(e); if (!e) await reload(); return !e })
+  }
+  return <Frame who={who} s={load.state} health={load.health} error={error} clearError={() => setError('')}
+    actions={{ mark: (id, note) => run((c, now) => markStep(c, id, who, note, now), CC_RPC.markStep, { p_step: id, p_note: note.trim() }),
+      grant: (e, r) => run((c, now) => grantPortfolio(c, e, who, r, now), CC_RPC.grant, { p_email: e.trim().toLowerCase(), p_reason: r.trim() }),
+      revoke: (e, r) => run((c, now) => revokePortfolio(c, e, who, r, now), CC_RPC.revoke, { p_email: e.trim().toLowerCase(), p_reason: r.trim() }) }} />
+}
+
+function Gate({ text, bad = false }: { text: string; bad?: boolean }) {
+  return <div className="az-gate"><div className="az-gate-card">
+    <div className="az-brand big">Quadriamo<span>.</span> <small>Control Center Alpha</small></div>
+    <p className={`az-msg ${bad ? 'error' : 'ok'}`} role="status">{text}</p>
+  </div></div>
+}
+
+function Frame({ who, s, health, error, clearError, note, actions }: { who: string; s: ControlState; health: Health; error: string; clearError: () => void; note?: React.ReactNode; actions: Actions }) {
+  const [tab, setTab] = useState<Tab>(() => {
+    // ?scheda=… apre una scheda; un valore sconosciuto (o nessuna finestra, nei test) riporta al Rilascio
+    const q = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('scheda')
+    return TABS.find(t => t[0] === q)?.[0] ?? 'rilascio'
+  })
   const [, title, , lead] = TABS.find(t => t[0] === tab) ?? TABS[0]
   return (
     <div className="az-shell">
@@ -39,21 +80,19 @@ export function ControlCenter({ initial = sampleControl(), health = sampleHealth
         <div className="az-brand">Quadriamo<span>.</span> <small>Control Center Alpha</small></div>
         <nav className="az-sidebar-nav"><div className="az-nav-group">
           {TABS.map(([id, text, icon]) => (
-            <button key={id} className={`az-nav-item${tab === id ? ' is-active' : ''}`} onClick={() => { setTab(id); setError('') }}>
+            <button key={id} className={`az-nav-item${tab === id ? ' is-active' : ''}`} onClick={() => { setTab(id); clearError() }}>
               <Icon name={icon} size={18} />{text}</button>
           ))}
         </div></nav>
-        <div className="az-sidebar-footer"><span className="az-sidebar-user">{WHO}</span></div>
+        <div className="az-sidebar-footer"><span className="az-sidebar-user" title={who}>{who}</span></div>
       </aside>
       <main className="az-main">
         <div className="az-main-header"><div><h1>{title}</h1><p>{lead}</p></div></div>
-        <p className="az-msg ok">Anteprima con dati inventati: niente è collegato al server.</p>
+        {note}
         {error && <p className="az-msg error" role="alert">{error}</p>}
-        {tab === 'rilascio' && <Release s={s} onMark={(id, note) => act((c, now) => markStep(c, id, WHO, note, now))} />}
+        {tab === 'rilascio' && <Release s={s} onMark={actions.mark} />}
         {tab === 'tester' && <Testers s={s} />}
-        {tab === 'portafoglio' && <Portfolio s={s}
-          onGrant={(e, r) => act((c, now) => grantPortfolio(c, e, WHO, r, now))}
-          onRevoke={(e, r) => act((c, now) => revokePortfolio(c, e, WHO, r, now))} />}
+        {tab === 'portafoglio' && <Portfolio s={s} onGrant={actions.grant} onRevoke={actions.revoke} />}
         {tab === 'salute' && <HealthPanel h={cleanHealth(health)} />}
         {tab === 'registro' && <Audit s={s} />}
       </main>
@@ -62,18 +101,24 @@ export function ControlCenter({ initial = sampleControl(), health = sampleHealth
 }
 
 /** Un motivo obbligatorio prima di ogni azione: è quello che finisce nel registro. */
-function Reason({ label, onOk, onCancel }: { label: string; onOk: (reason: string) => boolean; onCancel: () => void }) {
+function Reason({ label, onOk, onCancel }: { label: string; onOk: (reason: string) => Ok; onCancel: () => void }) {
   const [v, setV] = useState('')
-  const submit = (e: FormEvent) => { e.preventDefault(); if (onOk(v)) setV('') }
+  const [busy, setBusy] = useState(false)
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (busy) return   // un solo invio alla volta: niente azioni doppie nel registro
+    setBusy(true)
+    try { if (await onOk(v)) setV('') } finally { setBusy(false) }
+  }
   return (
-    <form className="az-form" onSubmit={submit}>
+    <form className="az-form" onSubmit={e => void submit(e)}>
       <label className="az-field"><span>Motivo o nota</span><input autoFocus value={v} onChange={e => setV(e.target.value)} /></label>
-      <div className="az-u-row"><button className="az-btn primary">{label}</button><button type="button" className="az-link" onClick={onCancel}>Annulla</button></div>
+      <div className="az-u-row"><button className="az-btn primary" disabled={busy}>{label}</button><button type="button" className="az-link" onClick={onCancel}>Annulla</button></div>
     </form>
   )
 }
 
-function Release({ s, onMark }: { s: ControlState; onMark: (id: string, note: string) => boolean }) {
+function Release({ s, onMark }: { s: ControlState; onMark: Actions['mark'] }) {
   const [open, setOpen] = useState<string | null>(null)
   const next = nextStep(s)
   return (
@@ -86,7 +131,7 @@ function Release({ s, onMark }: { s: ControlState; onMark: (id: string, note: st
             <p>{x.detail}</p>
             {x.done_at && <p>{d(x.done_at)} · {x.done_by} · {x.note}</p>}
             {next?.id === x.id && (open === x.id
-              ? <Reason label="Segna come fatto" onCancel={() => setOpen(null)} onOk={note => { const ok = onMark(x.id, note); if (ok) setOpen(null); return ok }} />
+              ? <Reason label="Segna come fatto" onCancel={() => setOpen(null)} onOk={async note => { const ok = await onMark(x.id, note); if (ok) setOpen(null); return ok }} />
               : <button className="az-btn" onClick={() => setOpen(x.id)}><Icon name="check" size={16} />Segna come fatto</button>)}
           </div>
         </div>
@@ -111,7 +156,7 @@ function Testers({ s }: { s: ControlState }) {
   )
 }
 
-function Portfolio({ s, onGrant, onRevoke }: { s: ControlState; onGrant: (email: string, reason: string) => boolean; onRevoke: (email: string, reason: string) => boolean }) {
+function Portfolio({ s, onGrant, onRevoke }: { s: ControlState; onGrant: Actions['grant']; onRevoke: Actions['revoke'] }) {
   const [pick, setPick] = useState('')
   const [revoking, setRevoking] = useState<string | null>(null)
   const free = s.testers.filter(t => !s.portfolio.includes(t.email.toLowerCase()))
@@ -124,14 +169,14 @@ function Portfolio({ s, onGrant, onRevoke }: { s: ControlState; onGrant: (email:
           <select value={pick} onChange={e => setPick(e.target.value)}>
             <option value="">Scegli…</option>{free.map(t => <option key={t.email}>{t.email}</option>)}
           </select></label>
-        {pick && <Reason label="Abilita" onCancel={() => setPick('')} onOk={r => { const ok = onGrant(pick, r); if (ok) setPick(''); return ok }} />}
+        {pick && <Reason label="Abilita" onCancel={() => setPick('')} onOk={async r => { const ok = await onGrant(pick, r); if (ok) setPick(''); return ok }} />}
       </div>
       <div className="az-table-wrap">
         <table className="az-table">
           <thead><tr><th>Account abilitato</th><th /></tr></thead>
           <tbody>{s.portfolio.map(e => (
             <tr key={e}><td>{e}</td><td>{revoking === e
-              ? <Reason label="Revoca" onCancel={() => setRevoking(null)} onOk={r => { const ok = onRevoke(e, r); if (ok) setRevoking(null); return ok }} />
+              ? <Reason label="Revoca" onCancel={() => setRevoking(null)} onOk={async r => { const ok = await onRevoke(e, r); if (ok) setRevoking(null); return ok }} />
               : <button className="az-btn" onClick={() => setRevoking(e)}>Revoca</button>}</td></tr>
           ))}</tbody>
         </table>
