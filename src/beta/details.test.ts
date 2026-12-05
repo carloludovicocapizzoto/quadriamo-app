@@ -11,6 +11,14 @@ it('the technical details of an Alpha report carry no amounts, descriptions, ema
   expect(text).toContain('revisione 7'); expect(text).toContain('conflitti 1'); expect(text).toContain('copie di recupero 2')
   for (const secret of ['Veterinario', '123.45', 'Netflix', '12.99', 'events/s1', 'example.test', 'op-secret-id']) expect(text).not.toContain(secret)
 })
+it('does not echo free-form storage or synchronization errors into tester diagnostics', () => {
+  const text = technicalDetails(device as never, { status: 'fixture-private error' }, {
+    status: 'fixture-private status', base: { revision: 'fixture-private revision' },
+  } as never, 'fixture-private local error', false)
+  expect(text).toContain('Sincronizzazione: non disponibile; cloud —, revisione —')
+  expect(text).toContain('Archivio locale: errore')
+  expect(text).not.toContain('fixture-private')
+})
 it('in the Alpha the functions without a gateway route are switched off; elsewhere nothing changes', () => {
   for (const f of ['shared', 'news', 'feedback', 'telemetry', 'research', 'errorReports', 'econEvents', 'invite'] as const) {
     expect(cloudFeature(f, 'alpha')).toBe(false); expect(cloudFeature(f, 'production')).toBe(true); expect(cloudFeature(f, 'development')).toBe(true)

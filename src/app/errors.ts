@@ -1,6 +1,6 @@
-// Errori dell'app: se qualcosa si rompe sul telefono di un utente, arriva all'area admin (tabella client_errors)
-// con gli ultimi passi del diario tecnico (diagnostics.ts), l'ambiente e il commit, così si può ricostruire.
-// Solo dati tecnici, le email nei messaggi vengono oscurate; al massimo 5 errori diversi per apertura dell'app.
+// Errori dell'app: se qualcosa si rompe, il report usa soltanto una classe standard, la route canonica,
+// la build e il diario a valori finiti. Stack e messaggi arbitrari non vengono inviati o persistiti.
+// Al massimo 5 combinazioni classe/schermata per apertura dell'app.
 import { ENV } from '../env'
 import { cloudFeature } from '../features'
 import { scopedClient } from '../sync/scopedClient'
@@ -10,18 +10,24 @@ import { deviceInfo, note, route, trailNow } from './diagnostics'
 const sent = new Set<string>()
 // rumore che non dice niente: estensioni del browser, script di terzi, sezioni non scaricate perché offline
 const NOISE = /ResizeObserver loop|Script error\.?$|dynamically imported module|module script failed|Load failed|NetworkError|Failed to fetch/i
-const hideEmails = (s: string) => s.replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email]')
+const ERROR_CLASSES = new Set(['Error', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError', 'URIError'])
+
+function safeErrorClass(value: unknown) {
+  if (!(value instanceof Error)) return 'Error'
+  return ERROR_CLASSES.has(value.name) ? value.name : 'Error'
+}
 
 export function reportError(e: unknown) {
-  const err = e instanceof Error ? e : new Error(typeof e === 'string' ? e : JSON.stringify(e)?.slice(0, 300) ?? 'errore')
-  const message = hideEmails(err.message || 'errore').slice(0, 300)
-  if (NOISE.test(message)) return
+  if (e instanceof Error && NOISE.test(e.message)) return
+  const message = safeErrorClass(e)
+  const page = route()
+  const signature = `${message}|${page}`
   note('error', message)
   const lease = currentScope(), supabase = scopedClient(lease, true)
-  if (!supabase || !navigator.onLine || sent.size >= 5 || sent.has(message) || !cloudFeature('errorReports')) return
-  sent.add(message)
+  if (!supabase || !navigator.onLine || sent.size >= 5 || sent.has(signature) || !cloudFeature('errorReports')) return
+  sent.add(signature)
   const d = deviceInfo()
-  const base = { message, stack: hideEmails(err.stack ?? '').slice(0, 2000), route: route(), version: ENV.release,
+  const base = { message, stack: '', route: page, version: ENV.release,
     platform: `${d.os} ${d.installed ? 'app' : 'browser'}`.slice(0, 40) }
   const db = supabase
   // env, commit e diario arrivano con la migrazione 0024: prima di allora si manda l'errore senza

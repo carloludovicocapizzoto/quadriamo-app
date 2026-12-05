@@ -5,6 +5,7 @@
 // dall'app, al ritorno inizia una sessione nuova.
 import { currentScope, onScopeChange } from '../store/scope'
 import { ENV } from '../env'
+import { cloudFeature } from '../features'
 import { onNote, route } from '../app/diagnostics'
 import { deviceId, isStandalone, platform, statsConsent, uuid } from './device'
 
@@ -29,7 +30,7 @@ function flush() {
   const lease = currentScope()
   const seconds = Math.round((performance.now() - started) / 1000)
   const sb = ENV.supabase
-  if (lease.scope.kind !== 'demo' && lease.scope.kind !== 'recovery' && seconds >= 1 && sb && statsConsent() === 'yes' && navigator.onLine) {
+  if (cloudFeature('telemetry') && lease.scope.kind !== 'demo' && lease.scope.kind !== 'recovery' && seconds >= 1 && sb && statsConsent() === 'yes' && navigator.onLine) {
     // keepalive: la richiesta parte anche se il sistema chiude l'app subito dopo
     void fetch(`${sb.url}/rest/v1/usage_sessions`, {
       method: 'POST', keepalive: true, signal: lease.signal,
