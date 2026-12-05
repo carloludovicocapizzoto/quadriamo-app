@@ -127,14 +127,16 @@ export function CalendarView({ settings, today, current }: { settings: Settings;
           const list = byDay.get(d) ?? []
           const tones = (['out', 'in', 'save', 'note'] as const).filter(tn => list.some(x => toneOf(x.event.kind) === tn))
           const outside = d.slice(0, 7) !== day.slice(0, 7)
-          return <button key={d} role="gridcell" aria-selected={d === day} aria-label={`${date(d, { day: 'numeric', month: 'long' })}${list.length ? `, ${list.length}` : ''}`}
+          const label = [date(d, { day: 'numeric', month: 'long' }), ...(list.length ? [String(list.length)] : []),
+            ...tones.map(tn => t(k(`cal.tone.${tn}`))), ...(heavy.has(d) && !outside ? [t('cal.heavy')] : [])].join(', ')
+          return <button key={d} role="gridcell" aria-selected={d === day} aria-label={label}
             className={`cal-day${d === day ? ' on' : ''}${d === today ? ' today' : ''}${outside ? ' out' : ''}${heavy.has(d) && !outside ? ' heavy' : ''}`} onClick={() => { tap(); setDay(d) }}>
             <span>{parseDate(d).day}</span>
             <i className="cal-dots" aria-hidden="true">{tones.map(tn => <b key={tn} className={`tone-${tn}`} />)}</i>
           </button>
         })}
       </div>}
-      {mode === 'month' && <p className="cal-legend" aria-hidden="true">
+      {mode === 'month' && <p className="cal-legend">
         {(['out', 'in', 'save', 'note'] as const).filter(tn => monthItems.some(x => toneOf(x.event.kind) === tn)).map(tn => <span key={tn} className={`tone-${tn}`}><b />{t(k(`cal.tone.${tn}`))}</span>)}
         {heavy.size > 0 && <span className="heavy-key">{t('cal.heavy')}</span>}
       </p>}

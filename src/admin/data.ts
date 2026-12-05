@@ -3,6 +3,7 @@
 import { db, keyHeaders } from './adminKey'
 import { downloadFile } from '../ui/kit/download'
 import { ENV } from '../env'
+import { csvCell } from '../csv'
 
 export interface Stats {
   devices: number; active_1: number; active_7: number; active_30: number; accounts: number; installed: number
@@ -186,7 +187,6 @@ export async function sendPush(title: string, body: string) {
 
 /** Scarica una tabella come CSV (si apre in Excel: separatore ";" e BOM per gli accenti). */
 export function downloadCsv(name: string, rows: (string | number | boolean | null | undefined)[][]) {
-  const cell = (v: unknown) => { const t = v == null ? '' : String(v); return /[";\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t }
-  const csv = '﻿' + rows.map(r => r.map(cell).join(';')).join('\r\n')
+  const csv = '﻿' + rows.map(r => r.map(v => csvCell(v, ';')).join(';')).join('\r\n')
   downloadFile(name, 'csv', csv, 'text/csv;charset=utf-8')
 }

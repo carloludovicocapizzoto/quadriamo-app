@@ -12,7 +12,7 @@
 .home-daily { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s2); margin: var(--s4) 0 0; padding-top: var(--s3); border-top: 1px solid var(--line); font-size: var(--t-sm); color: var(--muted); }
 .home-daily > :last-child { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 /* il numero grande si tocca (o si scorre) per passare da una parte all'altra; sotto, un trattino per parte */
-.hero-btn { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.hero-btn { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; touch-action: pan-y pinch-zoom; -webkit-user-select: none; user-select: none; }
 .hero-btn:active .hero-amount { opacity: .7; }
 .hero-dots { display: flex; gap: 6px; margin-top: var(--s3); }
 .hero-dots i { width: 8px; height: 3px; border-radius: 2px; background: var(--line); transition: width var(--d-spring) var(--spring-snappy), background var(--d-spring); }
@@ -23,7 +23,7 @@
 .w-tips li.w-press { display: flex; align-items: center; gap: var(--s2); justify-content: space-between; }
 /* il grafico di fine mese, da leggere col dito */
 .w-scrub-area { position: relative; }
-.w-scrub { touch-action: pan-y; cursor: crosshair; padding-top: var(--s1); }
+.w-scrub { touch-action: pan-y pinch-zoom; cursor: crosshair; padding-top: var(--s1); }
 .w-scrub-read { margin: 0; min-height: 20px; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
 .w-scrub-read.idle { color: var(--muted); }
 .w-spark-big { height: 56px; margin-top: var(--s1); }
@@ -177,7 +177,7 @@
 /* ---------- galleria dei widget: anteprime vere, ridotte, nella stessa griglia della Home ---------- */
 .wg-hint { margin: 0 0 var(--s4); color: var(--muted); font-size: var(--t-sm); }
 .wg-grid { list-style: none; margin: var(--s2) 0 var(--s6); padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s4); }
-.wg-tile { position: relative; display: grid; gap: var(--s2); min-width: 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab;
+.wg-tile { position: relative; display: grid; gap: var(--s2); min-width: 0; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; cursor: grab;
   transition: transform var(--d-spring) var(--spring-snappy), opacity var(--d-base); }
 .wg-tile.size-m, .wg-tile.size-l { grid-column: span 2; }
 .wg-tile.lifted { z-index: 5; cursor: grabbing; transition: none; touch-action: none; }
@@ -201,9 +201,9 @@
 
 /* ---------- widget dal calendario (widgetsPlan) ---------- */
 .w-cal { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; margin-top: var(--s2); font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; }
-.w-cal-wd { color: var(--faint); font-size: 10px; padding-bottom: 2px; }
+.w-cal-wd { color: var(--faint-text); font-size: 10px; padding-bottom: 2px; }
 .w-cal-d { display: grid; justify-items: center; gap: 1px; padding: 2px 0; color: var(--text); }
-.w-cal-d.past { color: var(--faint); }
+.w-cal-d.past { color: var(--faint-text); }
 .w-cal-d.today { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .w-cal-d.heavy { color: var(--bad); font-weight: 600; }
 .w-cal-d i { display: flex; gap: 2px; height: 4px; }
@@ -223,7 +223,7 @@
 .home-grid > .w-slot, .home-side > .w-slot { animation: fade-up var(--d-spring) var(--spring-gentle) both; }
 .widget { transition: transform var(--d-fast) var(--ease); }
 .widget:has(.w-more:active) { transform: scale(.985); }
-.wg-fav { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--r-sm); background: none; color: var(--faint); cursor: pointer; flex-shrink: 0; }
+.wg-fav { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--r-sm); background: none; color: var(--faint-text); cursor: pointer; flex-shrink: 0; }
 .wg-fav.on { color: var(--b1); }
 .wg-fav.on svg { fill: currentColor; }
 .wg-fav:active { transform: scale(.85); transition: transform var(--d-fast) var(--ease); }

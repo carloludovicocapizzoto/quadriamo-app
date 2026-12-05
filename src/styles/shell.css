@@ -63,11 +63,11 @@
 .month-nav h2 { font-size: var(--t-h2); text-align: center; white-space: nowrap; }
 .month-nav .icon-btn { width: 40px; height: 40px; background: none; color: var(--text); }
 .month-nav .icon-btn:active { transform: scale(.9); }
-.swipe { touch-action: pan-y; overflow-x: clip; }
+.swipe { touch-action: pan-y pinch-zoom; overflow-x: clip; }
 .swipe-page { transition: transform .25s var(--ease), opacity .25s; will-change: transform; }
 .swipe-page.from-left { animation: from-left .32s var(--ease) both; }
 .swipe-page.from-right { animation: from-right .32s var(--ease) both; }
-.swipe-hint { display: flex; justify-content: center; align-items: center; gap: 8px; margin: -4px 0 var(--s3); font-size: var(--t-sm); color: var(--faint); }
+.swipe-hint { display: flex; justify-content: center; align-items: center; gap: 8px; margin: -4px 0 var(--s3); font-size: var(--t-sm); color: var(--faint-text); }
 .swipe-hint span { font-size: 16px; }
 
 /* con la tastiera (Tab) l'elemento raggiunto si ferma sopra la barra in basso, non sotto (P2-004); sul computer la barra è a lato */

@@ -16,10 +16,11 @@ export function DailyChart({ r, settings, today }: { r: MonthResult; settings: S
     <>
         <p className="hc-tip" aria-live="polite">{!anySpend ? t('chart.emptyDaily') : t('home.dayTip', { date: date(days[shown].day, { day: 'numeric', month: 'short' }),
           amount: money(days[shown].spent, cur), total: money(days[shown].cumulative, cur) })}</p>
-        <div className="hc-bars" role="img" aria-label={t('home.daily')} onMouseLeave={() => setDay(null)}>
+        <div className="hc-bars" role="group" aria-label={t('home.daily')} onMouseLeave={() => setDay(null)}>
           {days.map((d, i) => (
             <button key={d.day} type="button" className={`col${i === shown ? ' on' : ''}${i === todayIdx ? ' today' : ''}`}
-                    aria-label={date(d.day, { day: 'numeric', month: 'short' })} onClick={() => setDay(i)} onMouseEnter={() => setDay(i)}>
+                    aria-label={t('home.dayTip', { date: date(d.day, { day: 'numeric', month: 'short' }), amount: money(d.spent, cur), total: money(d.cumulative, cur) })}
+                    onClick={() => setDay(i)} onMouseEnter={() => setDay(i)}>
               {d.spent > 0 && <span className="bar" style={{ height: `${Math.max(3, (d.spent / maxDay) * 92)}%` }} />}
             </button>
           ))}

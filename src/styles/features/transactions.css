@@ -48,7 +48,7 @@
   font-weight: 600; letter-spacing: -.045em; font-size: var(--t-hero-sm); line-height: 1; min-height: 0; color: var(--text); }
 .txs-amount .amount-input.long { font-size: var(--t-title); }
 .txs-amount .amount-input.longer { font-size: var(--t-h2); }
-.txs-amount .amount-input::placeholder { color: var(--faint); }
+.txs-amount .amount-input::placeholder { color: var(--faint-text); }
 .txs-amount .amount-input:focus-visible { border: 0; }
 .txs-amount .amount-input[aria-invalid="true"] { color: var(--bad); }
 /* la valuta: secondaria come il simbolo del numero del giorno, si cambia toccandola */

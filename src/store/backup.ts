@@ -3,6 +3,7 @@ import { planningValid, intervalsValid } from '../engine/planContract'
 import { isIsoDate } from '../engine/dates'
 import type { Transaction } from '../engine'
 import type { AppData } from './types'
+import { csvCell } from '../csv'
 
 /** Legge un backup JSON; lancia un errore se non è un backup valido di Quadriamo. */
 export function parseBackup(text: string): AppData {
@@ -32,15 +33,11 @@ export function restoreLoss(current: AppData | null, backup: AppData): { transac
 
 /** Esporta i movimenti in CSV (separatore ";" e virgola decimale non servono: Excel/Sheets leggono il punto se indicato). */
 export function toCsv(d: AppData, names: { category: (id: string | null) => string; bucket: (id: string | null) => string }): string {
-  const esc = (v: unknown) => {
-    const s = v == null ? '' : String(v)
-    return /[",\r\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
-  }
   const rows = [['date', 'description', 'category', 'amount', 'currency', 'paid_from'].join(',')]
   const sorted = [...d.transactions].sort((x, y) => (x.date ?? '').localeCompare(y.date ?? ''))
   for (const t of sorted) {
     rows.push([t.date, t.description, names.category(t.category), t.amount, t.currency || d.settings.currency,
-               t.paidFrom ? names.bucket(t.paidFrom) : ''].map(esc).join(','))
+               t.paidFrom ? names.bucket(t.paidFrom) : ''].map(v => csvCell(v)).join(','))
   }
   return rows.join('\n') + '\n'
 }

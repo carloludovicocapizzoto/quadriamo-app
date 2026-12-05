@@ -140,7 +140,7 @@ button.row:active, a.row:active { opacity: .6; }
 .group-foot { margin: var(--s2) 0 0; font-size: var(--t-sm); color: var(--muted); }
 .form-end { display: flex; justify-content: flex-end; align-items: center; gap: var(--s3); margin: var(--s3) 0 0; }
 .btn.danger-fill { background: var(--bad); color: var(--on-accent); }
-.btn.danger-fill:disabled { background: var(--fill); color: var(--faint); opacity: 1; }
+.btn.danger-fill:disabled { background: var(--fill); color: var(--faint-text); opacity: 1; }
 
 /* domande frequenti: la riga si apre al tocco e la freccia ruota verso il basso */
 .faq details > summary { list-style: none; }

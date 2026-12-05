@@ -110,6 +110,13 @@ describe('csv export', () => {
     const csv = toCsv(d, { category: id => id ?? '', bucket: id => id ?? '' })
     expect(csv.split('\n')[1]).toBe('2026-10-01,"Pizza, beer",eatingOut,12.5,EUR,')
   })
+  it('neutralizes formula-leading text without changing numeric amounts', () => {
+    const d = { ...createInitial('EUR', '2026-10-09'),
+      transactions: [{ id: 'a', date: '2026-10-01', description: ' =HYPERLINK("https://example.test")', category: 'eatingOut', amount: -12.5 }] }
+    const csv = toCsv(d, { category: id => id ?? '', bucket: id => id ?? '' })
+    expect(csv).toContain("' =HYPERLINK(\"\"https://example.test\"\")")
+    expect(csv).toContain(',-12.5,EUR,')
+  })
 })
 
 describe('investments sync', () => {

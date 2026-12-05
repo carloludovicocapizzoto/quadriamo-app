@@ -26,11 +26,6 @@
   })
 })()
 
-// Interfaccia ferma: niente zoom con due dita (iOS ignora user-scalable=no); il doppio tocco lo blocca il CSS
-;(function () {
-  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (ev) { document.addEventListener(ev, function (e) { e.preventDefault() }, { passive: false }) })
-})()
-
 // Pagina "Scarica": un pannello per dispositivo (iPhone, Android, Mac, Windows), scelto da solo e cambiabile a mano
 ;(function () {
   if (!document.querySelector('.dev-switch')) return
