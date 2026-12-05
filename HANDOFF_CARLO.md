@@ -1,12 +1,12 @@
 # Handoff — integrazione Carlo 0.21.0 con Alpha
 
-Stato: ramo di revisione locale, non release. Questo documento descrive i contratti da mantenere e le verifiche disponibili; il collaudo finale dello SHA che lo contiene va riportato separatamente.
+Stato: ramo GitHub di revisione, non release. Il collaudo del commit documentale finale è riepilogato nella consegna di revisione.
 
 ## Provenienza
 
 - `main` Carlo: `fb8eb5ab2b6a77a2f7fe81942dc68d516fdc7337`.
-- `claude/alpha-0.21-merge`: `6d846dae13f392481ad99e20f53844fc6e0d9e7f`, merge della baseline Alpha `4701c884a76540ea01b5a243ddfa9542b5c4f2d2` e di `main` Carlo. Il ramo di review discende da questo merge: al checkpoint del handoff contiene 15 commit locali successivi, 145 commit avanti e 0 indietro rispetto a `main`.
-- È un’integrazione con la storia e i contratti Alpha, non la sostituzione di Alpha con l’albero Carlo. I 15 commit locali successivi al merge toccano 56 file; il delta reintroduce viste e semantiche Alpha e corregge flussi di investimenti, Quadrino, prezzi e sync.
+- `claude/alpha-0.21-merge`: `6d846dae13f392481ad99e20f53844fc6e0d9e7f`, merge della baseline Alpha `4701c884a76540ea01b5a243ddfa9542b5c4f2d2` e di `main` Carlo. Il ramo review discende da questo merge; la linea funzionale aggiunge 15 commit e 56 file rispetto al merge. Al precedente commit documentale `7815eb1f78c607724382d24ffe039a9e34f8447c` il ramo era 146 commit avanti e 0 indietro rispetto a `main`; il handoff è un avanzamento documentale fast-forward.
+- È un’integrazione con la storia e i contratti Alpha, non la sostituzione di Alpha con l’albero Carlo. Il delta funzionale reintroduce viste e semantiche Alpha e corregge flussi di investimenti, Quadrino, prezzi e sync.
 
 ## Contratti Alpha da preservare
 
@@ -19,8 +19,9 @@ Stato: ramo di revisione locale, non release. Questo documento descrive i contra
 ## Prove e limiti
 
 - Sul checkpoint di codice `340ab4ed25aab8f69880598a6efa93d4f0ba60cc`: 72/72 test mirati PGlite/gateway/sync, TypeScript e `git diff --check` PASS. Il test locale PostgreSQL 17.12 a due sessioni ha verificato revoca concorrente, retry/CAS e ACK replay; round-trip sintetico `pg_dump → age → pg_restore` PASS solo su loopback, senza dati reali né dump in chiaro su disco.
+- Sul commit precedente `7815eb1f78c607724382d24ffe039a9e34f8447c`: suite Vitest completa 1067/1067 (109 file), `tsc -b`, build standard e build Alpha sintetica PASS; E2E standard 92/92 e Alpha 53/53 con fixture/backend finto e blocco egress esterno. La suite include il contratto PGlite. I test nativi PostgreSQL 17.12 sono riutilizzati perché il solo delta dopo `340ab4e` è documentale e i file SQL/runtime sono byte-identici.
 - Queste prove sono locali e non attestano Cloudflare, Supabase live, canary, QA autenticata, dispositivi iOS/Android, News/Eurostat o licenza CoinGecko. Nessun backup Alpha remoto è stato effettuato o attestato in questo passaggio.
-- Il report di consegna riporta separatamente i risultati della suite completa sul commit finale. Un PASS locale non autorizza migrazioni o rilascio.
+- Il solo aggiornamento successivo del branch è documentale; il report di consegna conferma il nuovo SHA e la ripetizione della suite su tale SHA. Un PASS locale non autorizza migrazioni o rilascio.
 
 ## Ordine di rilascio, stop e rollback
 
