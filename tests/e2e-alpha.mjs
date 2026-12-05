@@ -14,12 +14,19 @@ import { startFakeAlpha, USERS } from './fake-alpha.mjs'
 
 const root = resolve(fileURLToPath(import.meta.url), '../..')
 const PORT = 4192, ORIGIN = `http://127.0.0.1:${PORT}`, OUT = join(root, 'dist-alpha-e2e'), OUT2 = join(root, 'dist-alpha-e2e-v2'), OUT3 = join(root, 'dist-alpha-e2e-v3')
+const denyEgressArgs = process.env.E2E_DENY_EGRESS === '1' ? [
+  '--proxy-server=http://127.0.0.1:18769', '--proxy-bypass-list=localhost;127.0.0.1;[::1]',
+  '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1', '--disable-quic',
+  '--disable-background-networking', '--disable-component-update', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+] : []
 
 // 1. l'app Alpha costruita per il backend locale (stessi controlli di tools/alpha/build.mjs: solo localhost)
 if (!process.env.E2E_NO_BUILD) {
   const env = { ...process.env, BASE_PATH: '/', VITE_SUPABASE_URL: ORIGIN, VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_e2e_local',
     VITE_SUPABASE_ANON_KEY: '', VITE_FLAGS: '', VITE_VAPID_PUBLIC_KEY: '' }
-  const run = spawnSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build', '--mode', 'alpha', '--outDir', OUT, '--logLevel', 'error'], { cwd: root, env, stdio: 'inherit' })
+  const buildArgs = ['node_modules/vite/bin/vite.js', 'build', '--mode', 'alpha', '--outDir', OUT, '--logLevel', 'error']
+  if (process.env.E2E_VITE_CONFIG) buildArgs.push('--config', process.env.E2E_VITE_CONFIG)
+  const run = spawnSync(process.execPath, buildArgs, { cwd: root, env, stdio: 'inherit' })
   if (run.status !== 0) process.exit(run.status ?? 1)
 }
 // il simulatore resta fuori dall'app costruita: niente comandi /__e2e, niente codice del finto backend, niente utenti di prova
@@ -48,7 +55,7 @@ const done = async code => { for (const d of devices) await d.close().catch(() =
 
 async function device(name, port) {
   const errors = []
-  const c = await openChrome({ port, args: ['--lang=it-IT'], waitMs: 45_000, onError: e => errors.push(e) })
+  const c = await openChrome({ port, args: ['--lang=it-IT', ...denyEgressArgs], waitMs: 45_000, onError: e => errors.push(e) })
   devices.push(c)
   await c.cdp('Emulation.setDeviceMetricsOverride', { width: 412, height: 919, deviceScaleFactor: 1, mobile: true })
   await c.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
