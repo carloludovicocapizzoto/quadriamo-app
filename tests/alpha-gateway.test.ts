@@ -49,6 +49,20 @@ it('forwards only a signed allowlisted request after admission', async () => {
   expect(options.headers['x-alpha-signature']).toMatch(/^[0-9a-f]{64}$/)
 })
 
+it('admits and signs the server-enforced portfolio writer route', async () => {
+  const remote = vi.fn(async url => String(url).endsWith('/rpc/alpha_admit_request')
+    ? new Response(JSON.stringify({ allowed: true }), { status: 200 })
+    : new Response(JSON.stringify({ protocol: 2, status: 'applied' }), { status: 200 }))
+  vi.stubGlobal('fetch', remote)
+  const reply = await onRequest({ request: request('rpc/qsync_write_portfolio_v1', JSON.stringify({ p_document_json: '{}' })), env })
+  expect(reply.status).toBe(200)
+  expect(remote).toHaveBeenCalledTimes(2)
+  expect(String(remote.mock.calls[0][0])).toContain('/rpc/alpha_admit_request')
+  const [url, options] = remote.mock.calls[1]
+  expect(url).toBe('https://new-alpha.invalid/rest/v1/rpc/qsync_write_portfolio_v1')
+  expect(options.headers['x-alpha-signature']).toMatch(/^[0-9a-f]{64}$/)
+})
+
 it('news stays disabled by default; enabled news is authenticated read-only through admission', async()=>{
  const remote=vi.fn(async url=>new Response(JSON.stringify(String(url).endsWith('rpc/alpha_admit_request')?{allowed:true}:[])))
  vi.stubGlobal('fetch',remote)

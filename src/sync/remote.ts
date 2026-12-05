@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { PendingWrite, RemoteDocument } from './protocol'
+import { usesPortfolioLedgerV1, type PendingWrite, type RemoteDocument } from './protocol'
 import { supportedData } from '../store/persist'
 
 export interface WriteReceipt { protocol: 2; status: 'applied' | 'conflict'; revision: string; operation: string; replay: boolean }
@@ -46,7 +46,9 @@ export async function readRemote(sb: SupabaseClient, activate = false): Promise<
   return data as RemoteDocument
 }
 export async function writeRemote(sb: SupabaseClient, pending: PendingWrite): Promise<WriteReceipt> {
-  const { data, error, status } = await deadline(signal => sb.rpc('qsync_write_v2', {
+  const portfolioWrite = usesPortfolioLedgerV1(pending.document) || usesPortfolioLedgerV1(pending.localAtStart)
+  const rpc = portfolioWrite ? 'qsync_write_portfolio_v1' : 'qsync_write_v2'
+  const { data, error, status } = await deadline(signal => sb.rpc(rpc, {
     p_expected_revision: pending.expected, p_operation: pending.id, p_document_json: JSON.stringify(pending.document),
   }).abortSignal(signal))
   if (error) throw new ProtocolError(error.message, error.code, status, error.details)

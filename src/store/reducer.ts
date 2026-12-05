@@ -1,5 +1,5 @@
 // Le azioni che cambiano i dati: funzioni pure, testate in state.test.ts. Le azioni dell'utente alimentano lo slancio.
-import { seedRules, withDay } from '../engine'
+import { seedRules, withDay, type Investments } from '../engine'
 import { deleteCategory } from './categories'
 import { migrate } from './migrate'
 import { newId, widenFirstMonth } from './model'
@@ -13,6 +13,8 @@ function localDay(at: string): string {
 
 /** Le azioni con cui l'utente aggiorna la sua situazione contano per lo slancio. */
 const ACTIVE: Action['type'][] = ['addTx', 'updateTx', 'deleteTx', 'confirmInbox', 'goalMoney']
+const usesPortfolioLedger = (investments?: Investments) => !!investments && (investments.ledgerSchema === 1
+  || investments.holdings.some(h => h.tradeLedgerVersion === 1 || Object.hasOwn(h, 'opening') || Object.hasOwn(h, 'deletedTrades')))
 
 export function reducer(state: State, a: Action): State {
   const next = reduce(state, a)
@@ -65,8 +67,11 @@ function reduce(state: State, a: Action): State {
         ? { ...x, contributions: [...x.contributions, { id: newId(), date: a.date, amount: Math.round(a.amount * 100) / 100 }], updatedAt: at } : x) } }
     case 'setProfile':
       return { ...state, data: { ...d, profile: a.profile ?? undefined, profileUpdatedAt: at } }
-    case 'setInvestments':
-      return { ...state, data: { ...d, investments: a.investments, investmentsUpdatedAt: at } }
+    case 'setInvestments': {
+      const ledgerSchema = usesPortfolioLedger(d.investments) || usesPortfolioLedger(a.investments)
+      const investments = ledgerSchema ? { ...a.investments, ledgerSchema: 1 as const } : a.investments
+      return { ...state, data: { ...d, investments, investmentsUpdatedAt: at } }
+    }
     case 'addInbox':
       return { ...state, data: { ...d, inbox: [...(d.inbox ?? []), ...a.items] } }
     case 'updateInbox':

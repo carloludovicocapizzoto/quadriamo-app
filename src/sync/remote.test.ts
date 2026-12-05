@@ -24,6 +24,26 @@ it('sends only the conditional RPC contract; identity is never supplied in a bod
   expect((await writeRemote({ rpc } as unknown as SupabaseClient, operation)).revision).toBe('9007199254740994')
   expect(rpc).toHaveBeenCalledWith('qsync_write_v2', { p_expected_revision: operation.expected, p_operation: operation.id, p_document_json: JSON.stringify(document) })
 })
+it('routes ledger writes through the versioned server-enforced writer', async () => {
+  const portfolio = { ...document, investments: { ledgerSchema: 1 as const, holdings: [], deposits: [], pac: { monthly: 100, yearlyReturn: 0.06, years: 10 }, portfolioValues: {} } }
+  const pending = { ...operation, document: portfolio, localAtStart: document }
+  const rpc = vi.fn((_name, _body) => ({ abortSignal: () => Promise.resolve({ error: null, status: 200, data: {
+    protocol: 2, status: 'applied', operation: pending.id, revision: '2', replay: false,
+  } }) }))
+  await expect(writeRemote({ rpc } as unknown as SupabaseClient, pending)).resolves.toMatchObject({ revision: '2' })
+  expect(rpc).toHaveBeenCalledWith('qsync_write_portfolio_v1', {
+    p_expected_revision: pending.expected, p_operation: pending.id, p_document_json: JSON.stringify(portfolio),
+  })
+})
+it('uses the versioned writer if a retry document still contains ledger data', async () => {
+  const portfolio = { ...document, investments: { ledgerSchema: 1 as const, holdings: [], deposits: [], pac: { monthly: 100, yearlyReturn: 0.06, years: 10 }, portfolioValues: {} } }
+  const pending = { ...operation, document, localAtStart: portfolio }
+  const rpc = vi.fn(() => ({ abortSignal: () => Promise.resolve({ error: null, status: 200, data: {
+    protocol: 2, status: 'applied', operation: pending.id, revision: '2', replay: false,
+  } }) }))
+  await writeRemote({ rpc } as unknown as SupabaseClient, pending)
+  expect(rpc).toHaveBeenCalledWith('qsync_write_portfolio_v1', expect.any(Object))
+})
 it('reads server retry-after details without changing the pending operation', () => {
   expect(new ProtocolError('QSYNC_RATE_LIMITED', 'PT429', 429, '{"retry_after_seconds":3600}')).toMatchObject({ retryAfterSeconds: 3600 })
   expect(new ProtocolError('QSYNC_RATE_LIMITED', 'PT429', 429, { retry_after_seconds: 900 })).toMatchObject({ retryAfterSeconds: 900 })

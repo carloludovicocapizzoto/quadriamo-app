@@ -5,6 +5,7 @@ const MAX_BODY = 2 * 1024 * 1024
 const METHODS = {
   'rpc/qsync_read': ['POST'],
   'rpc/qsync_write_v2': ['POST'],
+  'rpc/qsync_write_portfolio_v1': ['POST'],
   profiles: ['GET', 'HEAD', 'POST', 'PATCH'],
   subscriptions: ['GET', 'HEAD'],
 }
@@ -104,7 +105,7 @@ export async function onRequest({ request, env }) {
   if (request.method === 'POST' && body.byteLength === 0) return response(400, 'ALPHA_JSON_REQUIRED')
 
   const planClient = request.headers.get('x-quadriamo-capabilities')?.split(',').includes('monthly-plan-v1')
-  if(!planClient && route==='rpc/qsync_write_v2') {
+  if(!planClient && ['rpc/qsync_write_v2','rpc/qsync_write_portfolio_v1'].includes(route)) {
     try { const args=JSON.parse(new TextDecoder().decode(body)); if(needsPlanClient(JSON.parse(args.p_document_json))) return response(426,'ALPHA_CLIENT_UPDATE_REQUIRED') } catch { /* malformed documents remain subject to the database validator */ }
   }
   const headers = await signedHeaders(request.method, route, body.byteLength)

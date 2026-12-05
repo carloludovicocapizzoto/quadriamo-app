@@ -1,17 +1,18 @@
--- Read-only gate for Alpha after the five base migrations, the incremental avatar hardening migration, and private key installation.
+-- Read-only gate for Alpha after the five base migrations, incremental hardening, portfolio writer guard, and private key installation.
 -- Run as the project postgres role. Never prints the gateway secret or user data.
 begin read only;
 do $$ begin
   if to_regclass('supabase_migrations.schema_migrations') is null
-     or (select count(*) from supabase_migrations.schema_migrations)<>6
+     or (select count(*) from supabase_migrations.schema_migrations)<>7
      or (select count(*) from supabase_migrations.schema_migrations where (version,name) in (
        ('20261020000100','alpha_base'),
        ('20261020000200','revisioned_sync'),
        ('20261020000300','alpha_clean_start_sync_limits'),
        ('20261020000400','avatars'),
        ('20261020000500','alpha_data_api_gate'),
-       ('20261020000600','alpha_avatar_canonical_path')
-     ))<>6 then
+       ('20261020000600','alpha_avatar_canonical_path'),
+       ('20261205000700','portfolio_ledger_writer_compat')
+     ))<>7 then
     raise exception 'ALPHA_VERIFY_MIGRATION_HISTORY';
   end if;
   if to_regclass('public.user_data') is null or to_regclass('public.profiles') is null
@@ -34,6 +35,25 @@ do $$ begin
        where r.rolname not in ('anon','authenticated') and (r.rolsuper or r.rolbypassrls)
          and (pg_has_role('anon',r.rolname,'MEMBER') or pg_has_role('authenticated',r.rolname,'MEMBER'))) then
     raise exception 'ALPHA_VERIFY_STORAGE_RLS_ROLES';
+  end if;
+  if not exists(select 1 from pg_catalog.pg_attribute where attrelid='qsync_private.heads'::regclass
+       and attname='portfolio_schema' and atttypid='smallint'::regtype and not attisdropped)
+     or to_regclass('qsync_private.portfolio_writer_context') is null
+     or to_regprocedure('qsync_private.guard_portfolio_write()') is null
+     or to_regprocedure('public.qsync_write_portfolio_v1(text,uuid,text)') is null
+     or not exists(select 1 from pg_catalog.pg_class where oid='qsync_private.portfolio_writer_context'::regclass and relrowsecurity)
+     or has_table_privilege('authenticated','qsync_private.portfolio_writer_context','SELECT,INSERT,UPDATE,DELETE')
+     or has_table_privilege('anon','qsync_private.portfolio_writer_context','SELECT,INSERT,UPDATE,DELETE')
+     or not has_function_privilege('authenticated','public.qsync_write_portfolio_v1(text,uuid,text)','EXECUTE')
+     or has_function_privilege('anon','public.qsync_write_portfolio_v1(text,uuid,text)','EXECUTE')
+     or has_function_privilege('service_role','public.qsync_write_portfolio_v1(text,uuid,text)','EXECUTE')
+     or not exists(select 1 from pg_catalog.pg_trigger where tgrelid='public.user_data'::regclass
+       and tgname='qsync_portfolio_compat_insert' and not tgisinternal and tgenabled='O')
+     or not exists(select 1 from pg_catalog.pg_trigger where tgrelid='public.user_data'::regclass
+       and tgname='qsync_portfolio_compat_update' and not tgisinternal and tgenabled='O')
+     or position('rpc/qsync_write_portfolio_v1' in pg_get_functiondef('alpha_http.check_request()'::regprocedure))=0
+     or position('rpc/qsync_write_portfolio_v1' in pg_get_functiondef('public.alpha_admit_request(text,text)'::regprocedure))=0 then
+    raise exception 'ALPHA_VERIFY_PORTFOLIO_WRITER_GUARD';
   end if;
   if has_table_privilege('anon','public.user_data','SELECT,INSERT,UPDATE,DELETE')
      or has_table_privilege('authenticated','public.user_data','INSERT,UPDATE,DELETE')

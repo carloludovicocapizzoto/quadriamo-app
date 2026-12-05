@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createInitial, duplicateCandidates, mergeData, migrate, planImport, parseBackup, reducer, toCsv, validateSettings, type State } from './state'
 import { parseAmount } from '../ui/kit/amount'
+import { emptyInvestments } from '../engine'
 
 const base = (): State => ({ loaded: true, data: createInitial('EUR', '2026-10-09') })
 
@@ -119,6 +120,20 @@ describe('investments sync', () => {
     expect(mergeData(a, b).investments!.pac.monthly).toBe(200)
     expect(mergeData(b, a).investments!.pac.monthly).toBe(200)
     expect(mergeData(a, createInitial('EUR', '2026-10-09')).investments!.pac.monthly).toBe(100)
+  })
+  it('keeps the ledger schema marker after the last ledger holding is deleted', () => {
+    let state: State = { loaded: true, data: createInitial('EUR', '2026-10-09') }
+    state = reducer(state, { type: 'setInvestments', investments: { ...emptyInvestments(), holdings: [
+      { id: 'legacy', name: 'ETF', units: 1, avgPrice: 100, tradeLedgerVersion: 1 },
+    ] } })
+    expect(state.data?.investments?.ledgerSchema).toBe(1)
+    state = reducer(state, { type: 'setInvestments', investments: emptyInvestments() })
+    expect(state.data?.investments).toMatchObject({ ledgerSchema: 1, holdings: [] })
+
+    const legacyLedger = { ...emptyInvestments(), holdings: [{ id: 'legacy', name: 'ETF', units: 1, avgPrice: 100, tradeLedgerVersion: 1 as const }] }
+    state = { loaded: true, data: { ...createInitial('EUR', '2026-10-09'), investments: legacyLedger } }
+    state = reducer(state, { type: 'setInvestments', investments: emptyInvestments() })
+    expect(state.data?.investments).toMatchObject({ ledgerSchema: 1, holdings: [] })
   })
 })
 
