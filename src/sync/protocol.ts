@@ -4,8 +4,8 @@ import type { AppData } from '../store/types'
 export interface RemoteDocument { protocol: number; revision: string; mode: 'legacy' | 'protected' | 'paused'; document: AppData | null; activationAllowed?: boolean; portfolioSchema?: number }
 export const usesPortfolioLedgerV1 = (data: AppData | null | undefined): boolean => {
   const investments = data?.investments
-  return !!investments && (investments.ledgerSchema === 1 || Array.isArray(investments.holdings) && investments.holdings.some(holding =>
-    !!holding && typeof holding === 'object' && (holding.tradeLedgerVersion === 1 || Object.hasOwn(holding, 'opening') || Object.hasOwn(holding, 'deletedTrades'))))
+  return !!investments && (Object.hasOwn(investments, 'ledgerSchema') || Array.isArray(investments.holdings) && investments.holdings.some(holding =>
+    !!holding && typeof holding === 'object' && (Object.hasOwn(holding, 'tradeLedgerVersion') || Object.hasOwn(holding, 'opening') || Object.hasOwn(holding, 'deletedTrades'))))
 }
 export const hasPortfolioLedgerCapability = (remote: RemoteDocument | null | undefined) =>
   remote?.mode === 'protected' && Number.isSafeInteger(remote.portfolioSchema) && (remote.portfolioSchema ?? 0) >= 1

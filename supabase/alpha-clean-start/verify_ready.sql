@@ -40,6 +40,7 @@ do $$ begin
        and attname='portfolio_schema' and atttypid='smallint'::regtype and not attisdropped)
      or to_regclass('qsync_private.portfolio_writer_context') is null
      or to_regprocedure('qsync_private.guard_portfolio_write()') is null
+     or to_regprocedure('qsync_private.contains_portfolio_ledger_markers(jsonb)') is null
      or to_regprocedure('public.qsync_write_portfolio_v1(text,uuid,text)') is null
      or not exists(select 1 from pg_catalog.pg_class where oid='qsync_private.portfolio_writer_context'::regclass and relrowsecurity)
      or has_table_privilege('authenticated','qsync_private.portfolio_writer_context','SELECT,INSERT,UPDATE,DELETE')

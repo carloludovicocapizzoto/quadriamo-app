@@ -1,6 +1,6 @@
 -- Alpha Clean Start only. Advertise portfolio schema v1 only after every
 -- document write path is guarded in this same transaction.
--- Existing schema-5 edits remain supported until that account first writes v1.
+-- Existing schema-5 edits remain supported until that account is promoted with ledger data.
 begin;
 set local lock_timeout='5s';
 
@@ -16,6 +16,7 @@ do $$ begin
       where attrelid='qsync_private.heads'::regclass and attname='portfolio_schema' and not attisdropped)
     or to_regprocedure('public.qsync_write_portfolio_v1(text,uuid,text)') is not null
     or to_regprocedure('qsync_private.guard_portfolio_write()') is not null
+    or to_regprocedure('qsync_private.contains_portfolio_ledger_markers(jsonb)') is not null
     or to_regclass('qsync_private.portfolio_writer_context') is not null then
     raise exception 'QSYNC_PORTFOLIO_PREREQUISITE: expected Alpha protocol-2 writer and gateway; inspect migration history';
   end if;
@@ -35,26 +36,30 @@ alter table qsync_private.heads
   add column portfolio_schema smallint not null default 0
     check (portfolio_schema in (0,1));
 
-create function qsync_private.uses_portfolio_ledger_v1(p_document jsonb)
+-- Any marker key, including an unknown/malformed value, is protected from old-writer replacement.
+-- The versioned writer separately requires exact JSON number 1 for supported v1 markers.
+create function qsync_private.contains_portfolio_ledger_markers(p_document jsonb)
 returns boolean language sql immutable security definer set search_path='' as $$
-  select coalesce(p_document#>>'{investments,ledgerSchema}'='1',false)
+  select coalesce(
+    (jsonb_typeof(p_document#>'{investments}')='object'
+      and (p_document#>'{investments}') ? 'ledgerSchema')
     or coalesce((
       select bool_or(jsonb_typeof(h.value)='object' and (
-        h.value->'tradeLedgerVersion'='1'::jsonb
+        h.value ? 'tradeLedgerVersion'
         or h.value ? 'opening'
         or h.value ? 'deletedTrades'))
       from jsonb_array_elements(
         case when jsonb_typeof(p_document#>'{investments,holdings}')='array'
           then p_document#>'{investments,holdings}' else '[]'::jsonb end
       ) as h(value)
-    ),false)
+    ),false),false)
 $$;
-revoke all on function qsync_private.uses_portfolio_ledger_v1(jsonb) from public,anon,authenticated,service_role;
+revoke all on function qsync_private.contains_portfolio_ledger_markers(jsonb) from public,anon,authenticated,service_role;
 
 -- Reconcile any pre-existing v1 documents into the persistent server marker.
 update qsync_private.heads h set portfolio_schema=1
 from public.user_data u
-where u.user_id=h.user_id and qsync_private.uses_portfolio_ledger_v1(u.data);
+where u.user_id=h.user_id and qsync_private.contains_portfolio_ledger_markers(u.data);
 
 create table qsync_private.portfolio_writer_context (
   transaction_id bigint not null,
@@ -85,20 +90,28 @@ begin
   ) into versioned_writer;
 
   if versioned_writer then
-    if new.data#>>'{investments,ledgerSchema}' is distinct from '1' then
+    if new.data#>'{investments,ledgerSchema}' is distinct from '1'::jsonb
+      or exists(
+        select 1 from jsonb_array_elements(
+          case when jsonb_typeof(new.data#>'{investments,holdings}')='array'
+            then new.data#>'{investments,holdings}' else '[]'::jsonb end
+        ) as h(value)
+        where jsonb_typeof(h.value)='object' and h.value ? 'tradeLedgerVersion'
+          and h.value->'tradeLedgerVersion' is distinct from '1'::jsonb
+      ) then
       raise sqlstate 'PT409' using message='QSYNC_PORTFOLIO_MARKER_REQUIRED';
     end if;
   elsif TG_OP='INSERT' then
-    if qsync_private.uses_portfolio_ledger_v1(new.data) then
+    if qsync_private.contains_portfolio_ledger_markers(new.data) then
       raise sqlstate 'PT409' using message='QSYNC_PORTFOLIO_WRITER_REQUIRED';
     end if;
   else
-    if promoted and not qsync_private.uses_portfolio_ledger_v1(new.data) then
+    if promoted and not qsync_private.contains_portfolio_ledger_markers(new.data) then
       raise sqlstate 'PT409' using message='QSYNC_PORTFOLIO_DOWNGRADE_BLOCKED';
     end if;
     if (promoted
-        or qsync_private.uses_portfolio_ledger_v1(old.data)
-        or qsync_private.uses_portfolio_ledger_v1(new.data))
+        or qsync_private.contains_portfolio_ledger_markers(old.data)
+        or qsync_private.contains_portfolio_ledger_markers(new.data))
       and old.data->'investments' is distinct from new.data->'investments' then
       raise sqlstate 'PT409' using message='QSYNC_PORTFOLIO_WRITER_REQUIRED';
     end if;
@@ -138,12 +151,16 @@ create function public.qsync_write_portfolio_v1(
 declare owner_id uuid=auth.uid(); answer jsonb;
 begin
   if owner_id is null then raise sqlstate '42501' using message='QSYNC_AUTH_REQUIRED'; end if;
+  -- Acquire the account-head lock before the context FK can take KEY SHARE.
+  -- This serializes versioned writers in the established CAS lock order.
+  perform 1 from qsync_private.heads where user_id=owner_id for update;
+  if not found then raise sqlstate 'PT409' using message='QSYNC_UPGRADE_REQUIRED'; end if;
   insert into qsync_private.portfolio_writer_context(transaction_id,backend_pid,user_id)
     values(txid_current(),pg_backend_pid(),owner_id);
   answer=public.qsync_write_v2(p_expected_revision,p_operation,p_document_json);
   if answer->>'status'='applied' and exists(
     select 1 from public.user_data u where u.user_id=owner_id
-      and u.data#>>'{investments,ledgerSchema}'='1'
+      and u.data#>'{investments,ledgerSchema}'='1'::jsonb
   ) then
     update qsync_private.heads set portfolio_schema=1 where user_id=owner_id;
   end if;

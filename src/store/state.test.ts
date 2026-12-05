@@ -130,6 +130,11 @@ describe('investments sync', () => {
     state = reducer(state, { type: 'setInvestments', investments: emptyInvestments() })
     expect(state.data?.investments).toMatchObject({ ledgerSchema: 1, holdings: [] })
 
+    const malformed = { ...emptyInvestments(), ledgerSchema: '1' as unknown as 1 }
+    state = { loaded: true, data: { ...createInitial('EUR', '2026-10-09'), investments: malformed } }
+    state = reducer(state, { type: 'setInvestments', investments: emptyInvestments() })
+    expect(state.data?.investments?.ledgerSchema as unknown).toBe('1')
+
     const legacyLedger = { ...emptyInvestments(), holdings: [{ id: 'legacy', name: 'ETF', units: 1, avgPrice: 100, tradeLedgerVersion: 1 as const }] }
     state = { loaded: true, data: { ...createInitial('EUR', '2026-10-09'), investments: legacyLedger } }
     state = reducer(state, { type: 'setInvestments', investments: emptyInvestments() })

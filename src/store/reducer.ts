@@ -13,8 +13,8 @@ function localDay(at: string): string {
 
 /** Le azioni con cui l'utente aggiorna la sua situazione contano per lo slancio. */
 const ACTIVE: Action['type'][] = ['addTx', 'updateTx', 'deleteTx', 'confirmInbox', 'goalMoney']
-const usesPortfolioLedger = (investments?: Investments) => !!investments && (investments.ledgerSchema === 1
-  || investments.holdings.some(h => h.tradeLedgerVersion === 1 || Object.hasOwn(h, 'opening') || Object.hasOwn(h, 'deletedTrades')))
+const usesPortfolioLedger = (investments?: Investments) => !!investments && (Object.hasOwn(investments, 'ledgerSchema')
+  || investments.holdings.some(h => Object.hasOwn(h, 'tradeLedgerVersion') || Object.hasOwn(h, 'opening') || Object.hasOwn(h, 'deletedTrades')))
 
 export function reducer(state: State, a: Action): State {
   const next = reduce(state, a)
@@ -69,7 +69,9 @@ function reduce(state: State, a: Action): State {
       return { ...state, data: { ...d, profile: a.profile ?? undefined, profileUpdatedAt: at } }
     case 'setInvestments': {
       const ledgerSchema = usesPortfolioLedger(d.investments) || usesPortfolioLedger(a.investments)
-      const investments = ledgerSchema ? { ...a.investments, ledgerSchema: 1 as const } : a.investments
+      const markerSource = [d.investments, a.investments].find(value => value && Object.hasOwn(value, 'ledgerSchema'))
+      const marker = markerSource ? (markerSource as unknown as { ledgerSchema: unknown }).ledgerSchema : 1
+      const investments = ledgerSchema ? { ...a.investments, ledgerSchema: marker as 1 } : a.investments
       return { ...state, data: { ...d, investments, investmentsUpdatedAt: at } }
     }
     case 'addInbox':

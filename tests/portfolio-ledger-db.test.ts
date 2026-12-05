@@ -11,6 +11,7 @@ const A = '50000000-0000-4000-8000-00000000000a'
 const B = '50000000-0000-4000-8000-00000000000b'
 const C = '50000000-0000-4000-8000-00000000000c'
 const D = '50000000-0000-4000-8000-00000000000d'
+const MISSING = '50000000-0000-4000-8000-00000000000e'
 let db: PGlite
 
 async function applyThroughSix(target: PGlite) {
@@ -70,7 +71,7 @@ it('enforces legacy/new writer compatibility, CAS, receipt replay, ownership and
   a1.investments.pac.monthly = 125
   const b0 = legacyDocument()
   const c0 = structuredClone(b0)
-  c0.investments.ledgerSchema = 1
+  c0.investments.ledgerSchema = '1' // imported malformed marker: preserve and fail closed
   c0.investments.holdings[0] = { ...c0.investments.holdings[0], tradeLedgerVersion: 1,
     opening: { units: 10, cost: 1000 }, trades: [], deletedTrades: {} }
 
@@ -85,6 +86,10 @@ it('enforces legacy/new writer compatibility, CAS, receipt replay, ownership and
   expect(await read(A)).toMatchObject({ portfolioSchema: 1, revision: '2', document: a1 })
   expect((await db.query<{ portfolio_schema: number }>(`select portfolio_schema from qsync_private.heads where user_id='${A}'`)).rows[0].portfolio_schema).toBe(0)
   expect((await db.query<{ portfolio_schema: number }>(`select portfolio_schema from qsync_private.heads where user_id='${C}'`)).rows[0].portfolio_schema).toBe(1)
+  expect((await read(C)).document).toEqual(c0)
+  const writerDefinition = (await db.query<{ definition: string }>(`select pg_get_functiondef('public.qsync_write_portfolio_v1(text,uuid,text)'::regprocedure) definition`)).rows[0].definition.toLowerCase()
+  expect(writerDefinition.indexOf('for update')).toBeLessThan(writerDefinition.indexOf('insert into qsync_private.portfolio_writer_context'))
+  expect((await write(C, 'qsync_write_portfolio_v1', '1', c0)).value).toMatchObject({ status: 'rejected', code: 'QSYNC_PORTFOLIO_MARKER_REQUIRED' })
   expect((await write(C, 'qsync_write_v2', '1', b0)).value).toMatchObject({ status: 'rejected', code: 'QSYNC_PORTFOLIO_DOWNGRADE_BLOCKED' })
 
   // Ordinary schema-5 edits to the legacy portfolio remain writable until that account is promoted.
@@ -99,9 +104,16 @@ it('enforces legacy/new writer compatibility, CAS, receipt replay, ownership and
   ledger.investments.holdings[0] = { ...ledger.investments.holdings[0], tradeLedgerVersion: 1,
     opening: { units: 10, cost: 1000 }, trades: [], deletedTrades: {} }
   expect((await write(A, 'qsync_write_v2', '3', ledger)).value).toMatchObject({ status: 'rejected', code: 'QSYNC_PORTFOLIO_WRITER_REQUIRED' })
+  const malformedHoldingMarker = structuredClone(ledger)
+  malformedHoldingMarker.investments.holdings[0].tradeLedgerVersion = '1'
+  expect((await write(A, 'qsync_write_portfolio_v1', '3', malformedHoldingMarker)).value)
+    .toMatchObject({ status: 'rejected', code: 'QSYNC_PORTFOLIO_MARKER_REQUIRED' })
   const promoted = await write(A, 'qsync_write_portfolio_v1', '3', ledger)
   expect(promoted.value).toMatchObject({ status: 'applied', revision: '4', replay: false })
   expect((await db.query<{ portfolio_schema: number }>(`select portfolio_schema from qsync_private.heads where user_id='${A}'`)).rows[0].portfolio_schema).toBe(1)
+  const missingHead = await asA('authenticated', MISSING,
+    `select public.qsync_write_portfolio_v1('0','${createOperationId()}','${quote(JSON.stringify(ledger))}') as value`)
+  expect(missingHead).toMatch(/QSYNC_UPGRADE_REQUIRED/)
 
   // A stale schema-5 writer cannot downgrade/delete the promoted ledger; ordinary transaction-only edits remain possible.
   expect((await write(A, 'qsync_write_v2', '4', a2)).value).toMatchObject({ status: 'rejected', code: 'QSYNC_PORTFOLIO_DOWNGRADE_BLOCKED' })

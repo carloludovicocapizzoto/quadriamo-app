@@ -44,6 +44,16 @@ it('uses the versioned writer if a retry document still contains ledger data', a
   await writeRemote({ rpc } as unknown as SupabaseClient, pending)
   expect(rpc).toHaveBeenCalledWith('qsync_write_portfolio_v1', expect.any(Object))
 })
+it('treats an imported malformed ledger marker conservatively and routes it to the guarded writer', async () => {
+  const portfolio = { ...document, investments: { ledgerSchema: '1' as unknown as 1, holdings: [], deposits: [],
+    pac: { monthly: 100, yearlyReturn: 0.06, years: 10 }, portfolioValues: {} } }
+  const pending = { ...operation, document: portfolio, localAtStart: document }
+  const rpc = vi.fn(() => ({ abortSignal: () => Promise.resolve({ error: null, status: 200, data: {
+    protocol: 2, status: 'rejected', operation: pending.id, code: 'QSYNC_PORTFOLIO_MARKER_REQUIRED', httpStatus: 409, replay: false,
+  } }) }))
+  await expect(writeRemote({ rpc } as unknown as SupabaseClient, pending)).rejects.toMatchObject({ code: 'QSYNC_PORTFOLIO_MARKER_REQUIRED' })
+  expect(rpc).toHaveBeenCalledWith('qsync_write_portfolio_v1', expect.any(Object))
+})
 it('reads server retry-after details without changing the pending operation', () => {
   expect(new ProtocolError('QSYNC_RATE_LIMITED', 'PT429', 429, '{"retry_after_seconds":3600}')).toMatchObject({ retryAfterSeconds: 3600 })
   expect(new ProtocolError('QSYNC_RATE_LIMITED', 'PT429', 429, { retry_after_seconds: 900 })).toMatchObject({ retryAfterSeconds: 900 })
