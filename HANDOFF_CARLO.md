@@ -1,11 +1,11 @@
 # Handoff — integrazione Carlo 0.21.0 con Alpha
 
-Stato: ramo GitHub di revisione, non release. Il collaudo del commit documentale finale è riepilogato nella consegna di revisione.
+Stato: ramo GitHub di revisione, non release.
 
 ## Provenienza
 
 - `main` Carlo: `fb8eb5ab2b6a77a2f7fe81942dc68d516fdc7337`.
-- `claude/alpha-0.21-merge`: `6d846dae13f392481ad99e20f53844fc6e0d9e7f`, merge della baseline Alpha `4701c884a76540ea01b5a243ddfa9542b5c4f2d2` e di `main` Carlo. Il ramo review discende da questo merge; la linea funzionale aggiunge 15 commit e 56 file rispetto al merge. Al precedente commit documentale `7815eb1f78c607724382d24ffe039a9e34f8447c` il ramo era 146 commit avanti e 0 indietro rispetto a `main`; il handoff è un avanzamento documentale fast-forward.
+- `claude/alpha-0.21-merge`: `6d846dae13f392481ad99e20f53844fc6e0d9e7f`, merge della baseline Alpha `4701c884a76540ea01b5a243ddfa9542b5c4f2d2` e di `main` Carlo. Il ramo review discende da questo merge senza divergenza da `main` Carlo. La linea funzionale aggiunge 15 commit e 56 file rispetto al merge.
 - È un’integrazione con la storia e i contratti Alpha, non la sostituzione di Alpha con l’albero Carlo. Il delta funzionale reintroduce viste e semantiche Alpha e corregge flussi di investimenti, Quadrino, prezzi e sync.
 
 ## Contratti Alpha da preservare
@@ -21,11 +21,24 @@ Stato: ramo GitHub di revisione, non release. Il collaudo del commit documentale
 - Sul checkpoint di codice `340ab4ed25aab8f69880598a6efa93d4f0ba60cc`: 72/72 test mirati PGlite/gateway/sync, TypeScript e `git diff --check` PASS. Il test locale PostgreSQL 17.12 a due sessioni ha verificato revoca concorrente, retry/CAS e ACK replay; round-trip sintetico `pg_dump → age → pg_restore` PASS solo su loopback, senza dati reali né dump in chiaro su disco.
 - Sul commit precedente `7815eb1f78c607724382d24ffe039a9e34f8447c`: suite Vitest completa 1067/1067 (109 file), `tsc -b`, build standard e build Alpha sintetica PASS; E2E standard 92/92 e Alpha 53/53 con fixture/backend finto e blocco egress esterno. La suite include il contratto PGlite. I test nativi PostgreSQL 17.12 sono riutilizzati perché il solo delta dopo `340ab4e` è documentale e i file SQL/runtime sono byte-identici.
 - Queste prove sono locali e non attestano Cloudflare, Supabase live, canary, QA autenticata, dispositivi iOS/Android, News/Eurostat o licenza CoinGecko. Nessun backup Alpha remoto è stato effettuato o attestato in questo passaggio.
-- Il solo aggiornamento successivo del branch è documentale; il report di consegna conferma il nuovo SHA e la ripetizione della suite su tale SHA. Un PASS locale non autorizza migrazioni o rilascio.
+- Il commit finale descritto nella consegna contiene solo documentazione aggiunta a quel codice; le suite sono state ripetute su quel commit. Un PASS locale non attesta configurazione live e non autorizza da solo migrazioni o rilascio.
+
+## Backup e ripristino
+
+- Prima di qualunque migrazione o scrittura remota, l’owner acquisisce un backup logico coerente con `pg_dump` in formato custom, usando TLS `verify-full` e controlli catalogo in transazione `READ ONLY`. Il flusso va direttamente all’archivio cifrato `age`, usando il destinatario pubblico; la chiave privata e la passphrase restano custodite dall’owner. Calcolare SHA-256 del ciphertext e conservare un manifest con versione PostgreSQL, migrazioni e hash di schema. Non creare dump in chiaro su disco.
+- Ripristinare il ciphertext soltanto in PostgreSQL locale isolato, in area privata owner-only; `PGDATA`, temporanei e log devono restare nella stessa area protetta. Disconnettere rete/egress e tenere spenti scheduler, webhook e funzioni operative. Verificare restore, schema, ACL/RLS, marker e conteggi aggregati prima di autorizzare il passo successivo. Retention approvata: 30 giorni dopo il collaudo, senza cancellazione automatica.
+- Il perimetro Auth previsto comprende solo metadati allowlisted di utenti e identity: sessioni, password/token, OTP e MFA sono esclusi; il recupero può richiedere nuovo accesso, reset e re-enrollment. Per Storage si coprono i metadati, non i byte degli oggetti. Configurazioni e segreti, job/scheduler e deployment di funzioni non sono inclusi nel dump e richiedono un inventario e un piano separati; non esportarli nel handoff.
+- La prova `pg_dump → age → decrypt in memoria → pg_restore` con fixture sintetiche su PostgreSQL locale 17.12 è PASS. È una prova di laboratorio, non un backup o restore dei dati Alpha. Backup e restore reali non sono stati effettuati né attestati; finché entrambi non passano, il rilascio resta fermo.
 
 ## Ordine di rilascio, stop e rollback
 
-1. Prima di ogni modifica remota: backup logico cifrato dell’owner e restore isolato verificato; conferma del backend di test e del costo/quota. Oggi il canary Supabase Free nella stessa organizzazione non è disponibile. Una preview Pages sul backend Alpha condiviso non isola gli account.
-2. Solo su ambiente isolato autorizzato: gateway compatibile, installazione della migrazione additiva 007 con allowlist vuota, verifica di schema/ACL/marker, poi test sintetici old/new writer, revoca, concorrenza, receipt, outbox e aggiornamento PWA. Abilitare un account canary solo dopo i test e la verifica delle barriere server-side.
-3. Fermarsi se backend isolato, backup/restore, instradamento, gate server-side o QA richiesti non sono attestabili. Espansione solo dopo revisione e via libera umani.
-4. Rollback applicativo verso frontend compatibile o pausa sicura delle nuove scritture. Dopo una promozione mantenere gateway capace della RPC compatibile o sospendere le scritture; non fare down della 007, non rimuovere marker e non riaprire un writer legacy che possa sovrascrivere il ledger/outbox.
+1. Prima di ogni modifica remota: completare e attestare backup logico cifrato e restore isolato dei dati Alpha; confermare hash, perimetro e limiti. Nessuna versione precedente della 007 va applicata.
+2. Sul progetto Alpha esistente, rilasciare prima il bridge gateway retrocompatibile: mantenere le route legacy e gestire la nuova RPC senza abilitarla lato client. Poi applicare atomicamente soltanto la 007 candidata, additiva e default-closed, con allowlist vuota. Nessun account ottiene capability per effetto della sola migrazione.
+3. Prima del frontend, verificare sul servizio che gli account fuori allowlist non ricevano capability né possano usare la nuova RPC, mentre i writer schema-5 legacy e i normali sync continuano a funzionare. Verificare anche la guardia sui ledger promossi, inclusi revoca, downgrade, CAS/ACK, retry e outbox pendente.
+4. Rilasciare il frontend compatibile solo dopo quei controlli. Provare inizialmente un solo account sintetico esplicitamente approvato nell’allowlist server-side, con due dispositivi, rete offline/online e retry. Il gate per account protegge il canary nell’Alpha condivisa; una preview Pages da sola non crea isolamento. Se il gate o l’isolamento per account non sono verificabili, stop e non abilitare account.
+5. Ampliare gradualmente soltanto dopo esito QA, PWA/outbox e test old/new client. Un account sintetico non sostituisce la verifica dei contratti o la QA richiesta.
+6. Rollback applicativo verso frontend compatibile o pausa sicura delle nuove scritture. Dopo una promozione mantenere il gateway capace della RPC compatibile o sospendere le scritture; non fare down della 007, non rimuovere marker e non riaprire un writer legacy che possa sovrascrivere ledger/outbox.
+
+## Control Center — futuro separato
+
+Non fa parte di questa integrazione. Prima di progettarlo occorre censire flussi admin/QA, consensi, telemetria e feedback, separare i dati finanziari dai dati operativi, definire ruoli e audit e validare il disegno con fixture sintetiche. Nessuna implementazione o migrazione Control Center è inclusa qui.
