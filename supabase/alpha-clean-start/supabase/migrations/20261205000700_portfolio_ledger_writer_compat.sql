@@ -1,5 +1,5 @@
--- Alpha Clean Start only. Advertise portfolio schema v1 only after every
--- document write path is guarded in this same transaction.
+-- Alpha Clean Start only. Install server write protection and a default-closed
+-- per-account allowlist before any account can receive portfolio capability.
 -- Existing schema-5 edits remain supported until that account is promoted with ledger data.
 begin;
 set local lock_timeout='5s';
@@ -17,6 +17,9 @@ do $$ begin
     or to_regprocedure('public.qsync_write_portfolio_v1(text,uuid,text)') is not null
     or to_regprocedure('qsync_private.guard_portfolio_write()') is not null
     or to_regprocedure('qsync_private.contains_portfolio_ledger_markers(jsonb)') is not null
+    or to_regprocedure('qsync_private.portfolio_access_enabled(uuid)') is not null
+    or to_regprocedure('qsync_private.set_portfolio_access(uuid,boolean)') is not null
+    or to_regclass('qsync_private.portfolio_accounts') is not null
     or to_regclass('qsync_private.portfolio_writer_context') is not null then
     raise exception 'QSYNC_PORTFOLIO_PREREQUISITE: expected Alpha protocol-2 writer and gateway; inspect migration history';
   end if;
@@ -35,6 +38,43 @@ lock table public.user_data in share row exclusive mode;
 alter table qsync_private.heads
   add column portfolio_schema smallint not null default 0
     check (portfolio_schema in (0,1));
+
+-- Absence means closed. Only the postgres-owned operator can manage this table;
+-- application roles cannot inspect or mutate rollout membership.
+create table qsync_private.portfolio_accounts (
+  user_id uuid primary key references qsync_private.heads(user_id) on delete cascade,
+  enabled boolean not null default false,
+  changed_at timestamptz not null default clock_timestamp()
+);
+alter table qsync_private.portfolio_accounts enable row level security;
+revoke all on qsync_private.portfolio_accounts from public,anon,authenticated,service_role;
+
+create function qsync_private.portfolio_access_enabled(p_user_id uuid)
+returns boolean language sql stable security definer set search_path='' as $$
+  select coalesce(p_user_id is not null and p_user_id=auth.uid() and exists(
+    select 1 from qsync_private.portfolio_accounts a
+    join qsync_private.heads h on h.user_id=a.user_id
+    where a.user_id=p_user_id and a.enabled and h.protected and not h.paused
+  ),false)
+$$;
+revoke all on function qsync_private.portfolio_access_enabled(uuid) from public,anon,authenticated,service_role;
+
+-- Owner-only management entrypoint. Lock the account head so allowlist changes
+-- serialize with the versioned writer's authoritative check.
+create function qsync_private.set_portfolio_access(p_user_id uuid,p_enabled boolean)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+  perform 1 from qsync_private.heads where user_id=p_user_id for update;
+  if not found then raise exception 'QSYNC_PORTFOLIO_ACCOUNT_NOT_FOUND'; end if;
+  if p_enabled then
+    insert into qsync_private.portfolio_accounts(user_id,enabled,changed_at)
+      values(p_user_id,true,clock_timestamp())
+      on conflict(user_id) do update set enabled=true,changed_at=excluded.changed_at;
+  else
+    delete from qsync_private.portfolio_accounts where user_id=p_user_id;
+  end if;
+end $$;
+revoke all on function qsync_private.set_portfolio_access(uuid,boolean) from public,anon,authenticated,service_role;
 
 -- Any marker key, including an unknown/malformed value, is protected from old-writer replacement.
 -- The versioned writer separately requires exact JSON number 1 for supported v1 markers.
@@ -131,9 +171,9 @@ language sql stable security definer set search_path='' as $$
   select case when auth.uid() is null then null else jsonb_build_object(
     'protocol',coalesce(h.minimum_protocol,2),'revision',coalesce(h.revision,0)::text,
     'mode',case when h.paused then 'paused' when coalesce(h.protected,true) then 'protected' else 'legacy' end,
-    'document',u.data,'activationAllowed',false,
-    -- This is a server-enforcement capability, not a claim that the account already migrated.
-    'portfolioSchema',1)
+    'document',u.data,'activationAllowed',false) ||
+      case when qsync_private.portfolio_access_enabled(a.id)
+        then jsonb_build_object('portfolioSchema',1) else '{}'::jsonb end
   end
   from (select auth.uid() as id) a
   left join qsync_private.heads h on h.user_id=a.id
@@ -155,6 +195,16 @@ begin
   -- This serializes versioned writers in the established CAS lock order.
   perform 1 from qsync_private.heads where user_id=owner_id for update;
   if not found then raise sqlstate 'PT409' using message='QSYNC_UPGRADE_REQUIRED'; end if;
+  -- Lock the membership row too. Revocation takes locks in the same order;
+  -- under READ COMMITTED this linearizes grant/revoke with writes, while an
+  -- older REPEATABLE READ snapshot fails closed if that row changed meanwhile.
+  perform 1 from qsync_private.portfolio_accounts where user_id=owner_id for update;
+  if not found then
+    raise sqlstate '42501' using message='QSYNC_PORTFOLIO_ACCESS_DENIED';
+  end if;
+  if not qsync_private.portfolio_access_enabled(owner_id) then
+    raise sqlstate '42501' using message='QSYNC_PORTFOLIO_ACCESS_DENIED';
+  end if;
   insert into qsync_private.portfolio_writer_context(transaction_id,backend_pid,user_id)
     values(txid_current(),pg_backend_pid(),owner_id);
   answer=public.qsync_write_v2(p_expected_revision,p_operation,p_document_json);
@@ -220,6 +270,11 @@ begin
        'rpc/qsync_write_portfolio_v1','profiles','subscriptions')
      or p_ip_hash is null or p_ip_hash !~ '^[0-9a-f]{64}$' then
     raise sqlstate '22023' using message='ALPHA_ADMISSION_INVALID';
+  end if;
+  if p_route='rpc/qsync_write_portfolio_v1'
+    and not qsync_private.portfolio_access_enabled(owner_id) then
+    return jsonb_build_object('allowed',false,'retry_after_seconds',0,
+      'code','QSYNC_PORTFOLIO_ACCESS_DENIED');
   end if;
   select * into strict p from alpha_http.policy where id;
   b=date_trunc('minute',clock_timestamp() at time zone 'UTC') at time zone 'UTC';

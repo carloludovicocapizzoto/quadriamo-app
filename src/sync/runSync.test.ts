@@ -415,6 +415,23 @@ describe('durable conditional synchronization in the product', () => {
       expect(await runSync(f.job)).toBe(code.includes('PAUSED') ? 'paused' : 'upgrade'); expect(f.storage.getSnapshot().cloud?.pending).toBeTruthy()
     }
   })
+  it('preserves a portfolio draft and pending ACK when account capability is revoked before admission', async () => {
+    const f = await fixture(true, ledgerPortfolio(), 1)
+    const next = clone(f.storage.getSnapshot().state.data!)
+    next.investments!.holdings[0] = recordTrade(next.investments!.holdings[0],
+      { id: 'buy-revoke-race', date: '2026-10-20', units: 1, price: 120 })
+    f.storage.dispatch({ type: 'replace', data: next }); await f.storage.flush()
+    let pendingAtRejection: ReturnType<typeof clone> | undefined
+    f.job.write = async () => {
+      pendingAtRejection = clone(f.storage.getSnapshot().cloud?.pending)
+      throw new ProtocolError('QSYNC_UPGRADE_REQUIRED', 'QSYNC_UPGRADE_REQUIRED', 403)
+    }
+    expect(await runSync(f.job)).toBe('upgrade')
+    expect(f.storage.getSnapshot().state.data).toEqual(next)
+    expect(pendingAtRejection).toMatchObject({ document: next })
+    expect(f.storage.getSnapshot().cloud?.pending).toEqual(pendingAtRejection)
+    expect(f.storage.getSnapshot().cloud).toMatchObject({ status: 'upgrade', portfolioWritesBlocked: true })
+  })
   it.each(['read','write'])('426 on %s preserves offline edits/outbox and resumes after client update',async phase=>{
     const f=await fixture();await add(f.storage,'offline-plan')
     const fail=vi.fn(async()=>{throw new ProtocolError('ALPHA_CLIENT_UPDATE_REQUIRED','ALPHA_CLIENT_UPDATE_REQUIRED',426)})

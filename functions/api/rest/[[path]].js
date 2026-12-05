@@ -90,6 +90,9 @@ export async function onRequest({ request, env }) {
     admitted = await checked.json()
   } catch { return response(503, 'ALPHA_ADMISSION_UNAVAILABLE') }
   if (admitted?.allowed !== true) {
+    if (route === 'rpc/qsync_write_portfolio_v1' && admitted?.code === 'QSYNC_PORTFOLIO_ACCESS_DENIED') {
+      return response(403, 'QSYNC_UPGRADE_REQUIRED')
+    }
     const seconds = Number(admitted?.retry_after_seconds)
     return response(429, 'ALPHA_HTTP_RATE_LIMITED', Number.isInteger(seconds) && seconds > 0 ? seconds : 60)
   }

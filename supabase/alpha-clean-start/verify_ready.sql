@@ -39,15 +39,32 @@ do $$ begin
   if not exists(select 1 from pg_catalog.pg_attribute where attrelid='qsync_private.heads'::regclass
        and attname='portfolio_schema' and atttypid='smallint'::regtype and not attisdropped)
      or to_regclass('qsync_private.portfolio_writer_context') is null
+     or to_regclass('qsync_private.portfolio_accounts') is null
      or to_regprocedure('qsync_private.guard_portfolio_write()') is null
      or to_regprocedure('qsync_private.contains_portfolio_ledger_markers(jsonb)') is null
+     or to_regprocedure('qsync_private.portfolio_access_enabled(uuid)') is null
+     or to_regprocedure('qsync_private.set_portfolio_access(uuid,boolean)') is null
      or to_regprocedure('public.qsync_write_portfolio_v1(text,uuid,text)') is null
      or not exists(select 1 from pg_catalog.pg_class where oid='qsync_private.portfolio_writer_context'::regclass and relrowsecurity)
+     or not exists(select 1 from pg_catalog.pg_class where oid='qsync_private.portfolio_accounts'::regclass and relrowsecurity)
      or has_table_privilege('authenticated','qsync_private.portfolio_writer_context','SELECT,INSERT,UPDATE,DELETE')
      or has_table_privilege('anon','qsync_private.portfolio_writer_context','SELECT,INSERT,UPDATE,DELETE')
+     or has_table_privilege('authenticated','qsync_private.portfolio_accounts','SELECT,INSERT,UPDATE,DELETE')
+     or has_table_privilege('anon','qsync_private.portfolio_accounts','SELECT,INSERT,UPDATE,DELETE')
+     or has_table_privilege('service_role','qsync_private.portfolio_accounts','SELECT,INSERT,UPDATE,DELETE')
      or not has_function_privilege('authenticated','public.qsync_write_portfolio_v1(text,uuid,text)','EXECUTE')
      or has_function_privilege('anon','public.qsync_write_portfolio_v1(text,uuid,text)','EXECUTE')
      or has_function_privilege('service_role','public.qsync_write_portfolio_v1(text,uuid,text)','EXECUTE')
+     or has_function_privilege('authenticated','qsync_private.portfolio_access_enabled(uuid)','EXECUTE')
+     or has_function_privilege('anon','qsync_private.portfolio_access_enabled(uuid)','EXECUTE')
+     or has_function_privilege('service_role','qsync_private.portfolio_access_enabled(uuid)','EXECUTE')
+     or has_function_privilege('authenticated','qsync_private.set_portfolio_access(uuid,boolean)','EXECUTE')
+     or has_function_privilege('anon','qsync_private.set_portfolio_access(uuid,boolean)','EXECUTE')
+     or has_function_privilege('service_role','qsync_private.set_portfolio_access(uuid,boolean)','EXECUTE')
+     or pg_catalog.pg_get_userbyid((select relowner from pg_catalog.pg_class where oid='qsync_private.portfolio_accounts'::regclass)) <> 'postgres'
+     or position('portfolio_access_enabled' in pg_get_functiondef('public.qsync_read()'::regprocedure))=0
+     or position('portfolio_access_enabled' in pg_get_functiondef('public.qsync_write_portfolio_v1(text,uuid,text)'::regprocedure))=0
+     or position('portfolio_access_enabled' in pg_get_functiondef('public.alpha_admit_request(text,text)'::regprocedure))=0
      or not exists(select 1 from pg_catalog.pg_trigger where tgrelid='public.user_data'::regclass
        and tgname='qsync_portfolio_compat_insert' and not tgisinternal and tgenabled='O')
      or not exists(select 1 from pg_catalog.pg_trigger where tgrelid='public.user_data'::regclass

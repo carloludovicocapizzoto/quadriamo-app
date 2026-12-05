@@ -54,6 +54,12 @@ const read = async (uid: string) => {
   if (typeof result === 'string') throw new Error(result)
   return result.rows[0].value as Record<string, unknown>
 }
+const admitPortfolio = async (uid: string) => {
+  const result = await asA('authenticated', uid,
+    `select public.alpha_admit_request('rpc/qsync_write_portfolio_v1','${'a'.repeat(64)}') as value`)
+  if (typeof result === 'string') throw new Error(result)
+  return result.rows[0].value as Record<string, unknown>
+}
 
 beforeAll(async () => {
   db = new PGlite({ extensions: { pgcrypto } })
@@ -81,15 +87,50 @@ it('enforces legacy/new writer compatibility, CAS, receipt replay, ownership and
   expect((await write(B, 'qsync_write_v2', '0', b0)).value).toMatchObject({ status: 'applied', revision: '1' })
   expect((await write(C, 'qsync_write_v2', '0', c0)).value).toMatchObject({ status: 'applied', revision: '1' })
 
-  // Migration 007 is additive. Its advertised capability becomes visible only after all guards install.
+  // Migration 007 installs guards and an empty private allowlist in one transaction.
   await db.exec(readFileSync(`${MIGRATIONS}/20261205000700_portfolio_ledger_writer_compat.sql`, 'utf8'))
-  expect(await read(A)).toMatchObject({ portfolioSchema: 1, revision: '2', document: a1 })
+  expect(await read(A)).toMatchObject({ revision: '2', document: a1 })
+  expect((await read(A)).portfolioSchema).toBeUndefined()
+  expect((await read(B)).portfolioSchema).toBeUndefined()
+  expect((await read(C)).portfolioSchema).toBeUndefined()
   expect((await db.query<{ portfolio_schema: number }>(`select portfolio_schema from qsync_private.heads where user_id='${A}'`)).rows[0].portfolio_schema).toBe(0)
   expect((await db.query<{ portfolio_schema: number }>(`select portfolio_schema from qsync_private.heads where user_id='${C}'`)).rows[0].portfolio_schema).toBe(1)
   expect((await read(C)).document).toEqual(c0)
   const writerDefinition = (await db.query<{ definition: string }>(`select pg_get_functiondef('public.qsync_write_portfolio_v1(text,uuid,text)'::regprocedure) definition`)).rows[0].definition.toLowerCase()
   expect(writerDefinition.indexOf('for update')).toBeLessThan(writerDefinition.indexOf('insert into qsync_private.portfolio_writer_context'))
-  expect((await write(C, 'qsync_write_portfolio_v1', '1', c0)).value).toMatchObject({ status: 'rejected', code: 'QSYNC_PORTFOLIO_MARKER_REQUIRED' })
+  expect(writerDefinition.indexOf('portfolio_accounts')).toBeGreaterThan(-1)
+  expect(writerDefinition.indexOf('portfolio_accounts')).toBeLessThan(writerDefinition.indexOf('portfolio_access_enabled'))
+  expect(writerDefinition.indexOf('portfolio_access_enabled')).toBeLessThan(writerDefinition.indexOf('insert into qsync_private.portfolio_writer_context'))
+  expect(await admitPortfolio(A)).toMatchObject({ allowed: false, code: 'QSYNC_PORTFOLIO_ACCESS_DENIED' })
+  expect(await asA('authenticated', A, 'select * from qsync_private.portfolio_accounts')).toMatch(/permission denied|not have permission/)
+  expect(await asA('authenticated', A, `select qsync_private.set_portfolio_access('${A}',true)`)).toMatch(/permission denied|not have permission/)
+  expect((await db.query<{ rls: boolean; authenticated_access: boolean; anon_access: boolean; service_access: boolean }>(`select
+    c.relrowsecurity rls,
+    has_table_privilege('authenticated','qsync_private.portfolio_accounts','SELECT,INSERT,UPDATE,DELETE') authenticated_access,
+    has_table_privilege('anon','qsync_private.portfolio_accounts','SELECT,INSERT,UPDATE,DELETE') anon_access,
+    has_table_privilege('service_role','qsync_private.portfolio_accounts','SELECT,INSERT,UPDATE,DELETE') service_access
+    from pg_class c where c.oid='qsync_private.portfolio_accounts'::regclass`)).rows[0])
+    .toEqual({ rls: true, authenticated_access: false, anon_access: false, service_access: false })
+  expect((await db.query<{ helper_exec: boolean; setter_exec: boolean }>(`select
+    has_function_privilege('authenticated','qsync_private.portfolio_access_enabled(uuid)','execute') helper_exec,
+    has_function_privilege('authenticated','qsync_private.set_portfolio_access(uuid,boolean)','execute') setter_exec`)).rows[0])
+    .toEqual({ helper_exec: false, setter_exec: false })
+
+  // Only an owner-authorized operator can enable A. Pause removes the capability and write gate immediately.
+  await db.query(`select qsync_private.set_portfolio_access('${A}',true)`)
+  expect((await read(A)).portfolioSchema).toBe(1)
+  expect((await read(B)).portfolioSchema).toBeUndefined()
+  await db.exec(`update qsync_private.heads set paused=true where user_id='${A}'`)
+  expect((await read(A)).portfolioSchema).toBeUndefined()
+  expect(await admitPortfolio(A)).toMatchObject({ allowed: false, code: 'QSYNC_PORTFOLIO_ACCESS_DENIED' })
+  expect(await asA('authenticated', A,
+    `select public.qsync_write_portfolio_v1('1','${createOperationId()}','${quote(JSON.stringify(a1))}')`))
+    .toMatch(/QSYNC_PORTFOLIO_ACCESS_DENIED/)
+  await db.exec(`update qsync_private.heads set paused=false where user_id='${A}'`)
+  expect((await read(A)).portfolioSchema).toBe(1)
+  const cDenied = await asA('authenticated', C,
+    `select public.qsync_write_portfolio_v1('1','${createOperationId()}','${quote(JSON.stringify(c0))}')`)
+  expect(cDenied).toMatch(/QSYNC_PORTFOLIO_ACCESS_DENIED/)
   expect((await write(C, 'qsync_write_v2', '1', b0)).value).toMatchObject({ status: 'rejected', code: 'QSYNC_PORTFOLIO_DOWNGRADE_BLOCKED' })
 
   // Ordinary schema-5 edits to the legacy portfolio remain writable until that account is promoted.
@@ -160,8 +201,24 @@ it('enforces legacy/new writer compatibility, CAS, receipt replay, ownership and
   expect((await read(A)).document).toEqual(removed)
   expect((await db.query<{ revision: string }>(`select revision::text from qsync_private.heads where user_id='${A}'`)).rows[0].revision).toBe('8')
 
-  // B can read only B's document and still uses the schema-5 writer after migration; it never receives A's ledger.
-  expect(await read(B)).toMatchObject({ revision: '2', document: b1, portfolioSchema: 1 })
+  // Revocation hides the capability and blocks new ledger writes without clearing the durable marker.
+  await db.query(`select qsync_private.set_portfolio_access('${A}',false)`)
+  expect((await read(A)).portfolioSchema).toBeUndefined()
+  expect((await read(A)).document).toEqual(removed)
+  expect((await db.query<{ portfolio_schema: number }>(`select portfolio_schema from qsync_private.heads where user_id='${A}'`)).rows[0].portfolio_schema).toBe(1)
+  expect(await admitPortfolio(A)).toMatchObject({ allowed: false, code: 'QSYNC_PORTFOLIO_ACCESS_DENIED' })
+  const revokedPortfolio = structuredClone(removed); revokedPortfolio.investments.pac.monthly = 999
+  const revokedWrite = await asA('authenticated', A,
+    `select public.qsync_write_portfolio_v1('8','${createOperationId()}','${quote(JSON.stringify(revokedPortfolio))}')`)
+  expect(revokedWrite).toMatch(/QSYNC_PORTFOLIO_ACCESS_DENIED/)
+  expect((await write(A, 'qsync_write_v2', '8', revokedPortfolio)).value)
+    .toMatchObject({ status: 'rejected', code: 'QSYNC_PORTFOLIO_WRITER_REQUIRED' })
+  const legacyMovement = structuredClone(removed); legacyMovement.transactions.push({ id: 'tx-after-revoke', amount: -5, date: '2026-12-05' })
+  expect((await write(A, 'qsync_write_v2', '8', legacyMovement)).value).toMatchObject({ status: 'applied', revision: '9' })
+
+  // B can read only B's document and still uses the schema-5 writer; it never receives A's ledger/capability.
+  expect(await read(B)).toMatchObject({ revision: '2', document: b1 })
+  expect((await read(B)).portfolioSchema).toBeUndefined()
   const b2 = structuredClone(b1); b2.investments.holdings[0].manualPrice = 115; b2.investments.deposits[0].amount = 1100
   expect((await write(B, 'qsync_write_v2', '2', b2)).value).toMatchObject({ status: 'applied', revision: '3' })
   const isolated = await asA('authenticated', B, `select data from public.user_data where user_id='${A}'`)
@@ -183,6 +240,9 @@ it('enforces legacy/new writer compatibility, CAS, receipt replay, ownership and
 
   // Route admission charges the new writer as a write, and the direct SQL hook verifies its synthetic HMAC contract.
   await db.exec(`insert into alpha_http.gateway_key(secret) values (decode(repeat('11',32),'hex'))`)
+  expect(await admitPortfolio(B)).toMatchObject({ allowed: false, code: 'QSYNC_PORTFOLIO_ACCESS_DENIED' })
+  await db.query(`select qsync_private.set_portfolio_access('${B}',true)`)
+  expect((await read(B)).portfolioSchema).toBe(1)
   const route = 'rpc/qsync_write_portfolio_v1', ts = String(Math.floor(Date.now() / 1000)), bytes = '0'
   const canonical = `${ts}\nPOST\n${route}\n${B}\n${bytes}`
   const sig = (await db.query<{ value: string }>(`select encode(extensions.hmac(convert_to('${canonical}','UTF8'),decode(repeat('11',32),'hex'),'sha256'),'hex') value`)).rows[0].value

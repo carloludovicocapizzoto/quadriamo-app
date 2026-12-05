@@ -36,6 +36,14 @@ it('surfaces a committed rate limit with a retry interval', async () => {
   expect(await reply.json()).toMatchObject({ code: 'PT429', details: { retry_after_seconds: 23 } })
 })
 
+it('maps a closed portfolio account to upgrade instead of an HTTP rate-limit cooldown', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ allowed: false,
+    retry_after_seconds: 0, code: 'QSYNC_PORTFOLIO_ACCESS_DENIED' }), { status: 200 })))
+  const reply = await onRequest({ request: request('rpc/qsync_write_portfolio_v1'), env })
+  expect(reply.status).toBe(403)
+  expect(await reply.json()).toMatchObject({ code: 'QSYNC_UPGRADE_REQUIRED' })
+})
+
 it('forwards only a signed allowlisted request after admission', async () => {
   const remote = vi.fn(async url => String(url).endsWith('/rpc/alpha_admit_request')
     ? new Response(JSON.stringify({ allowed: true }), { status: 200 })
