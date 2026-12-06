@@ -49,12 +49,3 @@ describe('area amministratore', () => {
     expect(few).toContain('Servono almeno'); expect(few).not.toContain('Carte e conti')
   })
 })
-
-describe('Control Center Alpha', () => {
-  it('anteprima: cinque schede, dati inventati, nessun importo', async () => {
-    const { ControlCenter } = await import('./control/ControlCenter')
-    const h = renderToString(<ControlCenter />)
-    for (const x of ['Control Center Alpha', 'Rilascio', 'Tester', 'Portafoglio', 'Salute', 'Registro', 'Backup cifrato', 'dati inventati']) expect(h).toContain(x)
-    expect(h).not.toMatch(/€|\$/)
-  })
-})

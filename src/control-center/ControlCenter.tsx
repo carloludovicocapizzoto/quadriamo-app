@@ -2,9 +2,9 @@
 // i soldi dei tester. Anteprima con dati inventati (&demo=1) oppure collegato alle funzioni server del contratto
 // (docs/CONTROL-CENTER-CONTRATTO.md); finché quelle mancano, dice «non ancora attivo».
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Icon, type IconName } from '../../ui/Icon'
-import { Bars, Stat } from '../panels/kit'
-import { d, dt, sorted } from '../panels/format'
+import { Icon, type IconName } from '../ui/Icon'
+import { Bars, Stat } from '../admin/panels/kit'
+import { d, dt, sorted } from '../admin/panels/format'
 import { ACTION_LABEL, SYNC_LABEL, attempt, cleanHealth, grantPortfolio, markStep, nextStep, portfolioOpen, revokePortfolio,
   type ControlState, type Health } from './model'
 import { sampleControl, sampleHealth } from './sample'
