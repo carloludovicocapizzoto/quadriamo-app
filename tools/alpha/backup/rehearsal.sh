@@ -24,11 +24,11 @@ q -c "create role authenticator;
   alter table storage.objects drop column id, add column id uuid primary key default gen_random_uuid(), add column owner uuid, add column metadata jsonb;
   grant usage on schema storage to anon,authenticated; grant select on storage.buckets to anon,authenticated;
   grant select,insert,update,delete on storage.objects to anon,authenticated;
-  create schema supabase_migrations; create table supabase_migrations.schema_migrations (version text primary key);" >/dev/null
+  create schema supabase_migrations; create table supabase_migrations.schema_migrations (version text primary key, statements text[], name text);" >/dev/null
 for f in $(ls "$MIG" | grep -E '^2026102000.*\.sql$' | sort); do
   [ "${f:0:12}" = "202610200006" ] && q -c "alter table storage.buckets enable row level security" >/dev/null
   sed -E 's/^create extension if not exists pg_cron with schema extensions;[[:space:]]*$//' "$MIG/$f" | q -f - >/dev/null
-  q -c "insert into supabase_migrations.schema_migrations values ('${f%%_*}')" >/dev/null
+  n=${f#*_}; q -c "insert into supabase_migrations.schema_migrations(version,name) values ('${f%%_*}','${n%.sql}')" >/dev/null
 done
 A=50000000-0000-4000-8000-00000000000a; B=50000000-0000-4000-8000-00000000000b
 q -c "insert into auth.users(id,email,aud,role,encrypted_password,recovery_token,phone,raw_user_meta_data)
@@ -59,3 +59,22 @@ cp -R "$BK" "$W/manomesso2"; printf 'x' >> "$W/manomesso2/db.dump.age"
 if "$HERE/restore-test.sh" "$W/manomesso2" "$W/chiave-prova.txt" >/dev/null 2>&1; then echo "STOP: un file cifrato alterato è passato" >&2; exit 1; fi
 echo "OK: manifest e file alterati vengono rifiutati" >&2
 echo "PROVA GENERALE OK" >&2
+
+# Migrazione 007 sullo stesso Alpha finto, con lo script vero (se presente)
+A7="$ROOT/tools/alpha/release/apply-007.sh"
+if [ -x "$A7" ]; then
+  q -c "create schema if not exists cron; create table if not exists cron.job (jobid serial, jobname text, command text, schedule text);
+    insert into cron.job(jobname) select 'quadriamo_alpha_maintenance' where not exists (select 1 from cron.job where jobname='quadriamo_alpha_maintenance');
+    insert into alpha_http.gateway_key(secret) select extensions.gen_random_bytes(32) where not exists (select 1 from alpha_http.gateway_key)" >/dev/null
+  # tutto o niente: se la riga di storia non entra, la 007 non deve lasciare tracce
+  q -c "insert into supabase_migrations.schema_migrations(version,name) values ('20261205000700','occupata')" >/dev/null
+  if "$A7" --ref aaaaaaaaaaaaaaaaaaaa --local "$S" --port 55432 >/dev/null 2>&1; then echo "STOP: 007 partita con storia inattesa" >&2; exit 1; fi
+  q -c "delete from supabase_migrations.schema_migrations where version='20261205000700'" >/dev/null
+  { echo "\\set ON_ERROR_STOP 1"; sed '$d' "$ROOT/supabase/alpha-clean-start/supabase/migrations/20261205000700_portfolio_ledger_writer_compat.sql"
+    echo "insert into supabase_migrations.schema_migrations(version,name) values ('20261020000100','duplicata');"; echo "commit;"; } | q -f - >/dev/null 2>&1 || true
+  [ "$(q -c "select count(*) from pg_attribute where attrelid='qsync_private.heads'::regclass and attname='portfolio_schema'")" = 0 ] \
+    || { echo "STOP: una 007 fallita ha lasciato modifiche" >&2; exit 1; }
+  echo "OK: una 007 fallita non lascia tracce" >&2
+  "$A7" --ref aaaaaaaaaaaaaaaaaaaa --local "$S" --port 55432
+  echo "PROVA 007 OK" >&2
+fi
