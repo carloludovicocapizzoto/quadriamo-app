@@ -2,6 +2,20 @@
 
 Stato: ramo GitHub di revisione, non release.
 
+## Priorità per Carlo — correzione CI/Sheet
+
+Integrare subito, a discrezione di Carlo, il commit [176a62dcc1eec0915315e86f334294c01f602a59](https://github.com/carloludovicocapizzoto/quadriamo-app/commit/176a62dcc1eec0915315e86f334294c01f602a59): corregge il lint bloccante in `Sheet` e mantiene focus all’apertura asincrona, alla chiusura e alla riapertura, con test di focus; nessuna soppressione lint.
+
+Il candidato di protezione è il ramo separato [security/alpha-0.21.0-protection](https://github.com/carloludovicocapizzoto/quadriamo-app/tree/security/alpha-0.21.0-protection), basato sul handoff `2ee759b5e9f747796f22a379948b7e1a21c43f0c`. I riferimenti verificati di `main` Carlo (`fb8eb5ab2b6a77a2f7fe81942dc68d516fdc7337`) e `claude/alpha-0.21-merge` (`6d846dae13f392481ad99e20f53844fc6e0d9e7f`) sono distinti: questo ramo non integra né aggiorna quei riferimenti.
+
+## Sintesi sicurezza e consegna
+
+- Correzioni nel candidato: diagnostica automatica limitata a campi tecnici canonici (senza testo/stack arbitrario o query di data); import CSV con protezione dei valori interpretati come formule; Vite aggiornato a una release corretta; Sheet mantiene il focus. I test sintetici verificano l’assenza del testo di fixture dai report.
+- Verifica sul codice `86ee42749c374b2fd91b424bebd487292260222f`: lint con warning negati PASS; Vitest 1.076/1.076 in 112 file; TypeScript PASS; controlli statici 13/13; build standard e Alpha PASS; E2E standard 94/94 e Alpha 53/53 con backend finto e blocco dell’egress esterno. Sono risultati locali/sintetici, non prove di comportamento live. La prova PostgreSQL nativo a due sessioni resta quella documentata più sotto; i file SQL/runtime interessati sono invariati.
+- Gate di rilascio ancora aperti: backup e restore reali da verificare; migrazione 007 e gateway sul servizio effettivo con autorizzazione per-account e compatibilità old/new writer; QA richiesta, inclusi outbox e dispositivi; stato operativo News/egress se si intende abilitarla; decisioni legali e di prodotto basate sui fatti dell’owner. Il controllo prezzi resta manuale: verifica licenza/attribuzione soltanto prima di riattivare quotazioni automatiche. Nessun gate qui attesta una release.
+- La configurazione GitHub verificata esegue il deploy su push a `main` (e dispatch manuale); nel workflow candidato anche il job è limitato a `main`. I controlli automatici candidati sono su PR verso `main` o avvio manuale; Android è manuale. Questa push del solo branch di protezione non corrisponde a un trigger di deploy. La configurazione GitHub Pages non è esposta dal connector; la verifica autenticata Cloudflare del 5 dicembre mostrava il progetto Pages Alpha senza repository GitHub collegato.
+- Migliorie successive: completare verifica di contrasto e markup, tastiera e tecnologie assistive; la prova automatizzata axe su sei pagine è solo un campione e ha rilevato nodi di contrasto sulla landing e finding di markup in Home. Nessuna certificazione WCAG o prova su dispositivo fisico. Il Control Center resta futuro e separato.
+
 ## Provenienza
 
 - `main` Carlo: `fb8eb5ab2b6a77a2f7fe81942dc68d516fdc7337`.
@@ -21,7 +35,7 @@ Stato: ramo GitHub di revisione, non release.
 - Sul checkpoint di codice `340ab4ed25aab8f69880598a6efa93d4f0ba60cc`: 72/72 test mirati PGlite/gateway/sync, TypeScript e `git diff --check` PASS. Il test locale PostgreSQL 17.12 a due sessioni ha verificato revoca concorrente, retry/CAS e ACK replay; round-trip sintetico `pg_dump → age → pg_restore` PASS solo su loopback, senza dati reali né dump in chiaro su disco.
 - Sul commit precedente `7815eb1f78c607724382d24ffe039a9e34f8447c`: suite Vitest completa 1067/1067 (109 file), `tsc -b`, build standard e build Alpha sintetica PASS; E2E standard 92/92 e Alpha 53/53 con fixture/backend finto e blocco egress esterno. La suite include il contratto PGlite. I test nativi PostgreSQL 17.12 sono riutilizzati perché il solo delta dopo `340ab4e` è documentale e i file SQL/runtime sono byte-identici.
 - Queste prove sono locali e non attestano Cloudflare, Supabase live, canary, QA autenticata, dispositivi iOS/Android, News/Eurostat o licenza CoinGecko. Nessun backup Alpha remoto è stato effettuato o attestato in questo passaggio.
-- Il commit finale descritto nella consegna contiene solo documentazione aggiunta a quel codice; le suite sono state ripetute su quel commit. Un PASS locale non attesta configurazione live e non autorizza da solo migrazioni o rilascio.
+- Il commit finale di consegna aggiunge soltanto questa documentazione al codice verificato su `86ee427`; la suite non viene ripetuta per il solo delta documentale. Un PASS locale non attesta configurazione live e non autorizza da solo migrazioni o rilascio.
 
 ## Backup e ripristino
 
