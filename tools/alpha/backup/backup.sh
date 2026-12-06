@@ -46,6 +46,8 @@ trap 'unset PGPASSWORD' EXIT
 
 DIR="$OUT/alpha-$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$OUT"; chmod 700 "$OUT"; mkdir -m 700 "$DIR"
+DONE=
+trap 'unset PGPASSWORD; [ -n "$DONE" ] || rm -rf "$DIR"' EXIT   # un tentativo fallito non lascia cartelle a metà
 psql_ro() { "$PG/psql" -X -q -At -v ON_ERROR_STOP=1 "$@"; }
 enc() { "$(command -v age)" -r "$RECIPIENT" -o "$DIR/$1"; }
 
@@ -102,4 +104,5 @@ echo "4/4 Impronte e manifest…" >&2
   echo "--- files"; (cd "$DIR" && ls -l ./*.age | awk '{print $9" bytes="$5}')
 } > "$DIR/MANIFEST.txt"
 rm "$DIR/source-catalog.txt"
+DONE=1
 echo "Backup completato: $DIR" >&2
