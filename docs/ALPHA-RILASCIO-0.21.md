@@ -12,6 +12,16 @@ Segue l'«Ordine di rilascio» di `HANDOFF_CARLO.md`. Ogni passo sul cloud parte
   (chiusa a chi non è nell'allowlist, risposta `QSYNC_UPGRADE_REQUIRED`) e lo stesso controllo «app aggiornata» delle
   scritture normali. Non servono impostazioni nuove su Cloudflare.
 
+## Eseguito il 6 dicembre 2026
+- **Gateway ponte pubblicato**: Pages `92f0c616` (sorgente `93e3777`). Cloudflare: 0 file nuovi su 106, cambia solo il
+  gateway. Senza accesso: la strada portafoglio passa da 404 a 401 come le altre; tutto il resto invariato.
+  Pubblicazione precedente per tornare indietro: `7c1b21a2` (`4701c88`).
+- **007 applicata** con `apply-007.sh`: storia 001–007. `verify_ready.sql` passa tutti i controlli tranne l'ultimo,
+  `ALPHA_VERIFY_PRO_NOT_EMPTY`: c'è 1 riga in `public.subscriptions`, già presente nel backup prima della 007
+  (stato `canceled`, mensile, `livemode=false`, scaduta il 6 dicembre). Da chiarire con Federico se tenerla.
+- `check-alpha.sh` (sola lettura): 0 account abilitati, allowlist vuota, 0 promossi, 0 in pausa.
+- Il rilancio di `apply-007.sh` si ferma da solo («storia inattesa»): la 007 non può entrare due volte.
+
 ## Passi
 1. **Gateway ponte.** Pubblicare su Pages `quadriamo-alpha` l'app *identica* a quella online (`4701c88`, ricostruita)
    con il solo gateway candidato. Prima della 007 la nuova strada è comunque rifiutata dal database.
