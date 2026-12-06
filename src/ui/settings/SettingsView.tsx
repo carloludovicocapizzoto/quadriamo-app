@@ -29,7 +29,7 @@ export function SettingsView({ only, wizard = false, extra }: { only: SettingsSe
       </Fragment>
 
       {(errors.length > 0 || msg) && (
-        <div className="save-bar" role="status">
+        <div className={`save-bar${wizard ? ' inline' : ''}`} role="status">
           <span className={errors.length || msg?.bad ? 'bad-text small' : 'good-text small'}>
             <Icon name={errors.length || msg?.bad ? 'alert' : 'check'} size={15} className="inline-ico" />
             {errors.length ? t('settings.errors') : msg?.text}</span>

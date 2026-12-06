@@ -250,6 +250,8 @@ const it: Dict = {
   'settings.startingBalance': 'Saldo iniziale',
   'settings.ruleOk': 'Fa 100%',
   'settings.ruleBad': 'Ogni quota deve essere tra 0 e 100%; totale 100% (ora {n}%)',
+  'settings.ruleOver': 'Totale {n}%: togli {d}% da una parte',
+  'settings.ruleUnder': 'Totale {n}%: mancano {d}% da assegnare',
   'settings.categories': 'Categorie',
   'settings.addCategory': 'Aggiungi categoria',
   'settings.type': 'Tipo',

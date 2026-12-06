@@ -250,6 +250,8 @@ const en = {
   'settings.startingBalance': 'Starting balance',
   'settings.ruleOk': 'Adds up to 100%',
   'settings.ruleBad': 'Each share must be between 0 and 100%; total 100% (now {n}%)',
+  'settings.ruleOver': 'Total {n}%: take {d}% off a share',
+  'settings.ruleUnder': 'Total {n}%: {d}% still to assign',
   'settings.categories': 'Categories',
   'settings.addCategory': 'Add category',
   'settings.type': 'Type',

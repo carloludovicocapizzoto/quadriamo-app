@@ -6,6 +6,8 @@
   align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--surface);
   border-top: 1px solid var(--line); z-index: 6; }
 .settings { padding-bottom: 64px; }
+/* nella configurazione iniziale non c'è la barra in basso: l'avviso sta nel flusso, sotto la sezione, e non copre il totale */
+.save-bar.inline { position: static; padding: var(--s2) 0; background: none; border-top: 0; }
 .fx-code { font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* ---------- Budget, regola e categorie: una riga per voce, i dettagli nel pannello ---------- */

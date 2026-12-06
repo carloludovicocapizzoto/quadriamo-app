@@ -41,7 +41,20 @@ export function Sheet({ open, onClose, title, children, label }: { open: boolean
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', key)
     document.body.classList.add('sheet-open')
-    return () => { document.removeEventListener('keydown', key); document.body.classList.remove('sheet-open') }
+    // tastiera del telefono: su iOS copre la parte bassa della pagina senza spostare gli elementi fissi.
+    // Quanto copre = altezza della finestra meno la parte visibile; il pannello sale di tanto e il campo attivo resta in vista.
+    const vv = window.visualViewport
+    const fit = () => {
+      const kb = vv ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0
+      root.current?.style.setProperty('--kb', `${kb}px`)
+      const a = document.activeElement
+      if (kb && a instanceof HTMLElement && panel.current?.contains(a)) a.scrollIntoView?.({ block: 'nearest' })
+    }
+    vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit); fit()
+    return () => {
+      document.removeEventListener('keydown', key); document.body.classList.remove('sheet-open')
+      vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit)
+    }
   }, [mounted, onClose])
 
   if (!mounted) return null

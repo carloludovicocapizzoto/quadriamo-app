@@ -18,7 +18,8 @@ Segue l'«Ordine di rilascio» di `HANDOFF_CARLO.md`. Ogni passo sul cloud parte
   Pubblicazione precedente per tornare indietro: `7c1b21a2` (`4701c88`).
 - **007 applicata** con `apply-007.sh`: storia 001–007. `verify_ready.sql` passa tutti i controlli tranne l'ultimo,
   `ALPHA_VERIFY_PRO_NOT_EMPTY`: c'è 1 riga in `public.subscriptions`, già presente nel backup prima della 007
-  (stato `canceled`, mensile, `livemode=false`, scaduta il 6 dicembre). Da chiarire con Federico se tenerla.
+  (stato `canceled`, mensile, `livemode=false`, scaduta il 6 dicembre). Federico conferma: è sua, per provare il
+  passaggio Pro → Free con l'account QA D. **Si tiene**: per questo collaudo `ALPHA_VERIFY_PRO_NOT_EMPTY` è un'eccezione nota.
 - `check-alpha.sh` (sola lettura): 0 account abilitati, allowlist vuota, 0 promossi, 0 in pausa.
 - Il rilancio di `apply-007.sh` si ferma da solo («storia inattesa»): la 007 non può entrare due volte.
 

@@ -250,6 +250,8 @@ const es: Dict = {
   'settings.startingBalance': 'Saldo inicial',
   'settings.ruleOk': 'Suma 100 %',
   'settings.ruleBad': 'Cada parte debe estar entre 0 y 100 %; total 100 % (ahora {n} %)',
+  'settings.ruleOver': 'Total {n} %: quita {d} % de una parte',
+  'settings.ruleUnder': 'Total {n} %: faltan {d} % por asignar',
   'settings.categories': 'Categorías',
   'settings.addCategory': 'Añadir categoría',
   'settings.type': 'Tipo',

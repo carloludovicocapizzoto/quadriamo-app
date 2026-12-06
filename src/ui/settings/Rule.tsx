@@ -21,7 +21,12 @@ export function RuleSection({ d: { draft, edit, errors } }: { d: SettingsDraft }
   const check = (
     <p className={`group-foot ${bad ? 'bad-text' : 'good-text'}`}>
       <Icon name={bad ? 'alert' : 'check'} size={15} className="inline-ico" />
-      {bad ? t('settings.ruleBad', { n: decimalText(total, lang) }) : t('settings.ruleOk')}
+      {!bad ? t('settings.ruleOk')
+        : draft.buckets.some(x => x.share < 0 || x.share > 1) ? t('settings.ruleBad', { n: decimalText(total, lang) })
+        // dice cosa fare (togli / mancano), non solo che il totale è sbagliato
+        : total > 100 ? t('settings.ruleOver', { n: decimalText(total, lang), d: decimalText(Math.round((total - 100) * 10) / 10, lang) })
+        : total < 100 ? t('settings.ruleUnder', { n: decimalText(total, lang), d: decimalText(Math.round((100 - total) * 10) / 10, lang) })
+        : t('settings.ruleBad', { n: decimalText(total, lang) })}
     </p>
   )
   const b = open == null ? null : draft.buckets[open]
@@ -47,8 +52,10 @@ export function RuleSection({ d: { draft, edit, errors } }: { d: SettingsDraft }
             <input value={bucketName(b, t)} aria-invalid={!b.name.trim()} onChange={e => edit(s => { s.buckets[open].name = e.target.value || b.id })} /></label>
           <label className="field"><span>{t('settings.share')}</span>
             <input inputMode="decimal" value={shares[open]} aria-invalid={bad}
+                   // toccando il campo si seleziona la quota: la cifra nuova sostituisce lo «0» invece di diventare «01»
+                   onFocus={e => { const el = e.currentTarget; setTimeout(() => el.setSelectionRange(0, el.value.length), 0) }}
                    onChange={e => {
-                     const v = e.target.value
+                     const v = e.target.value.replace(/^0+(?=\d)/, '')
                      setShares(prev => prev.map((x, j) => j === open ? v : x))
                      edit(s => { s.buckets[open].share = (parseDecimal(v) ?? 0) / 100 })
                    }} /></label>
