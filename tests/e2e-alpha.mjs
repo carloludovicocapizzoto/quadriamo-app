@@ -51,6 +51,7 @@ const api = async (path, body) => {
 const remote = user => api(`state?user=${user}`)
 const devices = []
 let n = 0, failed = false
+let updateDiagnostics = null   // aggiornamento PWA: quale parte del controllo non torna (versione, worker, outbox)
 const done = async code => { for (const d of devices) await d.close().catch(() => {}); await server.close(); rmSync(OUT2, { recursive: true, force: true }); rmSync(OUT3, { recursive: true, force: true }); process.exit(code) }
 
 async function device(name, port) {
@@ -96,6 +97,7 @@ async function step(d, name, action, check, seconds = 8) {
       ui: await d.js(`({ ready: !!document.querySelector('.tabbar'), marker: localStorage.getItem('q.sessionEnded') === '1', visible: document.visibilityState })`),
     }))
     // P1: distingue «nessun movimento» da «righe presenti ma non ancora disegnate» (content-visibility: auto fuori dal testo letto)
+    if (updateDiagnostics && name.startsWith('aggiornamento del service worker')) console.error('update diagnostics', JSON.stringify(updateDiagnostics))
     const rows = await d.js(`JSON.stringify({ righe: document.querySelectorAll('.tx-list > li').length, visibile: document.visibilityState })`).catch(() => '')
     console.error(`  ✗ ${n}. ${d.name}: ${name}\n    ${e.message}\n    pagina: ${(await d.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 1200)}\n    movimenti nel DOM: ${rows}`)
     failed = true; await done(1)
@@ -499,7 +501,9 @@ const storedPending = amount => A1.js(`new Promise(resolve => {
     tx.onerror = () => { db.close(); resolve(null) }
   }
 })`)
-await api('fault', { route: 'rpc/qsync_write_v2', kind: 'rate', retryAfter: 15 })
+// 429 persistente finché l'aggiornamento non è controllato: con un 429 una tantum l'app (giustamente) riprova dopo 15 s,
+// e su una macchina lenta l'outbox si svuota prima del controllo. Lo toglie clear-fault subito dopo il passo.
+await api('fault', { route: 'rpc/qsync_write_v2', kind: 'rate', retryAfter: 15, persistent: true })
 let pendingBeforeUpdate = null
 await step(A1, 'il retry 429 conserva un outbox durevole prima dell\'aggiornamento', async () => { await A1.js(`location.hash = '#/'`); await addExpense(A1, '17,31') }, async () => {
   const stored = await storedPending(17.31)
@@ -510,8 +514,11 @@ await step(A1, 'aggiornamento del service worker mantiene lo stesso outbox e il 
   await api('root', { fixture: 'v3' }); await A1.reload(); await sleep(2500); await A1.reload(); await toList(A1)
 }, async () => {
   const stored = await storedPending(17.31)
-  return await A1.js(`!!document.querySelector('meta[name=e2e-build][content="3"]') && ${appReady} && /17,31/.test(document.body.innerText)`)
-    && stored?.pendingId === pendingBeforeUpdate && stored.candidateHasTransaction
+  const page = await A1.js(`(async () => { const r = await navigator.serviceWorker.getRegistration()
+    return { build: document.querySelector('meta[name=e2e-build]')?.content ?? null, ready: ${appReady}, amount: /17,31/.test(document.body.innerText),
+      sw: r ? { installing: !!r.installing, waiting: !!r.waiting, active: r.active?.state ?? null } : null } })()`)
+  updateDiagnostics = { ...page, pendingSame: stored?.pendingId === pendingBeforeUpdate, candidate: !!stored?.candidateHasTransaction }
+  return page?.build === '3' && page.ready && page.amount && stored?.pendingId === pendingBeforeUpdate && stored.candidateHasTransaction
 }, 25)
 await api('clear-fault', { route: 'rpc/qsync_write_v2' })
 await step(A1, 'dopo il retry, il movimento pendente viene applicato una sola volta', null, async () => {
