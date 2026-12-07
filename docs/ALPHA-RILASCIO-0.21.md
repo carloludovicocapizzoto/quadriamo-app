@@ -60,3 +60,12 @@ Le prove locali non dimostrano la sicurezza del cloud: per quello serve il passo
   sincronizzazione, conserva copia locale e coda e lo spiega all'utente.
 - **Da decidere prima della pubblicazione:** in Alpha gli account sono Free e la sezione Investimenti è solo Pro
   (`src/billing/plan.ts:10`), quindi nessuno la vede. Da verificare: valuta proposta in $ nell'onboarding.
+
+## Pubblicazione del 7 dicembre 2026
+- Decisione di Federico, approvata da Carlo: Investimenti visibili con la distinzione Free/Pro, prezzi manuali,
+  abilitazione progressiva (allowlist vuota); chi non è abilitato consulta gli investimenti salvati ma non può
+  aggiungere o cancellare operazioni (`HoldingSheet.tsx`).
+- **0.21.0+366 (`32403a4`) pubblicata in produzione**: Pages `132e59fe`; `quadriamo-alpha.pages.dev/app/` serve
+  `env-C2_aJTXF.js`. Gateway senza accesso invariato (401). Per tornare indietro: Rollback a `92f0c616`.
+- Anteprima `candidato` cancellata (3 pubblicazioni). Restano da togliere, se non servono più: la policy Access della
+  Preview e il Redirect URL `candidato` su Supabase.
