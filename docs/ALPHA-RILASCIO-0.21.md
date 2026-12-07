@@ -48,3 +48,15 @@ Segue l'«Ordine di rilascio» di `HANDOFF_CARLO.md`. Ogni passo sul cloud parte
   e 007 applicata con `ALPHA_READY_SQL` su un Alpha finto.
 - `tests/portfolio-ledger-db.test.ts`, `tests/alpha-gateway.test.ts`, `src/sync/remote.test.ts`: 33/33.
 Le prove locali non dimostrano la sicurezza del cloud: per quello serve il passo 3.
+
+## Collaudo del 7 dicembre 2026 (anteprima `candidato`, protetta da Cloudflare Access)
+- Preview: Secret `ALPHA_GATEWAY_KEY_HEX` copiato dal database con `preview-gateway-key.sh` (mai in chiaro); candidato
+  `0.21.0+366` ripubblicato. Redirect URL di Supabase: aggiunto `https://candidato.quadriamo-alpha.pages.dev/app/*`.
+- Account di prova ricreato confermato; prima dell'abilitazione: head `protected`, protocollo 2, portafoglio → 403.
+- `portfolio-access.sh --on` (solo email «+alpha@»): 1 account abilitato. Prove: acquisto salvato e riletto, due schede
+  senza duplicati, offline → un solo invio alla riconnessione, coda sopravvissuta a update+reload, server e app coerenti
+  (4 operazioni, 17 quote, totale 85). Non provato: swap reale del service worker con una versione nuova in attesa.
+- `--off`: 0 abilitati, 1 promosso (l'account di prova). Nuove scritture portafoglio → 403; l'app sospende la
+  sincronizzazione, conserva copia locale e coda e lo spiega all'utente.
+- **Da decidere prima della pubblicazione:** in Alpha gli account sono Free e la sezione Investimenti è solo Pro
+  (`src/billing/plan.ts:10`), quindi nessuno la vede. Da verificare: valuta proposta in $ nell'onboarding.
