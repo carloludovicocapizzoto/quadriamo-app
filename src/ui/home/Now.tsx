@@ -52,7 +52,6 @@ export function Now({ data, r, today, hasPlan, onLog, onEvent }: { data: AppData
     switch (x.type) {
       case 'late':
         lead = mono(x.event); title = x.event.title; detail = t('now.late', { n: x.days }); peek(x.event.id, x.date)
-        end = <button className="now-act" onClick={ev => { ev.stopPropagation(); tap(); toggleDone(x.event.id, x.date); cheer() }}>{t('now.done')}</button>
         break
       case 'today':
         lead = isActionable(x) ? ico('alert', 'warn') : ico('month')
@@ -103,11 +102,13 @@ export function Now({ data, r, today, hasPlan, onLog, onEvent }: { data: AppData
     }
     return (
       <li key={`${x.type}${i}`} style={{ animationDelay: `${i * 40}ms` }}>
-        <div className="now-row" role="button" tabIndex={0} onClick={() => { tap(); go() }} onKeyDown={e => { if (e.key === 'Enter') { tap(); go() } }}>
+        <button type="button" className="now-row" onClick={() => { tap(); go() }}>
           {lead}
           <span className="now-main"><span>{title}</span>{detail && <small>{detail}</small>}</span>
           {end && <span className="now-end">{end}</span>}
-        </div>
+        </button>
+        {x.type === 'late' && <button type="button" className="now-act" aria-label={`${t('now.done')} · ${x.event.title}`}
+          onClick={() => { tap(); toggleDone(x.event.id, x.date); cheer() }}>{t('now.done')}</button>}
       </li>
     )
   }

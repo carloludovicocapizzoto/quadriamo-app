@@ -1,5 +1,5 @@
 // I dati: copia di sicurezza, esportazione CSV, ripristino e azzeramento; installazione dell'app. Ogni azione è una riga.
-import type { ChangeEvent, ReactNode } from 'react'
+import { useRef, type ChangeEvent, type ReactNode } from 'react'
 import { CUSTOM, FIRST, SPLIT } from '../../engine'
 import { useI18n } from '../../i18n/core'
 import { useStore } from '../../store/context'
@@ -16,6 +16,7 @@ export function DataSection({ d: { data, flash, reset }, wizard, extra }: { d: S
   const { t } = useI18n()
   const { dispatch, lease, storage } = useStore()
   const { showSyncDetails } = useSync()
+  const backupInput = useRef<HTMLInputElement>(null)
   const exportBackup = () => downloadFile('quadriamo-backup', 'json', JSON.stringify(data, null, 2), 'application/json')
   const exportCsv = () => downloadFile('quadriamo-transactions', 'csv', '\ufeff' + toCsv(data, {
     category: id => categoryName(data.settings.categories.find(c => c.id === id), t),
@@ -35,17 +36,22 @@ export function DataSection({ d: { data, flash, reset }, wizard, extra }: { d: S
     if (lease?.scope.kind === 'account' && storage) {
       // con un account il backup sostituisce i dati anche nel cloud e sugli altri dispositivi: si dice cosa sparisce
       // e i dati di adesso restano nell'archivio di recupero della sincronizzazione, da esportare se servono
-      if (!confirm(t('settings.importConfirmAccount', restoreLoss(data, parsed)))) return
+      const reviewed = storage.getSnapshot().state.data
+      if (!reviewed || storage.getSnapshot().cloud?.conflict) { flash(t('cloud.conflict'), true); return }
+      if (!confirm(t('settings.importConfirmAccount', restoreLoss(reviewed, parsed)))) return
       try {
-        await storage.updateCloud(lease, ({ data: current, cloud }) => {
-          cloud.recovery.push({ id: crypto.randomUUID(), at: new Date().toISOString(), reason: 'restore', local: current, remote: null, base: cloud.base?.document ?? null })
-          return { data: parsed, cloud }
-        })
-      } catch { flash(t('settings.importBad'), true); return }
+        await storage.restoreBackup(lease, reviewed, parsed)
+      } catch (error) {
+        if (lease.current()) flash(t(error instanceof Error && error.message === 'portfolio restore unavailable'
+          ? 'cloud.portfolioUpgradeHint' : 'cloud.actionError'), true)
+        return
+      }
     } else {
       if (!confirm(t('settings.importConfirm'))) return
       dispatch({ type: 'replace', data: parsed })
+      try { await storage?.flush() } catch { flash(t('storage.saveError'), true); return }
     }
+    if (lease && !lease.current()) return
     reset(parsed.settings)
     flash(t('settings.importOk'))
   }
@@ -64,8 +70,12 @@ export function DataSection({ d: { data, flash, reset }, wizard, extra }: { d: S
       <ul className="group-list">
         {!wizard && <li><button className="row" onClick={exportBackup}><span className="row-main"><span>{t('settings.export')}</span></span>{chev}</button></li>}
         {!wizard && <li><button className="row" onClick={exportCsv}><span className="row-main"><span>{t('settings.exportCsv')}</span></span>{chev}</button></li>}
-        <li><label className="row"><span className="row-main"><span>{t('settings.import')}</span></span>{chev}
-          <input type="file" accept="application/json,.json" hidden onChange={importBackup} /></label></li>
+        <li>
+          <button type="button" className="row" onClick={() => backupInput.current?.click()}>
+            <span className="row-main"><span>{t('settings.import')}</span></span>{chev}
+          </button>
+          <input ref={backupInput} type="file" accept="application/json,.json" hidden onChange={importBackup} />
+        </li>
       </ul>
       {!wizard && <p className="group-foot"><Icon name="lock" size={14} className="inline-ico" />{t('settings.dataHint')}</p>}
     </section>

@@ -2,7 +2,8 @@
 // (30/10) e regressioni richieste. Una spesa fissa appartiene al periodo della sua scadenza, come quella automatica: il
 // pagamento collegato la conferma con il suo importo vero, senza spostarla di mese e senza contarla due volte. Solo dati sintetici.
 import { describe, expect, it } from 'vitest'
-import { agenda, computeMonth, defaultSettings, linkedOccurrences, nextMonth, periodSummary, rowIssues, type CalEvent, type Settings, type Transaction, type YearMonth } from '.'
+import { agenda, categoryChanges, computeMonth, dailySpending, defaultSettings, forecastMonth, linkedOccurrences, monthReceipt,
+  nextMonth, periodSummary, rowIssues, todayBudget, yearsRange, type CalEvent, type Settings, type Transaction, type YearMonth } from '.'
 
 const affitto: CalEvent = { id: 'aff', kind: 'rent', title: 'Affitto', amount: 400, category: 'fixedCosts', date: '2026-01-30',
   repeat: { every: 1, unit: 'month' }, until: null, done: [], active: true }
@@ -104,6 +105,48 @@ describe('collegamento fra periodi: regressioni', () => {
     const gone = { ...s, events: [] }
     const txs = [...base, pay('2026-11-02', '2026-10-30')]
     expect(computeMonth(nov, txs, gone, today).transactions.some(t => t.id === 'p')).toBe(true)
+  })
+})
+
+describe('il riepilogo usa lo stesso pagamento del mese contabile', () => {
+  it.each(['2026-09-30', '2026-11-02'])('pagamento del %s per ottobre, contato una volta nel grafico e nella ricevuta', date => {
+    const txs = [...base, pay(date, '2026-10-30', 410)]
+    const r = computeMonth(oct, txs, s, today)
+    const days = dailySpending(r)
+    expect(days.at(-1)?.cumulative).toBe(r.spent)
+    expect(days.find(d => d.spent)?.day).toBe('2026-10-30')
+    expect(monthReceipt(oct, txs, s, today).curiosities).toContainEqual({ id: 'priciestDay', date: '2026-10-30', amount: 410 })
+    expect(r.transactions.find(t => t.id === 'p')?.date).toBe(date)
+  })
+
+  it('un affitto pagato in anticipo non si proietta come una spesa variabile giornaliera', () => {
+    const date = '2026-10-02'
+    const txs = [...base, pay(date, '2026-10-30', 410)]
+    const r = computeMonth(oct, txs, s, date)
+    expect(forecastMonth(r, date)).toMatchObject({ spentSoFar: 410, upcoming: 0, variablePerDay: 0, projected: 410 })
+    expect(dailySpending(r)[1].spent).toBe(410)
+    expect(categoryChanges(oct, txs, s, date, 1, true)).toEqual([])
+    expect(todayBudget(r, s, date).spent).toBe(0)
+  })
+
+  it('una scadenza oltre il confine del periodo resta in previsione al suo importo reale', () => {
+    const txs = [...base, pay('2026-11-02', '2026-10-30', 410)]
+    const date = '2026-10-28'
+    const r = computeMonth(oct, txs, s, date)
+    expect(forecastMonth(r, date)).toMatchObject({ spentSoFar: 0, upcoming: 410, projected: 410 })
+    expect(forecastMonth(computeMonth(oct, txs, s, '2026-10-31'), '2026-10-31')).toMatchObject({ spentSoFar: 410, projected: 410 })
+  })
+
+  it('un collegamento scaduto non trasforma una spesa variabile in una fissa', () => {
+    const date = '2026-10-02'
+    const r = computeMonth(oct, [...base, pay(date, '2026-10-30', 410)], { ...s, events: [] }, date)
+    expect(forecastMonth(r, date)).toMatchObject({ spentSoFar: 410, variablePerDay: 205 })
+  })
+
+  it('comprende il nuovo anno del budget per uno stipendio di dicembre e un pagamento anticipato', () => {
+    const date = '2026-12-28'
+    expect(yearsRange([], { ...s, monthStartDay: 27 }, date)).toEqual([2026, 2027])
+    expect(yearsRange([pay(date, '2027-01-30')], s, date)).toEqual([2026, 2027])
   })
 })
 

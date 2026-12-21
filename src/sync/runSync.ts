@@ -36,7 +36,9 @@ export async function runSync({ lease, storage, read, write, sleep }: SyncJob): 
     const timer = setTimeout(() => { lease.signal.removeEventListener('abort', aborted); ok() }, ms)
     lease.signal.addEventListener('abort', aborted, { once: true }); if (lease.signal.aborted) aborted()
   }))
-  for (let attempt = 0; attempt < 3; attempt++) {
+  let verifyReplay = false
+  for (let attempt = 0; attempt < 3 || verifyReplay; attempt++) {
+    verifyReplay = false
     lease.assert(); await storage.flush(); await storage.refresh(); await storage.flush(); lease.assert()
     if (storage.getSnapshot().cloud?.conflict) return 'conflict'
     try {
@@ -133,6 +135,9 @@ export async function runSync({ lease, storage, read, write, sleep }: SyncJob): 
         return { data: merged.document, cloud }
       })
       const status = storage.getSnapshot().cloud!.status
+      // Una ricevuta ripetuta conferma la scrittura passata, ma nel frattempo un altro dispositivo
+      // può aver già aggiornato il budget. Rileggilo una volta anche se l'ultimo tentativo è il terzo.
+      if (status === 'ok' && receipt.replay && attempt < 3) { verifyReplay = true; continue }
       if (status === 'ok' || status === 'conflict') return status
     } catch (e) {
       lease.assert()
@@ -206,7 +211,7 @@ export async function runSync({ lease, storage, read, write, sleep }: SyncJob): 
             || usesPortfolioLedgerV1(cloud.pending?.document) || usesPortfolioLedgerV1(cloud.pending?.localAtStart) } })); return status
       }
       if (!retryable(e)) throw e
-      if (attempt === 2) return 'pending'
+      if (attempt >= 2) return 'pending'
     }
     if (attempt < 2) await wait(250 * 2 ** attempt + Math.floor(Math.random() * 100))
   }

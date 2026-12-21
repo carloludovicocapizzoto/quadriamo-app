@@ -1,6 +1,6 @@
 // Ingresso: tutto quello che viene prima dell'app (caricamento, email confermata, nuova password, benvenuto e accesso,
 // configurazione iniziale, primo budget). Quando l'app è pronta mostra i figli.
-import { useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { demoAppData } from '../demo'
 import { fromSiteAccount, ENTRY } from '../entry'
 import { todayIso } from '../engine'
@@ -14,10 +14,12 @@ import { LoginScreen } from '../ui/LoginScreen'
 import { ConfirmedScreen, Gate, Splash } from '../ui/Gate'
 import { guessCurrency } from '../ui/names'
 import { Onboarding } from '../ui/Onboarding'
-import { SetupWizard } from '../ui/SetupWizard'
 
 import { EntryContext } from './entryContext'
 import { ENV } from '../env'
+
+// Il percorso iniziale con tutte le impostazioni serve una volta sola per account.
+const SetupWizard = lazy(() => import('../ui/SetupWizard').then(m => ({ default: m.SetupWizard })))
 
 export function Entry({ children }: { children: ReactNode }) {
   const { lang } = useI18n()
@@ -33,7 +35,7 @@ export function Entry({ children }: { children: ReactNode }) {
   const [confirmed, setConfirmed] = useState(() => ENTRY.get('confirmed') === '1' && !isStandalone())
   const inSetup = setupPending.get()
   // nuovo account senza dati su questo dispositivo: si crea il budget e parte la configurazione
-  const newAccount = !data && state.loaded && !!sync.user && inSetup
+  const newAccount = !data && state.loaded && sync.ready && !sync.recovery && !!sync.user && inSetup
   useEffect(() => { if (newAccount && !sync.inviteSetup) dispatch({ type: 'replace', data: createInitial(guessCurrency(), todayIso(), 1) }) }, [newAccount, sync.inviteSetup, dispatch])
 
   if (!state.loaded || !sync.ready) return <Splash />
@@ -53,7 +55,11 @@ export function Entry({ children }: { children: ReactNode }) {
   if (sync.enabled && !sync.user && !sync.isolatedPreview) return <Gate hasData={!!data} onLocal={startLocal} onDemo={demo} />
   if (!sync.enabled && !data) return <Gate hasData={false} onLocal={startLocal} onDemo={demo} />
 
-  if (data && inSetup && !data.demo) return <PreApp><SetupWizard onDone={() => { setupPending.clear(); refresh(); window.scrollTo(0, 0) }} /></PreApp>
+  if (data && inSetup && !data.demo) return (
+    <Suspense fallback={<Splash />}>
+      <PreApp><SetupWizard onDone={() => { setupPending.clear(); refresh(); window.scrollTo(0, 0) }} /></PreApp>
+    </Suspense>
+  )
   if (data && authOpen && sync.enabled && !sync.user) return <PreApp><LoginScreen footer={<BackLink onClick={() => setAuthOpen(false)} />} /></PreApp>
   if (!data) {
     return <PreApp><Onboarding onStart={(currency, startDay) => dispatch({ type: 'replace', data: createInitial(currency, today, startDay) })} onDemo={demo} /></PreApp>

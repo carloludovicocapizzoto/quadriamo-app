@@ -90,6 +90,22 @@ await step('Inizia porta alla configurazione', async () => {
   await click(byText('/browser/i'))
 }, has('/Chi sei/'))
 await step('scelgo «Studente fuori sede»', () => click(`document.querySelector('.persona-row')`), `!${has('/Chi sei/')}`)
+const rentField = '.salary-step .field:nth-of-type(2) input'
+await step('l’anteprima studente divide i 600 euro rimasti dopo l’affitto', async () => {
+  await click(`document.querySelector('.step-nav .btn.primary')`); await sleep(350)
+  await setField('.salary-input', '900')
+  await setField(rentField, '300')
+}, `[...document.querySelectorAll('.salary-preview li b')].map(e => parseInt(e.innerText, 10)).join(',') === '270,210,120,0'`)
+await step('un affitto negativo blocca la conferma', () => setField(rentField, '-4'),
+  `document.querySelector('.step-nav .btn.primary').disabled && !!document.querySelector('.salary-step [role=alert]')`)
+await step('tornando al passaggio ritrovo l’ultimo affitto valido', async () => {
+  await click(`document.querySelector('.step-nav .btn:not(.primary)')`); await sleep(350)
+  await click(`document.querySelector('.step-nav .btn.primary')`)
+}, `document.querySelector('${rentField}')?.value === '300'`)
+await step('posso anche partire con gli importi vuoti', async () => {
+  await setField(rentField, '')
+  await setField('.salary-input', '')
+}, `!document.querySelector('.salary-preview') && !document.querySelector('.step-nav .btn.primary').disabled`)
 // i passaggi della configurazione: avanti fino all'app (le scelte di partenza vanno bene)
 await step('completo la configurazione', async () => {
   for (let i = 0; i < 14 && !(await js(`!!document.querySelector('.tabbar')`)); i++) {
@@ -103,6 +119,15 @@ await step('il pannello nuovo movimento riceve il focus', async () => {
   await js(`document.querySelector('.tab-add')?.focus()`)
   await click(`document.querySelector('.tab-add')`)
 }, `(() => { const d=document.querySelector('.bs[role=dialog]'); return !!d && d.contains(document.activeElement) })()`)
+const sheetTab = async (backwards = false) => {
+  const key = { key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers: backwards ? 8 : 0 }
+  await cdp('Input.dispatchKeyEvent', { type: 'keyDown', ...key })
+  await cdp('Input.dispatchKeyEvent', { type: 'keyUp', ...key })
+}
+await step('Maiusc+Tab dal pannello porta all’ultimo comando', () => sheetTab(true),
+  `document.activeElement?.matches('.bs-root.open .btn.primary')`)
+await step('Tab dall’ultimo comando resta nel pannello e torna al primo', () => sheetTab(),
+  `document.activeElement === document.querySelector('.bs-root.open button[aria-label="Chiudi"]')`)
 await step('Esc chiude il pannello e restituisce il focus al pulsante', async () => {
   await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
   await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 })
@@ -318,9 +343,11 @@ await step('Profilo → Centro notifiche: una notifica arrivata si archivia', as
 
 console.log('Abbonamenti, documenti, ricevuta')
 // imposta il valore di un campo come lo farebbe React (evento input), poi lo conferma (change)
-const setField = (sel, v) => js(`(() => { const el = document.querySelector('${sel}'); if (!el) return false
+function setField(sel, v) {
+  return js(`(() => { const el = document.querySelector('${sel}'); if (!el) return false
   Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value').set.call(el, ${JSON.stringify(v)})
   el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); return true })()`)
+}
 const inDays = n => {
   const d = new Date()
   d.setDate(d.getDate() + n)

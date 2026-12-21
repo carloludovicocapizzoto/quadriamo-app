@@ -87,7 +87,7 @@ const runMode = async (server, hasNews) => {
     await c.js(`document.querySelectorAll('.tabbar > button:not(.tab-add)')[${i}].click()`)
     await until(() => c.js(`document.querySelectorAll('.tabbar > button:not(.tab-add)')[${i}]?.getAttribute('aria-current')==='page'`)); await stableLayout('.tabbar')
     const hash = await c.js('location.hash')
-    const wanted = ['#/', '#/news', '#/analysis/month', '#/profile'][i]
+    const wanted = ['#/', '#/news', '#/analysis', '#/profile'][i]
     if (hash !== wanted && !(wanted === '#/' && hash === '')) throw Error(`tab ${i} did not navigate: ${hash} expected ${wanted}`)
     if (i === 1 && !hasNews) {
       await until(() => c.js("!!document.querySelector('.news2 .news-section .faq li details summary')"))

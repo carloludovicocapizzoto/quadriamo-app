@@ -1,5 +1,6 @@
 // Le azioni che cambiano i dati: funzioni pure, testate in state.test.ts. Le azioni dell'utente alimentano lo slancio.
 import { seedRules, withDay, type Investments } from '../engine'
+import { rebaseTransaction } from '../engine/transactionFx'
 import { deleteCategory } from './categories'
 import { migrate } from './migrate'
 import { newId, widenFirstMonth } from './model'
@@ -42,8 +43,11 @@ function reduce(state: State, a: Action): State {
     case 'deleteTx':
       return { ...state, data: { ...d, transactions: d.transactions.filter(t => t.id !== a.id),
                                  deleted: { ...d.deleted, [a.id]: at } } }
-    case 'setSettings':
-      return { ...state, data: { ...d, settings: a.settings, settingsUpdatedAt: at } }
+    case 'setSettings': {
+      const from = d.settings.currency, to = a.settings.currency
+      const transactions = from === to ? d.transactions : d.transactions.map(tx => rebaseTransaction(tx, from, to))
+      return { ...state, data: { ...d, transactions, settings: a.settings, settingsUpdatedAt: at } }
+    }
     case 'deleteCategory': {
       // mai un'eliminazione implicita: se la richiesta non è valida (destinazione mancante o di un altro tipo) non cambia niente
       const next = deleteCategory(d, a.id, a.moveTo, at)
@@ -80,18 +84,25 @@ function reduce(state: State, a: Action): State {
       return { ...state, data: { ...d, inbox: (d.inbox ?? []).map(i => i.id === a.item.id ? a.item : i) } }
     case 'confirmInbox':
     case 'ignoreInbox': {
+      // Durante una conferma di gruppo un'altra azione può aver già gestito parte delle righe.
+      const requested = new Set(a.ids)
+      if (a.type === 'confirmInbox' && (a.ids.length !== a.txs.length || requested.size !== a.ids.length)) return state
+      const pending = new Set((d.inbox ?? []).filter(i => requested.has(i.id)).map(i => i.id))
+      if (requested.size && !pending.size) return state
       const done = { ...d.importDone }
-      for (const i of d.inbox ?? []) if (a.ids.includes(i.id)) done[i.fingerprint] = at
+      for (const i of d.inbox ?? []) if (pending.has(i.id)) done[i.fingerprint] = at
       let settings = d.settings, settingsUpdatedAt = d.settingsUpdatedAt
       let transactions = d.transactions
       if (a.type === 'confirmInbox') {
-        const txs = a.txs.map(tx => ({ ...tx, updatedAt: at }))
+        const txs = a.txs.filter((_, index) => pending.has(a.ids[index])).map(tx => ({ ...tx, updatedAt: at }))
+        const ids = new Set(txs.map(tx => tx.id))
+        if (ids.size !== txs.length || d.transactions.some(tx => ids.has(tx.id))) return state
         transactions = [...transactions, ...txs]
         for (const tx of txs) settings = widenFirstMonth(settings, tx)
         if (a.rule) { settings = { ...settings, rules: [...(settings.rules ?? seedRules()), a.rule] }; settingsUpdatedAt = at }
       }
       return { ...state, data: { ...d, settings, settingsUpdatedAt, transactions, importDone: done,
-                                 inbox: (d.inbox ?? []).filter(i => !a.ids.includes(i.id)) } }
+                                 inbox: (d.inbox ?? []).filter(i => !requested.has(i.id)) } }
     }
     case 'togglePayday': {
       const cur = d.payday?.[a.month] ?? []

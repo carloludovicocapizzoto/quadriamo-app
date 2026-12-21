@@ -8,7 +8,7 @@ import { Group, Row } from '../kit/List'
 import { useI18n } from '../../i18n/core'
 import type { AppData } from '../../store/state'
 import { Icon } from '../Icon'
-import { tap, useCountUp } from '../kit/motion'
+import { tap } from '../kit/motion'
 import { Money } from '../kit/Money'
 import { Meter } from '../kit/Meter'
 import { Empty } from '../kit/Empty'
@@ -64,7 +64,8 @@ export function HomeScreen({ data, r, today, streak, onAdd, onOpen, onAll }: {
   const essI = Math.max(0, r.buckets.findIndex(b => b.bucket.id === 'essentials'))
   const [heroI, setHeroI] = useState(essI)
   const ess = r.buckets[heroI] ?? r.buckets[essI]
-  const left = useCountUp(ess?.remaining ?? 0)
+  // Il valore deve corrispondere subito alla parte selezionata, anche durante una sincronizzazione.
+  const left = ess?.remaining ?? 0
   const swipe = useRef<{ x: number; done: boolean } | null>(null)
   const step = (d: number) => { tap(); setHeroI(i => (i + d + r.buckets.length) % r.buckets.length) }
   const [peek, setPeek] = useState<Peek>(null)
@@ -72,8 +73,10 @@ export function HomeScreen({ data, r, today, streak, onAdd, onOpen, onAll }: {
   // il Piano del mese (Alpha, VITE_FLAGS=monthly-plan): sotto il numero grande, quanto è disponibile davvero e
   // l'avviso se le entrate previste non bastano. Il numero grande resta quello delle parti (scelta di Carlo, 2/12).
   const plan = useMemo(() => ENV.flags.monthlyPlan ? monthPlanning(r, s, today) : null, [r, s, today])
-  // con il piano (planVersion 1) il mese d'inizio ha già i saldi di partenza anche prima del primo stipendio
-  const hasPlan = ENV.flags.monthlyPlan ? !!plan : budget.parts.length > 0 && (r.income > 0 || s.planVersion === 1)
+  // Gli archivi precedenti al Piano e la demo hanno saldi reali anche senza reddito previsto.
+  const hasPlan = !!plan || (budget.parts.length > 0 && (
+    r.income > 0 || s.planVersion === 1 || r.buckets.some(b => b.carriedOver !== 0)
+  ))
   const grid = useRef<HTMLDivElement>(null)
   useMasonry(grid, hasPlan)
   const day = date(today, { weekday: 'long', day: 'numeric', month: 'long' })
@@ -83,7 +86,7 @@ export function HomeScreen({ data, r, today, streak, onAdd, onOpen, onAll }: {
 
   // i quattro blocchi: vivono qui perché aprono il dettaglio della parte
   const blocks = (
-    <div className="blocks" style={{ ['--n' as string]: r.buckets.length + (merged ? 0 : 1) }}>
+    <div className="blocks">
         {r.buckets.map((b, i) => {
           const withSav = merged && b.bucket.id === 'investments'
           const remaining = b.remaining + (withSav ? sav.balance : 0), available = b.available + (withSav ? sav.start : 0)
@@ -110,9 +113,9 @@ export function HomeScreen({ data, r, today, streak, onAdd, onOpen, onAll }: {
   // senza entrate niente da dividere: niente quattro parti a zero (come il numero del giorno)
   // le parti stanno fisse accanto al numero (scelta di Carlo, 3 dicembre 2026): non più tra i widget sotto «Adesso»
   const pinParts = hasPlan && ids.includes('parts')
-  // La Home e il widget «Oggi» mostrano disponibilità giornaliera effettiva, mai reddito atteso.
-  const daily = hasPlan ? budget.left : 0
-  const ctx = { data, r, today, streak, parts: hasPlan ? blocks : null, daily, onOpen, onAll, onEvent: (id: string, date: string) => setPeek({ id, date }) }
+  // La Home mostra il residuo aggiornato. Il confronto con le spese di oggi usa il budget del mattino.
+  const ctx = { data, r, today, streak, parts: hasPlan ? blocks : null, daily: hasPlan ? budget.allowance : 0,
+    spentToday: budget.spent, onOpen, onAll, onEvent: (id: string, date: string) => setPeek({ id, date }) }
   // il posto del widget: porta la taglia e, sul computer, si trascina dalla maniglia per cambiare l'ordine
   const slot = (id: WidgetId) => (
     <div key={id} className={`w-slot size-${sizeOf(s, id)}${isFav(s, id) ? ' fav' : ''}${drag === id ? ' dragging' : ''}${over === id && drag !== id ? ' over' : ''}`}
@@ -129,7 +132,7 @@ export function HomeScreen({ data, r, today, streak, onAdd, onOpen, onAll }: {
       {/* la data e, accanto, il pulsante per scegliere e riordinare i widget: sempre a portata, non in fondo alla pagina */}
       <div className="home-head">
         <p className="home-date">{day.charAt(0).toUpperCase() + day.slice(1)}</p>
-        <button className="btn small-btn home-edit" aria-label={t('hw.edit')} onClick={() => { tap(); setEdit(true) }}>
+        <button className="btn small-btn home-edit" aria-label={`${t('hw.editBtn')} · ${t('hw.edit')}`} onClick={() => { tap(); setEdit(true) }}>
           <Icon name="edit" size={16} />{t('hw.editBtn')}</button>
       </div>
 
@@ -151,7 +154,7 @@ export function HomeScreen({ data, r, today, streak, onAdd, onOpen, onAll }: {
         </button>
         {/* quale parte si sta guardando: un trattino per parte, quello scelto più lungo e scuro (non solo il colore) */}
         <span className="hero-dots" aria-hidden="true">{r.buckets.map((b, i) => <i key={b.bucket.id} className={i === heroI ? 'on' : ''} />)}</span>
-        {hasPlan && <HomeDailyMetric value={daily} currency={cur} />}
+        {hasPlan && <HomeDailyMetric value={budget.left} currency={cur} />}
         {plan && <div className="plan-availability" data-testid="plan-availability">
           <p className="plan-availability-line"><span>{t('plan.availableShort')}</span> <Money value={plan.actualAvailable} currency={cur} /></p>
           {plan.shortfall > 0 && <p role="alert" data-testid="plan-alert" className="bad-text">{t('plan.shortfall')} <Money value={plan.shortfall} currency={cur} /></p>}

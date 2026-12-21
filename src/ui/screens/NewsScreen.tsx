@@ -14,6 +14,7 @@ import { ENV } from '../../env'
 import { publicHttps } from '../../../supabase/functions/_shared/alpha-news-policy'
 import { NewsCover } from '../NewsCover'
 import { cloudFeature } from '../../features'
+import { useSync } from '../../sync/context'
 
 
 /**
@@ -24,6 +25,8 @@ import { cloudFeature } from '../../features'
  */
 export function NewsScreen({ onAction }: { onAction: (a: NonNullable<Tip['action']>) => void }) {
   const { t, lang } = useI18n()
+  const { isolatedPreview } = useSync()
+  const feedEnabled = cloudFeature('news') && !isolatedPreview
   const [hub, setHub] = useState<HubItem[] | null | undefined>(undefined)
   const [legacy, setLegacy] = useState<NewsItem[] | null>(null)
   const [filter, setFilter] = useState<NewsFilter>(loadFilter)
@@ -41,18 +44,18 @@ export function NewsScreen({ onAction }: { onAction: (a: NonNullable<Tip['action
 
   useEffect(() => {
     let alive = true
-    if (!cloudFeature('news')) return                    // nell'Alpha il servizio delle notizie non c'è: restano i consigli
+    if (!feedEnabled) return
     void loadHub(lang, tick > 0).then(async h => {
       if (!alive) return
       setNow(Date.now()); setHub(h)
       if (!h) { const old = await loadNews(lang); if (alive) setLegacy(old) }
     })
     return () => { alive = false }
-  }, [lang, tick])
+  }, [lang, tick, feedEnabled])
 
   const q = query.trim()
   const active = activeCount(filter)
-  const narrowed = active > 0 || q.length > 1
+  const narrowed = !!hub && (active > 0 || q.length > 1)
   // i filtri valgono sempre (anche la lingua di partenza): le sezioni o l'elenco nascono dai contenuti che li passano
   const base = useMemo(() => (hub ? applyFilter(hub, filter, lang) : []), [hub, filter, lang])
   const sections = useMemo(() => (now && !narrowed ? buildSections(base, now, lang, interests, topics) : []), [base, now, narrowed, lang, interests, topics])
@@ -70,7 +73,7 @@ export function NewsScreen({ onAction }: { onAction: (a: NonNullable<Tip['action
   return (
     <div className="screen news2">
       <div className="sec-head"><h1 className="screen-title">{t('nav.news')}</h1>
-        <button className="icon-btn ghost" onClick={() => { tap(); setHub(undefined); setTick(x => x + 1) }} aria-label={t('news.refresh')}><Icon name="refresh" size={20} /></button></div>
+        {feedEnabled && <button className="icon-btn ghost" onClick={() => { tap(); setHub(undefined); setTick(x => x + 1) }} aria-label={t('news.refresh')}><Icon name="refresh" size={20} /></button>}</div>
 
       {/* una riga sola: la ricerca e, a destra, i filtri (con quanti sono attivi) */}
       {hub && <div className="tools">
@@ -82,7 +85,7 @@ export function NewsScreen({ onAction }: { onAction: (a: NonNullable<Tip['action
         </button>
       </div>}
 
-      {!cloudFeature('news') ? <p className="muted news-empty">{t('news.notInAlpha')}</p>
+      {isolatedPreview ? null : !feedEnabled ? <p className="muted news-empty">{t('news.notInAlpha')}</p>
         : hub === undefined ? <div className="news-loading">{[0, 1, 2, 3].map(i => <div key={i} className="skel"><span /><span /></div>)}</div>
         : hub ? (narrowed
           ? <>
@@ -99,7 +102,7 @@ export function NewsScreen({ onAction }: { onAction: (a: NonNullable<Tip['action
       </section> })()}
 
       {/* senza il servizio delle notizie (Alpha) o senza notizie scaricate: i consigli, con il loro titolo */}
-      {!narrowed && (hub ? cur === 'tips' : hub === null || !cloudFeature('news')) && <section key="tips" className={`news-section${dir ? ` sec-${dir}` : ''}`}>
+      {!narrowed && (hub ? cur === 'tips' : hub === null || !feedEnabled) && <section key="tips" className={`news-section${dir ? ` sec-${dir}` : ''}`}>
         {!hub && <h2 className="sec-title">{t('news.sec.tips')}</h2>}
         <Tips lang={lang} onAction={onAction} />
       </section>}
@@ -109,7 +112,7 @@ export function NewsScreen({ onAction }: { onAction: (a: NonNullable<Tip['action
       <Sheet open={filtersOpen} onClose={() => setFiltersOpen(false)} title={t('news.filters')}>
         {filtersOpen && <FiltersPanel value={filter} lang={lang} onApply={apply} onCancel={() => setFiltersOpen(false)} />}
       </Sheet>
-      <Sheet open={!!open} onClose={() => setOpen(null)}>{open && <StoryDetail story={open} now={now} />}</Sheet>
+      <Sheet open={!!open} onClose={() => setOpen(null)} label={open?.lead.title}>{open && <StoryDetail story={open} now={now} />}</Sheet>
     </div>
   )
 }

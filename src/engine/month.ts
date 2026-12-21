@@ -80,32 +80,53 @@ export function validLink(t: Transaction, s: Settings): Occurrence | null {
   return c.type !== 'income' && c.type !== 'unknown' && c.type != null && c.amountIn != null && Number.isFinite(c.amountIn) && c.amountIn > 0 ? o : null
 }
 
-/**
- * Movimenti che appartengono al mese: per data; un pagamento collegato a una spesa fissa nel periodo della scadenza che paga,
- * come la volta automatica che sostituisce (la spesa fissa appartiene al suo periodo, il pagamento ne dà l'importo vero).
- * Così spostare la data del pagamento al mese dopo non toglie la spesa al mese della scadenza né la conta due volte (P1 #19).
- */
-function transactionsOf(ym: YearMonth, all: Transaction[], s: Settings): Transaction[] {
-  const key = ymKey(ym)
-  return all.filter(t => {
-    if(s.planVersion===1 && s.balanceDate && t.date && t.date<s.balanceDate) return false // already included in the opening cash snapshot
-    const date = validLink(t, s)?.date ?? t.date
-    return date && ymKey(monthOf(date, s.monthStartDay)) === key
-  })
+interface TransactionIndex {
+  months: Map<string, ClassifiedTx[]>
+  linked: Set<string>
+  firstPayment: Map<string, string>
 }
 
-// per elenco di movimenti e impostazioni: ogni modifica crea un elenco nuovo (reducer, sincronizzazione), come per monthCache
-const linkedCache = new WeakMap<Transaction[], WeakMap<Settings, Set<string>>>()
+// Come monthCache: reducer e sincronizzazione creano un nuovo elenco o nuove impostazioni a ogni modifica.
+// Un solo passaggio sullo storico, anche quando il riporto richiede di calcolare molti mesi.
+const indexed = new WeakMap<Transaction[], WeakMap<Settings, TransactionIndex>>()
+function transactionIndex(all: Transaction[], s: Settings): TransactionIndex {
+  let bySettings = indexed.get(all)
+  if (!bySettings) { bySettings = new WeakMap(); indexed.set(all, bySettings) }
+  const cached = bySettings.get(s)
+  if (cached) return cached
+
+  const months = new Map<string, ClassifiedTx[]>()
+  const firstPayment = new Map<string, string>()
+  for (const t of all) {
+    if (!t.date) continue
+    const link = validLink(t, s)
+    if (link) {
+      const key = occurrenceKey(link.eventId, link.date)
+      const first = firstPayment.get(key)
+      if (first == null || t.id < first) firstPayment.set(key, t.id)
+    }
+    // Un pagamento già compreso nel saldo iniziale conferma la scadenza ma non si addebita di nuovo.
+    if (s.planVersion === 1 && s.balanceDate && t.date < s.balanceDate) continue
+    // P1 #19: il pagamento sostituisce la spesa prevista nel periodo della scadenza, con l'importo reale.
+    const period = ymKey(monthOf(link?.date ?? t.date, s.monthStartDay))
+    const entries = months.get(period) ?? []
+    entries.push({ ...classify(t, s), linkedDue: link?.date })
+    months.set(period, entries)
+  }
+  const index = { months, linked: new Set(firstPayment.keys()), firstPayment }
+  bySettings.set(s, index)
+  return index
+}
+
 /** Le volte delle spese fisse già pagate da un movimento collegato valido: non generano il pagamento automatico. */
 export function linkedOccurrences(all: Transaction[], s: Settings): Set<string> {
-  let bySettings = linkedCache.get(all)
-  if (!bySettings) { bySettings = new WeakMap(); linkedCache.set(all, bySettings) }
-  let hit = bySettings.get(s)
-  if (!hit) {
-    hit = new Set(all.flatMap(t => { const o = validLink(t, s); return o ? [occurrenceKey(o.eventId, o.date)] : [] }))
-    bySettings.set(s, hit)
-  }
-  return hit
+  return transactionIndex(all, s).linked
+}
+
+/** Mantiene il giorno reale nel mese. Per anticipi e ritardi fuori periodo usa la scadenza nel grafico e nei riepiloghi. */
+export function budgetDate(t: ClassifiedTx, period: MonthResult['period']): string | null {
+  if (t.date && t.date >= period.start && t.date <= period.end) return t.date
+  return t.linkedDue ?? t.date
 }
 
 /**
@@ -178,8 +199,13 @@ export function rowIssues(t: ClassifiedTx, s: Settings, all?: Transaction[]): Ch
   if (t.amount != null && t.amountIn == null) out.push('missingFx')
   // un movimento collegato a una volta è quella volta, non un doppione; lo è il secondo collegato alla stessa volta
   const link = validLink(t, s)
-  if (link ? !!all?.some(x => x.id !== t.id && x.id < t.id && validLink(x, s) && x.occurrence!.eventId === link.eventId && x.occurrence!.date === link.date)
-      : t.category && t.amount != null && budgetEvents(s).some(e => e.category === t.category && e.amount === t.amount && (!t.date || countsInPlan(e,t.date)))) out.push('recurringDuplicate')
+  if (link && all) {
+    const first = transactionIndex(all, s).firstPayment.get(occurrenceKey(link.eventId, link.date))
+    if (first != null && first < t.id) out.push('recurringDuplicate')
+  } else if (!link && t.category && t.amount != null &&
+      budgetEvents(s).some(e => e.category === t.category && e.amount === t.amount && (!t.date || countsInPlan(e,t.date)))) {
+    out.push('recurringDuplicate')
+  }
   return out
 }
 
@@ -208,26 +234,41 @@ export function computeMonth(
   ym: YearMonth, all: Transaction[], s: Settings, today: string,
   carriedOver?: Record<string, number>, cache: Map<string, MonthResult> = monthCache(all, s, today),
 ): MonthResult {
-  const key = ymKey(ym)
-  const normal = !carriedOver   // con un riporto passato a mano il risultato non va in cache
-  const hit = cache.get(key)
-  if (hit && normal) return hit
+  if (carriedOver) return calculateMonth(ym, all, s, today, carriedOver)
+  const hit = cache.get(ymKey(ym))
+  if (hit) return hit
 
-  const manual = transactionsOf(ym, all, s).map(t => classify(t, s))
-  const txs = [...recurringOf(ym, manual, s, today, linkedOccurrences(all, s)), ...manual]
-    .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
-
-  // quanto era già stato diviso fino al mese prima (zero dal primo mese, o con un riporto passato a mano)
-  let before: Divided = { ruled: 0, custom: {} }
-  if (!carriedOver) {
-    if (compareYm(ym, s.firstMonth) <= 0) {
-      carriedOver = Object.fromEntries(s.buckets.map(b => [b.id, s.planVersion === 1 && compareYm(ym,s.firstMonth)<0 ? 0 : b.startingBalance]))
-    } else {
-      const prev = computeMonth(prevMonth(ym), all, s, today, undefined, cache)
-      carriedOver = Object.fromEntries(prev.buckets.map(r => [r.bucket.id, r.remaining]))
-      before = prev.divided ?? before
-    }
+  // Ripartiamo dall'ultimo risultato disponibile. Anche uno storico lungo usa sempre lo stesso spazio sullo stack.
+  const pending = [ym]
+  let current = ym
+  let previous: MonthResult | undefined
+  while (compareYm(current, s.firstMonth) > 0) {
+    if (!Number.isInteger(current.year) || current.year < 1 || current.year > 9999 ||
+        !Number.isInteger(current.month) || current.month < 1 || current.month > 12) throw new RangeError('invalid budget month')
+    current = prevMonth(current)
+    previous = cache.get(ymKey(current))
+    if (previous) break
+    pending.push(current)
   }
+  const beforeOpening = s.planVersion === 1 && compareYm(ym, s.firstMonth) < 0
+  for (let i = pending.length - 1; i >= 0; i--) {
+    const balances = previous
+      ? Object.fromEntries(previous.buckets.map(b => [b.bucket.id, b.remaining]))
+      : Object.fromEntries(s.buckets.map(b => [b.id, beforeOpening ? 0 : b.startingBalance]))
+    previous = calculateMonth(pending[i], all, s, today, balances, previous?.divided)
+    cache.set(ymKey(pending[i]), previous)
+  }
+  return previous!
+}
+
+function calculateMonth(
+  ym: YearMonth, all: Transaction[], s: Settings, today: string,
+  carriedOver: Record<string, number>, before: Divided = { ruled: 0, custom: {} },
+): MonthResult {
+  const index = transactionIndex(all, s)
+  const manual = index.months.get(ymKey(ym)) ?? []
+  const txs = [...recurringOf(ym, manual, s, today, index.linked), ...manual]
+    .sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''))
 
   const of = (type: string) => txs.filter(t => t.type === type)
   // le spese pagate con i risparmi non pesano sul mese: escono dai risparmi (engine/savings)
@@ -259,15 +300,19 @@ export function computeMonth(
     const fromIncome = ruled[i] + (i === 0 ? Math.min(0, base) : 0) + sum(of('income').filter(t => t.bucket === b.id))
       + customParts.reduce((a, parts) => a + parts[i], 0)
     const out = sum(txs.filter(t => t.bucket === b.id && (t.type === 'expense' || t.type === 'saving')))
-    const carried = carriedOver![b.id] ?? 0
+    const carried = carriedOver[b.id] ?? 0
     return { bucket: b, carriedOver: carried, fromIncome, spent: out,
              remaining: carried + fromIncome - out, available: carried + fromIncome }
   })
 
   const nonIncome = s.categories.filter(c => c.type !== 'income')
-  const catTotal = nonIncome.reduce((a, c) => a + sum(txs.filter(t => t.category === c.id)), 0)
+  const amounts = new Map<string, number>()
+  for (const t of txs) {
+    if (t.category && t.bucket !== SAVINGS) amounts.set(t.category, (amounts.get(t.category) ?? 0) + (t.amountIn ?? 0))
+  }
+  const catTotal = nonIncome.reduce((a, c) => a + (amounts.get(c.id) ?? 0), 0)
   const byCategory = nonIncome.map(c => {
-    const amount = sum(txs.filter(t => t.category === c.id))
+    const amount = amounts.get(c.id) ?? 0
     return { category: c, amount, share: catTotal ? amount / catTotal : 0 }
   })
 
@@ -279,13 +324,11 @@ export function computeMonth(
   const spendingByBucket = Object.fromEntries(s.buckets.map(b => [b.id,
     txs.filter(t => t.bucket === b.id && t.amount != null && (t.type === 'expense' || t.type === 'saving'))]))
 
-  const result: MonthResult = {
-    ym, period: periodOf(ym, s.monthStartDay), transactions: txs,
+  return {
+    ym, currency: s.currency, period: periodOf(ym, s.monthStartDay), transactions: txs,
     income, spent, saved, leftOver: income - spent - saved, paidFirst, divided,
     buckets, byCategory, checks, spendingByBucket,
   }
-  if (normal) cache.set(key, result)
-  return result
 }
 
 /** Movimenti senza data: non appartengono a nessun mese, l'app li mostra da completare. */

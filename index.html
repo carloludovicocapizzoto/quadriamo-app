@@ -71,16 +71,16 @@
         <p class="eyebrow" data-i18n="calc.eyebrow"></p>
         <h2 id="calc-title" data-i18n="calc.title"></h2>
         <p class="muted" data-i18n="calc.text"></p>
-        <div class="calc-who" role="radiogroup" aria-label="Profilo">
+        <div class="calc-who" role="radiogroup" aria-labelledby="calc-title">
           <button type="button" class="on" data-who="student" role="radio" aria-checked="true" data-i18n="calc.student"></button>
-          <button type="button" data-who="worker" role="radio" aria-checked="false" data-i18n="calc.worker"></button>
+          <button type="button" data-who="worker" role="radio" aria-checked="false" tabindex="-1" data-i18n="calc.worker"></button>
         </div>
-        <label class="calc-field"><span data-i18n="calc.income"></span><output id="calc-income-v"></output>
-          <input type="range" id="calc-income" min="300" max="3000" step="10" value="950"></label>
-        <label class="calc-field"><span data-i18n="calc.rent"></span><output id="calc-rent-v"></output>
-          <input type="range" id="calc-rent" min="0" max="1500" step="10" value="380"></label>
-        <label class="calc-field"><span data-i18n="calc.bills"></span><output id="calc-bills-v"></output>
-          <input type="range" id="calc-bills" min="0" max="300" step="5" value="40"></label>
+        <div class="calc-field"><label for="calc-income" data-i18n="calc.income"></label><output for="calc-income" id="calc-income-v"></output>
+          <input type="range" id="calc-income" min="300" max="3000" step="10" value="950"></div>
+        <div class="calc-field"><label for="calc-rent" data-i18n="calc.rent"></label><output for="calc-rent" id="calc-rent-v"></output>
+          <input type="range" id="calc-rent" min="0" max="1500" step="10" value="380"></div>
+        <div class="calc-field"><label for="calc-bills" data-i18n="calc.bills"></label><output for="calc-bills" id="calc-bills-v"></output>
+          <input type="range" id="calc-bills" min="0" max="300" step="5" value="40"></div>
       </div>
       <div class="calc-out" aria-live="polite">
         <p class="calc-label" data-i18n="calc.today"></p>
@@ -99,13 +99,13 @@
     </div>
   </section>
 
-  <!-- demo: il telefono resta fermo mentre si scorre e racconta l'app in sei passi -->
+  <!-- Sette passi con la schermata corrispondente, affiancata su desktop e sotto al testo su mobile. -->
   <section id="demo" class="site-wrap story" aria-labelledby="story-title">
     <div class="story-head"><p class="eyebrow" data-i18n="story.eyebrow"></p><h2 id="story-title" data-i18n="story.title"></h2></div>
     <div class="story-grid">
       <!-- una schermata vera per ogni passaggio: si vede quella del passaggio che stai leggendo -->
       <div class="story-phone" aria-hidden="true" data-step="1">
-        <img class="shot" data-for="1" data-shot="income" alt="" width="540" height="1170">
+        <img class="shot" data-for="1" data-shot="income" alt="" width="540" height="1170" loading="lazy">
         <img class="shot" data-for="2" data-shot="split" alt="" width="540" height="1170" loading="lazy">
         <img class="shot" data-for="3" data-shot="add" alt="" width="540" height="1170" loading="lazy">
         <img class="shot" data-for="4" data-shot="home" alt="" width="540" height="1170" loading="lazy">

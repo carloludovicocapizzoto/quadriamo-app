@@ -1,5 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+
+const topSheet = () => [...document.querySelectorAll<HTMLElement>('.bs-root.open')].at(-1)
+let mountedSheets = 0
 
 /**
  * Il pannello che sale dal basso: l'unico modo dell'app per mostrare qualcosa sopra la pagina.
@@ -9,6 +12,7 @@ import { createPortal } from 'react-dom'
  */
 export function Sheet({ open, onClose, title, children, label }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; label?: string }) {
   const [mounted, setMounted] = useState(false)
+  const titleId = useId()
   const root = useRef<HTMLDivElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const back = useRef<HTMLElement | null>(null)
@@ -20,7 +24,11 @@ export function Sheet({ open, onClose, title, children, label }: { open: boolean
       const frame = requestAnimationFrame(() => setMounted(true))
       return () => cancelAnimationFrame(frame)
     }
-    if (!open && !mounted) { back.current?.focus?.(); return }
+    if (!open && !mounted) {
+      const top = topSheet()
+      if (!top || top.contains(back.current)) back.current?.focus?.()
+      return
+    }
     const r = root.current
     if (!r) return
     if (open) {
@@ -36,11 +44,25 @@ export function Sheet({ open, onClose, title, children, label }: { open: boolean
     return () => clearTimeout(id)
   }, [open, mounted])
 
-  useEffect(() => {
+  // La tastiera deve essere attiva già al primo fotogramma, insieme al focus del pannello.
+  useLayoutEffect(() => {
     if (!mounted) return
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const key = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || (e.key !== 'Escape' && e.key !== 'Tab')) return
+      const box = panel.current
+      if (!box || topSheet() !== root.current) return
+      if (e.key === 'Escape') { e.preventDefault(); onClose(); return }
+      const controls = [...box.querySelectorAll<HTMLElement>('a[href],button,input,textarea,select,[tabindex],[contenteditable=true]')]
+        .filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert]') && el.getClientRects().length && getComputedStyle(el).visibility === 'visible')
+      const active = document.activeElement
+      if (active === box || !box.contains(active) || active === (e.shiftKey ? controls[0] : controls.at(-1)) || !controls.length) {
+        e.preventDefault()
+        const target = e.shiftKey ? controls.at(-1) : controls[0]
+        ;(target ?? box).focus()
+      }
+    }
     document.addEventListener('keydown', key)
-    document.body.classList.add('sheet-open')
+    if (++mountedSheets === 1) document.body.classList.add('sheet-open')
     // tastiera del telefono: su iOS copre la parte bassa della pagina senza spostare gli elementi fissi.
     // Quanto copre = altezza della finestra meno la parte visibile; il pannello sale di tanto e il campo attivo resta in vista.
     const vv = window.visualViewport
@@ -52,7 +74,8 @@ export function Sheet({ open, onClose, title, children, label }: { open: boolean
     }
     vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit); fit()
     return () => {
-      document.removeEventListener('keydown', key); document.body.classList.remove('sheet-open')
+      document.removeEventListener('keydown', key)
+      if (--mountedSheets === 0) document.body.classList.remove('sheet-open')
       vv?.removeEventListener('resize', fit); vv?.removeEventListener('scroll', fit)
     }
   }, [mounted, onClose])
@@ -65,7 +88,7 @@ export function Sheet({ open, onClose, title, children, label }: { open: boolean
   const setY = (y: number | null) => { if (panel.current) panel.current.style.transform = y == null ? '' : `translateY(${y}px)` }
   return createPortal(
     <div ref={root} className="bs-root" role="presentation" onClick={onClose}>
-      <div ref={panel} className="bs" role="dialog" aria-modal="true" aria-label={label ?? (typeof title === 'string' ? title : undefined)} tabIndex={-1}
+      <div ref={panel} className="bs" role="dialog" aria-modal="true" aria-label={label} aria-labelledby={!label && title ? titleId : undefined} tabIndex={-1}
            onClick={e => e.stopPropagation()} onTransitionEnd={onEnd}>
         <div className="bs-grab" aria-hidden="true"
              onPointerDown={e => { drag.current = { y: e.clientY, t: performance.now(), dy: 0, v: 0 }; e.currentTarget.setPointerCapture(e.pointerId); panel.current?.classList.add('dragging') }}
@@ -75,6 +98,7 @@ export function Sheet({ open, onClose, title, children, label }: { open: boolean
                d.v = (dy - d.dy) / Math.max(1, now - d.t); d.dy = dy; d.t = now
                setY(dy)
              }}
+             onPointerCancel={() => { drag.current = null; panel.current?.classList.remove('dragging'); setY(null) }}
              onPointerUp={() => {
                const d = drag.current; drag.current = null; panel.current?.classList.remove('dragging')
                if (!d) return
@@ -82,7 +106,7 @@ export function Sheet({ open, onClose, title, children, label }: { open: boolean
                // chiude se lanciato verso il basso o trascinato oltre un terzo
                if (d.v > 0.6 || d.dy > (panel.current?.offsetHeight ?? 600) / 3) onClose()
              }}><i /></div>
-        {title && <h2 className="bs-title">{title}</h2>}
+        {title && <h2 id={titleId} className="bs-title">{title}</h2>}
         <div className="bs-body">{children}</div>
       </div>
     </div>,

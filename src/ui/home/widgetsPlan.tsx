@@ -89,9 +89,9 @@ export function Schedule({ c, box }: { c: WidgetCtx; box: Box }) {
     {inc > 0 && <p className="w-note">{t('hw.scheduleIn', { amount: money(inc, cur) })}</p>}
     <ul className="w-rows w-sched">{list.slice(0, 5).map(({ e, next }) => {
       const income = KIND_SIDE[e.kind] === 'in'
-      return <li key={e.id} {...press(() => c.onEvent?.(e.id, next))}><Monogram service={e.service} name={e.title} size={26} />
+      return <li key={e.id}><button {...press(() => c.onEvent?.(e.id, next))}><Monogram service={e.service} name={e.title} size={26} />
         <span><span>{e.title}</span><small>{every(e)} · {date(next, { day: 'numeric', month: 'short' })}</small></span>
-        <Money className={income ? 'good-text' : undefined} value={income ? e.amount! : -e.amount!} currency={cur} /></li>
+        <Money className={income ? 'good-text' : undefined} value={income ? e.amount! : -e.amount!} currency={cur} /></button></li>
     })}</ul>
     {list.length > 5 && <p className="w-note">{list.length === 6 ? t('hw.scheduleMoreOne') : t('hw.scheduleMore', { n: list.length - 5 })}</p>}
   </>, () => navigate({ tab: 'profile', page: 'recurring' }))

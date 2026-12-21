@@ -34,18 +34,47 @@ export function planningValid(s: Settings) {
  if(s.expectedFrom!=null&&!isPlanMonth(s.expectedFrom))return false
  if(s.planVersion!=null&&s.planVersion!==1)return false
  if(s.openingIncomeReceived!=null&&(s.planVersion!==1||!Number.isFinite(s.openingIncomeReceived)||s.openingIncomeReceived<0))return false
- if(s.balanceDate!=null&&(!isIsoDate(s.balanceDate)||ymKey(monthOf(s.balanceDate,s.monthStartDay))!==ymKey(s.firstMonth)))return false
- if(s.planVersion===1&&(!s.balanceDate||s.buckets.some(b=>!Number.isFinite(b.startingBalance))))return false
+ if (s.balanceDate != null && !isIsoDate(s.balanceDate)) return false
+ // Solo un piano v1 vincola il primo periodo alla fotografia del saldo.
+ if (s.planVersion === 1) {
+   if (!s.balanceDate || ymKey(monthOf(s.balanceDate, s.monthStartDay)) !== ymKey(s.firstMonth)) return false
+   if (s.buckets.some(b => !Number.isFinite(b.startingBalance))) return false
+ }
  const xs=s.incomePlans
  return xs==null || (Array.isArray(xs)&&xs.every((x,i)=>x&&isPlanMonth(x.from)&&Number.isFinite(x.amount)&&x.amount>=0&&(!i||xs[i-1].from<x.from)))
 }
+// Nei primi backup il reddito già compreso nel saldo era codificato con un primo budget a zero.
+// Conserviamolo esplicitamente prima di cambiare il periodo o il reddito previsto.
+function withOpeningIncome(s: Settings): Settings {
+  const opening = legacyOpeningIncome(s)
+  if (!opening || !Array.isArray(s.incomePlans)) return s
+  const first = ymKey(s.firstMonth)
+  const incomePlans = s.incomePlans.map(x => x.from === first ? { ...x, amount: opening } : x)
+  return { ...s, openingIncomeReceived: opening, incomePlans }
+}
+
+/** La fotografia resta alla data originale anche se il nuovo periodo cambia mese o anno. */
+export function setMonthStartDay(s: Settings, day: number): Settings {
+  const draft = { ...s, monthStartDay: day }
+  if (s.planVersion !== 1 || !s.balanceDate || !isIsoDate(s.balanceDate)) return draft
+  // Un campo temporaneamente vuoto è una bozza non valida: non sposta né cancella il piano.
+  if (!Number.isInteger(day) || day < 1 || day > 28) return draft
+  const firstMonth = monthOf(s.balanceDate, day)
+  const before = ymKey(s.firstMonth), after = ymKey(firstMonth)
+  if (before === after) return draft
+
+  const next = { ...withOpeningIncome(draft), firstMonth }
+  if (next.expectedFrom === before) next.expectedFrom = after
+  // Estendi il primo budget se l'apertura arretra. Le revisioni successive conservano il loro mese.
+  const plans = next.incomePlans
+  if (after < before && Array.isArray(plans) && plans[0]?.from === before) {
+    next.incomePlans = [{ ...plans[0], from: after }, ...plans.slice(1)]
+  }
+  return next
+}
 export function setExpectedIncome(s: Settings, from: string, amount: number): Settings {
  if(!isPlanMonth(from)||!Number.isFinite(amount)||amount<0)throw Error('invalid expected income')
- // Canonicalize the old zero-plan snapshot BEFORE revising its budget, so the
- // previously received amount is retained independently of the new expectation.
- const first=ymKey(s.firstMonth)
- const opening=legacyOpeningIncome(s)
- if(opening>0)s={...s,openingIncomeReceived:opening,incomePlans:s.incomePlans!.map(x=>x.from===first?{...x,amount:opening}:x)}
+ s=withOpeningIncome(s)
  const xs=[...(s.incomePlans??[])].filter(x=>x.from<from)
  if(!xs.length&&s.expectedIncome!=null&&(s.expectedFrom??ymKey(s.firstMonth))<from)xs.push({from:s.expectedFrom??ymKey(s.firstMonth),amount:s.expectedIncome})
  return {...s,incomePlans:[...xs.filter(x=>x.from!==from),{from,amount}].sort((a,b)=>a.from.localeCompare(b.from))}

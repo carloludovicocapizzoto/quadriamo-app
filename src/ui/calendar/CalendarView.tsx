@@ -121,7 +121,7 @@ export function CalendarView({ settings, today, current }: { settings: Settings;
           {sum.income > 0 && <div><dt>{t('cal.in')}</dt><dd><Money value={sum.income} currency={cur} /></dd></div>}
         </dl>}
 
-      {mode === 'month' && <div className="cal-month" role="grid" aria-label={title}>
+      {mode === 'month' && <div className="cal-month" role="group" aria-label={title}>
         {weekdays.map((w, i) => <span key={i} className="cal-wd" aria-hidden="true">{w}</span>)}
         {Array.from({ length: daysBetween(from, to) + 1 }, (_, i) => addDays(from, i)).map(d => {
           const list = byDay.get(d) ?? []
@@ -129,7 +129,7 @@ export function CalendarView({ settings, today, current }: { settings: Settings;
           const outside = d.slice(0, 7) !== day.slice(0, 7)
           const label = [date(d, { day: 'numeric', month: 'long' }), ...(list.length ? [String(list.length)] : []),
             ...tones.map(tn => t(k(`cal.tone.${tn}`))), ...(heavy.has(d) && !outside ? [t('cal.heavy')] : [])].join(', ')
-          return <button key={d} role="gridcell" aria-selected={d === day} aria-label={label}
+          return <button key={d} type="button" aria-pressed={d === day} aria-current={d === today ? 'date' : undefined} aria-label={label}
             className={`cal-day${d === day ? ' on' : ''}${d === today ? ' today' : ''}${outside ? ' out' : ''}${heavy.has(d) && !outside ? ' heavy' : ''}`} onClick={() => { tap(); setDay(d) }}>
             <span>{parseDate(d).day}</span>
             <i className="cal-dots" aria-hidden="true">{tones.map(tn => <b key={tn} className={`tone-${tn}`} />)}</i>
@@ -156,7 +156,7 @@ export function CalendarView({ settings, today, current }: { settings: Settings;
 
       </div>
 
-      <Sheet open={!!open} onClose={() => setOpen(null)}>
+      <Sheet open={!!open} onClose={() => setOpen(null)} label={open?.event.title}>
         {open && <EventDetail event={events.find(e => e.id === open.event.id) ?? open.event} date={open.date} currency={cur} today={today}
           onToggle={() => toggleDone(open.event.id, open.date)} onEdit={() => { setEdit(open.event); setOpen(null) }} />}
       </Sheet>

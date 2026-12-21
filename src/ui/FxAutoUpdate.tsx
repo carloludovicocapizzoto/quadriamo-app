@@ -14,7 +14,7 @@ export function FxAutoUpdate({ today }: { today: string }) {
   const d = state.data
 
   useEffect(() => {
-    if (!d || !navigator.onLine) return
+    if (!d || d.demo || !navigator.onLine) return
     const key = `${today}|${d.settings.currency}|${neededCurrencies(d).join(',')}|${lease ? lease.scope.kind + ':' + (lease.scope.owner ?? '') : ''}`
     if (d.settings.fxDate === today || tried.current === key || checkedToday() === key) return
     tried.current = key

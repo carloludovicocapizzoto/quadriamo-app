@@ -200,6 +200,65 @@ describe('qsync compatibile con portafogli legacy e ledger versionato', () => {
 })
 
 describe('durable conditional synchronization in the product', () => {
+  it('distingue la prima lettura interrotta da un account davvero vuoto, anche dopo il retry', async () => {
+    const f = await fixture(false)
+    const read = vi.fn(async () => { throw new TypeError('network') })
+    expect(await runSync({ ...f.job, read })).toBe('pending')
+    expect(read).toHaveBeenCalledTimes(3)
+    expect(f.storage.getSnapshot().cloud?.base).toBeNull()
+    f.change(null)
+    expect(await runSync(f.job)).toBe('ok')
+    expect(f.storage.getSnapshot().cloud?.base).toMatchObject({ document: null, mode: 'protected' })
+    expect(f.write).not.toHaveBeenCalled()
+  })
+
+  it('non sovrascrive una modifica arrivata dopo la conferma di ripristino', async () => {
+    const f = await fixture()
+    const reviewed = f.storage.getSnapshot().state.data!
+    await add(f.storage, 'nuovo')
+    await expect(f.storage.restoreBackup(f.job.lease, reviewed, make('precedente'))).rejects.toThrow('budget changed')
+    expect(f.storage.getSnapshot().state.data?.transactions.map(t => t.id)).toEqual(['nuovo'])
+    expect(f.storage.getSnapshot().cloud?.recovery).toEqual([])
+  })
+
+  it('durante un conflitto il ripristino lascia entrambe le versioni disponibili', async () => {
+    const f = await fixture(true, make('a'))
+    const local = make('a'), remote = make('a')
+    local.transactions[0].amount = 20
+    remote.transactions[0].amount = 30
+    f.storage.dispatch({ type: 'replace', data: local })
+    f.change(remote)
+    expect(await runSync(f.job)).toBe('conflict')
+    const before = clone(f.storage.getSnapshot())
+    await expect(f.storage.restoreBackup(f.job.lease, local, make())).rejects.toThrow('budget changed')
+    expect(f.storage.getSnapshot()).toEqual(before)
+  })
+
+  it('rifiuta il ripristino di compravendite su un account non abilitato prima della scrittura locale', async () => {
+    const f = await fixture()
+    const backup = legacyPortfolio()
+    backup.investments!.ledgerSchema = 1
+    const before = await loadData(scope)
+    await expect(f.storage.restoreBackup(f.job.lease, f.storage.getSnapshot().state.data!, backup)).rejects.toThrow('portfolio')
+    expect(await loadData(scope)).toEqual(before)
+    expect(f.write).not.toHaveBeenCalled()
+  })
+
+  it('conserva il formato del registro e una copia recuperabile ripristinando un backup precedente', async () => {
+    const initial = legacyPortfolio()
+    initial.investments!.ledgerSchema = 1
+    const f = await fixture(true, initial, 1)
+    const backup = make('precedente')
+    await f.storage.restoreBackup(f.job.lease, f.storage.getSnapshot().state.data!, backup)
+    expect(backup.investments).toBeUndefined()
+    const reopened = new AccountStore(scope)
+    await reopened.ready
+    expect(reopened.getSnapshot().cloud).toMatchObject({ status: 'pending', recovery: [{ reason: 'restore', local: initial }] })
+    expect(await runSync({ ...f.job, storage: reopened })).toBe('ok')
+    expect(f.remote().document?.investments).toMatchObject({ ledgerSchema: 1, holdings: [], deposits: [] })
+    expect(f.remote().document?.transactions.map(t => t.id)).toEqual(['precedente'])
+  })
+
   it('preserves local edits without offering activation when the server has not admitted this account to the pilot', async () => {
     const f = await fixture(); await add(f.storage, 'not-yet-admitted')
     f.job.read = async () => ({ ...clone(f.remote()), mode: 'legacy', activationAllowed: false })
@@ -240,6 +299,24 @@ describe('durable conditional synchronization in the product', () => {
     f.job.write = async p => { const r = await f.write(p); if (first) { first = false; throw new TypeError('lost response after commit') } return r }
     expect(await runSync(f.job)).toBe('ok'); expect(f.remote().revision).toBe('2')
     expect(f.write.mock.calls[0][0]).toEqual(f.write.mock.calls[1][0])
+  })
+  it('dopo una ricevuta ripetuta acquisisce anche le modifiche successive di un altro dispositivo', async () => {
+    const f = await fixture()
+    await add(f.storage, 'primo')
+    f.job.write = async p => {
+      const receipt = await f.write(p)
+      if (!receipt.replay) {
+        const other = clone(f.remote().document!)
+        other.transactions.push(make('altro').transactions[0])
+        f.change(other)
+        throw new TypeError('lost response')
+      }
+      return receipt
+    }
+    expect(await runSync(f.job)).toBe('ok')
+    expect(f.storage.getSnapshot().cloud?.base?.revision).toBe(f.remote().revision)
+    expect(f.storage.getSnapshot().state.data?.transactions.map(t => t.id)).toEqual(['primo', 'altro'])
+    expect(f.write).toHaveBeenCalledTimes(2)
   })
   it('keeps the same outbox during rate limiting and waits for retry-after before sending again', async () => {
     const f = await fixture(); await add(f.storage, 'rate-limited')
@@ -537,10 +614,7 @@ describe('REG: old PC copy + automatic exchange rates + CAS', () => {
     const backup = clone(f.storage.getSnapshot().state.data!); backup.settings.events = []            // an old backup, before the subscriptions
     await phoneWrites(f, d => { d.settings.events.push(sub('s3', 'Disney+')) })                           // meanwhile the phone adds one
     expect(restoreLoss(f.storage.getSnapshot().state.data, backup)).toEqual({ transactions: 0, events: 2 })
-    await f.storage.updateCloud(f.job.lease, ({ data, cloud }) => {
-      cloud.recovery.push({ id: 'restore', at: new Date().toISOString(), reason: 'restore', local: data, remote: null, base: cloud.base?.document ?? null })
-      return { data: backup, cloud }
-    })
+    await f.storage.restoreBackup(f.job.lease, f.storage.getSnapshot().state.data!, backup)
     expect(await runSync(f.job)).toBe('ok')
     expect(titles(f.remote().document)).toEqual(['Disney+'])
     expect(titles(f.storage.getSnapshot().cloud!.recovery.find(r => r.reason === 'restore')!.local)).toEqual(['Netflix', 'Spotify'])

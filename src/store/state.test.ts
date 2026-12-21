@@ -1,11 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import { createInitial, duplicateCandidates, mergeData, migrate, planImport, parseBackup, reducer, toCsv, validateSettings, type State } from './state'
 import { parseAmount } from '../ui/kit/amount'
-import { emptyInvestments } from '../engine'
+import { classify, emptyInvestments } from '../engine'
 
 const base = (): State => ({ loaded: true, data: createInitial('EUR', '2026-10-09') })
 
 describe('reducer', () => {
+  it('il cambio storico segue la valuta di riferimento anche dopo backup e ritorno alla valuta iniziale', () => {
+    const tx = { id: 'fx', date: '2026-10-09', description: 'Hotel', category: 'travel', amount: 100, currency: 'USD', fxRate: 0.9 }
+    const before = reducer(base(), { type: 'addTx', tx })
+    const after = reducer(before, { type: 'setSettings', settings: { ...before.data!.settings, currency: 'GBP', fxRates: { USD: 0.75 } } })
+    const restored = parseBackup(JSON.stringify(after.data))
+    expect(classify(restored.transactions[0], restored.settings).amountIn).toBe(75)
+    const back = reducer({ loaded: true, data: restored }, { type: 'setSettings', settings: { ...restored.settings, currency: 'EUR', fxRates: { USD: 0.95 } } }).data!
+    expect(classify(back.transactions[0], back.settings).amountIn).toBe(90)
+    expect(back.transactions).toEqual(before.data!.transactions)
+    expect(() => parseBackup(JSON.stringify({ ...restored, transactions: [{ ...tx, fxHistory: { EUR: -1 } }] }))).toThrow()
+  })
   it('adds, updates and deletes a transaction', () => {
     let s = base()
     s = reducer(s, { type: 'addTx', tx: { id: 'a', date: '2026-10-09', description: 'Pizza', category: 'eatingOut', amount: 12 } })

@@ -5,6 +5,53 @@ import { clone, reconcile } from './protocol'
 const tx = (id: string, amount = 1) => ({ id, amount, date: '2026-10-18', description: id, category: 'groceries' })
 const make = (...ids: string[]): AppData => ({ version: 1, settings: defaultSettings({ firstMonth: { year: 2026, month: 10 } }), transactions: ids.map(id => tx(id)) })
 describe('three-way synchronization', () => {
+  it('un movimento offline in dollari conserva il tasso originario in euro se il budget passa alle sterline', () => {
+    const base = make(), laptop = clone(base), phone = clone(base)
+    base.settings.currency = phone.settings.currency = 'EUR'
+    laptop.settings.currency = 'GBP'
+    phone.transactions.push({ ...tx('cena', 100), currency: 'USD', fxRate: 0.9 })
+    for (const result of [reconcile(base, laptop, phone), reconcile(base, phone, laptop)]) {
+      expect(result.paths).toEqual([])
+      expect(result.document!.transactions[0]).toMatchObject({ currency: 'USD', fxRate: null, fxHistory: { EUR: 0.9 } })
+    }
+  })
+  it('un tasso manuale concorrente richiede di scegliere la valuta di riferimento, salvando le altre modifiche', () => {
+    const base = make(), laptop = clone(base), phone = clone(base)
+    base.settings.currency = phone.settings.currency = 'EUR'
+    laptop.settings.currency = 'GBP'
+    phone.settings.fxManual = { USD: 0.9 }
+    phone.settings.monthStartDay = 7
+    expect(reconcile(base, laptop, phone).paths).toEqual(['/settings/currency'])
+    const gbp = reconcile(base, laptop, phone, { '/settings/currency': 'local' }).document!.settings
+    expect(gbp).toMatchObject({ currency: 'GBP', monthStartDay: 7 })
+    expect(gbp.fxManual).toBeUndefined()
+    const eur = reconcile(base, laptop, phone, { '/settings/currency': 'remote' }).document!.settings
+    expect(eur).toMatchObject({ currency: 'EUR', fxManual: { USD: 0.9 }, monthStartDay: 7 })
+  })
+  it('unisce due versamenti offline sullo stesso obiettivo senza duplicare quello iniziale', () => {
+    const base = make()
+    base.goals = [{ id: 'viaggio', name: 'Viaggio', icon: 'plane', target: 200, deadline: null, createdAt: '2026-10-01',
+      updatedAt: '2026-10-01', contributions: [{ id: 'inizio', amount: 50, date: '2026-10-01' }] }]
+    const local = clone(base), remote = clone(base)
+    local.goals![0].contributions.push({ id: 'phone', amount: 20, date: '2026-10-10' })
+    remote.goals![0].contributions.push({ id: 'pc', amount: 30, date: '2026-10-06' })
+    for (const merged of [reconcile(base, local, remote), reconcile(base, remote, local)]) {
+      expect(merged.paths).toEqual([])
+      expect(merged.document!.goals![0].contributions.map(c => c.id)).toEqual(['inizio', 'pc', 'phone'])
+    }
+  })
+
+  it('la cancellazione di un obiettivo e un nuovo versamento richiedono una scelta sull’obiettivo intero', () => {
+    const base = make()
+    base.goals = [{ id: 'viaggio', name: 'Viaggio', icon: 'plane', target: 200, deadline: null, createdAt: '2026-10-01',
+      updatedAt: '2026-10-01', contributions: [] }]
+    const local = clone(base), remote = clone(base)
+    local.goals![0].removed = true
+    remote.goals![0].contributions.push({ id: 'pc', amount: 30, date: '2026-10-06' })
+    expect(reconcile(base, local, remote).paths).toEqual(['/goals/viaggio'])
+    expect(reconcile(base, local, remote, { '/goals/viaggio': 'remote' }).document!.goals).toEqual(remote.goals)
+    expect(reconcile(base, local, remote, { '/goals/viaggio': 'local' }).document!.goals).toEqual(local.goals)
+  })
   it('preserves independent additions and unknown document fields without financial rounding', () => {
     const base = { ...make(), retained: { precision: 0.000123456 } }, a = clone(base), b = clone(base)
     a.transactions.push(tx('one')); b.transactions.push(tx('two'))

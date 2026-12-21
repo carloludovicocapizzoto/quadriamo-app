@@ -24,8 +24,9 @@ export function guessCurrency(langs: readonly string[] = navigator.languages ?? 
   const map: Record<string, string> = { US: 'USD', GB: 'GBP', CH: 'CHF', CA: 'CAD', AU: 'AUD', JP: 'JPY', SE: 'SEK',
     NO: 'NOK', DK: 'DKK', PL: 'PLN', CZ: 'CZK', HU: 'HUF', RO: 'RON', BR: 'BRL', MX: 'MXN' }
   for (const l of langs) {
-    const region = l.split('-')[1]?.toUpperCase()
-    if (region && map[region]) return map[region]
+    // Una regione esplicita ha priorità sulle lingue di riserva (es. it-IT, en-US).
+    const region = /^[a-z]{2,3}-(?:[a-z]{4}-)?([a-z]{2})(?:-|$)/i.exec(l)?.[1].toUpperCase()
+    if (region) return map[region] ?? 'EUR'
   }
   return 'EUR'
 }

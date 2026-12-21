@@ -11,7 +11,7 @@
       'mock.safe': 'Oggi puoi spendere', 'mock.perDay1': '24,80 € al giorno', 'mock.perDay2': '13,10 € al giorno',
       'b.essentials': 'Essenziali', 'b.qualityOfLife': 'Qualità della vita', 'b.safetyFund': 'Fondo di sicurezza', 'b.investments': 'Investimenti',
       'rule.title': 'Un metodo semplice: ogni euro ha un compito',
-      'rule.e': 'Affitto, spesa, bollette, trasporti', 'rule.q': 'Uscite, hobby, viaggi, regali', 'rule.s': 'Il cuscinetto per gli imprevisti', 'rule.i': 'Il tuo futuro: ETF, PAC',
+      'rule.e': 'Spesa, bollette, trasporti', 'rule.q': 'Uscite, hobby, viaggi, regali', 'rule.s': 'Il cuscinetto per gli imprevisti', 'rule.i': 'Il tuo futuro: ETF, PAC',
       'how.title': 'Come funziona',
       'how.1t': "Parti da dove sei", 'how.1': "Le entrate del mese e, se vuoi, i risparmi che hai già, ognuno con la sua regola.",
       'how.2t': "Il mese si organizza", 'how.2': "Quattro parti, il calendario dei pagamenti, i promemoria. Una spesa si segna in 5 secondi.",
@@ -76,7 +76,7 @@
       'mock.safe': 'You can spend today', 'mock.perDay1': '€24.80 a day', 'mock.perDay2': '€13.10 a day',
       'b.essentials': 'Essentials', 'b.qualityOfLife': 'Quality of Life', 'b.safetyFund': 'Safety Fund', 'b.investments': 'Investments',
       'rule.title': 'A simple method: every euro has a job',
-      'rule.e': 'Rent, groceries, bills, transport', 'rule.q': 'Going out, hobbies, travel, gifts', 'rule.s': 'Your cushion for the unexpected', 'rule.i': 'Your future: ETFs, monthly plans',
+      'rule.e': 'Groceries, bills, transport', 'rule.q': 'Going out, hobbies, travel, gifts', 'rule.s': 'Your cushion for the unexpected', 'rule.i': 'Your future: ETFs, monthly plans',
       'how.title': 'How it works',
       'how.1t': "Start from where you are", 'how.1': "Your monthly income and, if you like, the savings you already have, each with its own rule.",
       'how.2t': "The month organises itself", 'how.2': "Four parts, the payment calendar, reminders. An expense takes 5 seconds to log.",
@@ -141,7 +141,7 @@
       'mock.safe': 'Vous pouvez dépenser aujourd’hui', 'mock.perDay1': '24,80 € par jour', 'mock.perDay2': '13,10 € par jour',
       'b.essentials': 'Essentiels', 'b.qualityOfLife': 'Qualité de vie', 'b.safetyFund': 'Fonds de sécurité', 'b.investments': 'Investissements',
       'rule.title': 'Une méthode simple : chaque euro a une mission',
-      'rule.e': 'Loyer, courses, factures, transports', 'rule.q': 'Sorties, loisirs, voyages, cadeaux', 'rule.s': 'Le coussin pour les imprévus', 'rule.i': 'Votre avenir : ETF, plans d’épargne',
+      'rule.e': 'Courses, factures, transports', 'rule.q': 'Sorties, loisirs, voyages, cadeaux', 'rule.s': 'Le coussin pour les imprévus', 'rule.i': 'Votre avenir : ETF, plans d’épargne',
       'how.title': 'Comment ça marche',
       'how.1t': "Partez de là où vous en êtes", 'how.1': "Vos revenus du mois et, si vous voulez, l’épargne que vous avez déjà, chacune avec sa règle.",
       'how.2t': "Le mois s’organise", 'how.2': "Quatre parts, le calendrier des paiements, les rappels. Une dépense se note en 5 secondes.",
@@ -206,7 +206,7 @@
       'mock.safe': 'Hoy puedes gastar', 'mock.perDay1': '24,80 € al día', 'mock.perDay2': '13,10 € al día',
       'b.essentials': 'Esenciales', 'b.qualityOfLife': 'Calidad de vida', 'b.safetyFund': 'Fondo de seguridad', 'b.investments': 'Inversiones',
       'rule.title': 'Un método sencillo: cada euro tiene un trabajo',
-      'rule.e': 'Alquiler, compra, facturas, transporte', 'rule.q': 'Salidas, aficiones, viajes, regalos', 'rule.s': 'El colchón para imprevistos', 'rule.i': 'Tu futuro: ETF, planes de inversión',
+      'rule.e': 'Compra, facturas, transporte', 'rule.q': 'Salidas, aficiones, viajes, regalos', 'rule.s': 'El colchón para imprevistos', 'rule.i': 'Tu futuro: ETF, planes de inversión',
       'how.title': 'Cómo funciona',
       'how.1t': "Empieza desde donde estás", 'how.1': "Tus ingresos del mes y, si quieres, los ahorros que ya tienes, cada uno con su regla.",
       'how.2t': "El mes se organiza", 'how.2': "Cuatro partes, el calendario de pagos, los recordatorios. Un gasto se anota en 5 segundos.",
@@ -265,7 +265,7 @@
   // testi per la nicchia (studenti fuori sede): calcolatore, demo a scorrimento, numeri con la fonte
   var X = {
  "it": {
-  "rule.text": "Per chi studia fuori sede partiamo da 60-25-15, senza investimenti obbligati; per chi lavora da 55-20-15-10. Le percentuali le cambi quando vuoi.",
+  "rule.text": "Tolto l’affitto, chi lavora parte da 55-20-15-10. Per chi studia fuori sede le quote sono 45-35-20, senza investimenti obbligati. Puoi cambiarle quando vuoi.",
   "hero.eyebrow": "Beta gratuita · per chi vuole capire i propri soldi",
   "hero.title": "Cosa conta oggi, per i tuoi <em>soldi.</em>",
   "hero.lead": "Ogni mattina Quadriamo ti dice quanto puoi spendere oggi e cosa conta: un pagamento in arrivo, una bolletta da segnare, un abbonamento che è aumentato. Parti da quello che hai, al resto pensa lui.",
@@ -286,9 +286,9 @@
   "calc.p2": "Qualità della vita",
   "calc.p3": "Fondo di sicurezza",
   "calc.p4": "Investimenti",
-  "calc.warn": "Affitto e bollette superano la parte Essenziali: nell’app puoi cambiare le percentuali per farle stare nel tuo mese.",
+  "calc.warn": "La quota per gli Essenziali dopo l’affitto non copre tutte le spese fisse. Controlla gli importi e le percentuali.",
   "calc.cta": "Usalo ogni giorno, gratis",
-  "calc.note": "Regola: 60-25-15 per chi studia, 55-20-15-10 per chi lavora. Le percentuali le cambi quando vuoi.",
+  "calc.note": "Le quote si calcolano dopo l’affitto. La stima giornaliera usa le prime due quote, tolte le bollette, su un mese medio.",
   "story.eyebrow": "Come funziona",
   "story.title": "Una giornata con Quadriamo",
   "story.n1": "Assegno dei genitori",
@@ -323,7 +323,7 @@
   "data.punch": "Affitti alti e nessuno che ti abbia mai insegnato a gestire i soldi: sapere ogni giorno quanto puoi spendere trasforma la fine del mese da un’incognita in una certezza."
  },
  "en": {
-  "rule.text": "For students we start from 60-25-15, with no forced investing; for workers from 55-20-15-10. You can change the percentages anytime.",
+  "rule.text": "After rent, the default split is 55-20-15-10 for workers and 45-35-20 for students, with no required investments. You can change the percentages anytime.",
   "hero.eyebrow": "Free beta · for anyone who wants to understand their money",
   "hero.title": "What matters today, for your <em>money.</em>",
   "hero.lead": "Every morning Quadriamo tells you what you can spend today and what matters: a payment coming up, a bill to mark as paid, a subscription that went up. Start from what you have; it takes care of the rest.",
@@ -344,9 +344,9 @@
   "calc.p2": "Quality of Life",
   "calc.p3": "Safety Fund",
   "calc.p4": "Investments",
-  "calc.warn": "Rent and bills exceed the Essentials part: in the app you can change the percentages to fit your month.",
+  "calc.warn": "After rent, Essentials cannot cover all fixed costs. Check the amounts and percentages.",
   "calc.cta": "Use it every day, free",
-  "calc.note": "Rule: 60-25-15 for students, 55-20-15-10 for workers. You can change the percentages anytime.",
+  "calc.note": "The split is calculated after rent. The daily estimate uses the first two parts minus bills, spread over an average month.",
   "story.eyebrow": "How it works",
   "story.title": "A day with Quadriamo",
   "story.n1": "Allowance from parents",
@@ -381,7 +381,7 @@
   "data.punch": "High rents, and no one ever taught you how to manage money: knowing each day what you can spend turns the end of the month from a question mark into a certainty."
  },
  "fr": {
-  "rule.text": "Pour les étudiants, on part de 60-25-15, sans investissement imposé ; pour ceux qui travaillent, de 55-20-15-10. Modifiable à tout moment.",
+  "rule.text": "Après le loyer, la répartition initiale est de 55-20-15-10 pour les actifs et de 45-35-20 pour les étudiants, sans investissement imposé. Vous pouvez la modifier à tout moment.",
   "hero.eyebrow": "Bêta gratuite · pour enfin comprendre son argent",
   "hero.title": "Ce qui compte aujourd’hui, pour votre <em>argent.</em>",
   "hero.lead": "Chaque matin, Quadriamo vous dit combien vous pouvez dépenser aujourd’hui et ce qui compte : un paiement à venir, une facture à marquer comme payée, un abonnement qui a augmenté. Partez de ce que vous avez, il s’occupe du reste.",
@@ -402,9 +402,9 @@
   "calc.p2": "Qualité de vie",
   "calc.p3": "Fonds de sécurité",
   "calc.p4": "Investissements",
-  "calc.warn": "Loyer et factures dépassent la part Essentiels : dans l’app, vous pouvez changer les pourcentages.",
+  "calc.warn": "Après le loyer, la part Essentiels ne couvre pas tous les frais fixes. Vérifiez les montants et les pourcentages.",
   "calc.cta": "Utilisez-le chaque jour, gratuitement",
-  "calc.note": "Règle : 60-25-15 pour les étudiants, 55-20-15-10 pour ceux qui travaillent. Modifiable à tout moment.",
+  "calc.note": "La répartition se fait après déduction du loyer. L’estimation par jour repose sur les deux premières parts, déduction faite des factures, pour un mois moyen.",
   "story.eyebrow": "Comment ça marche",
   "story.title": "Une journée avec Quadriamo",
   "story.n1": "Aide des parents",
@@ -439,7 +439,7 @@
   "data.punch": "Des loyers élevés, et personne pour vous apprendre à gérer l’argent : savoir chaque jour ce que vous pouvez dépenser fait de la fin du mois une certitude, et non plus une inconnue."
  },
  "es": {
-  "rule.text": "Para estudiantes partimos de 60-25-15, sin inversiones obligadas; para quien trabaja, de 55-20-15-10. Cambias los porcentajes cuando quieras.",
+  "rule.text": "Después del alquiler, el reparto inicial es de 55-20-15-10 para quienes trabajan y de 45-35-20 para estudiantes, sin inversiones obligatorias. Puedes cambiar los porcentajes cuando quieras.",
   "hero.eyebrow": "Beta gratuita · para entender por fin tu dinero",
   "hero.title": "Lo que importa hoy, para tu <em>dinero.</em>",
   "hero.lead": "Cada mañana Quadriamo te dice cuánto puedes gastar hoy y lo que importa: un pago que llega, una factura por marcar, una suscripción que ha subido. Empieza desde lo que tienes; del resto se encarga él.",
@@ -460,9 +460,9 @@
   "calc.p2": "Calidad de vida",
   "calc.p3": "Fondo de seguridad",
   "calc.p4": "Inversiones",
-  "calc.warn": "Alquiler y facturas superan la parte Esenciales: en la app puedes cambiar los porcentajes.",
+  "calc.warn": "Tras descontar el alquiler, la parte de Esenciales no cubre todos los gastos fijos. Revisa los importes y los porcentajes.",
   "calc.cta": "Úsalo cada día, gratis",
-  "calc.note": "Regla: 60-25-15 para estudiantes, 55-20-15-10 para quien trabaja. Puedes cambiar los porcentajes cuando quieras.",
+  "calc.note": "El reparto se calcula después del alquiler. La estimación diaria usa las dos primeras partes menos las facturas, repartidas en un mes medio.",
   "story.eyebrow": "Cómo funciona",
   "story.title": "Un día con Quadriamo",
   "story.n1": "Ayuda de los padres",
@@ -517,7 +517,9 @@
     var sel = document.querySelector('.lang-select'); if (sel) sel.value = l
     // i link verso l'app e le pagine portano la lingua scelta
     document.querySelectorAll('a[href^="install.html"], a[href^="inizia.html"], a[href^="privacy.html"], a[href^="terms.html"], a[href^="help.html"]').forEach(function (a) {
-      a.href = a.getAttribute('href').split('?')[0] + '?lang=' + l
+      var url = new URL(a.href)
+      url.searchParams.set('lang', l)
+      a.setAttribute('href', url.pathname.split('/').pop() + url.search + url.hash)
     })
   }
   var q = new URLSearchParams(location.search).get('lang'), saved = null

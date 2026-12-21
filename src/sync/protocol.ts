@@ -1,4 +1,5 @@
 import { position, sortedTrades, type Holding, type PricePoint, type Trade } from '../engine'
+import { rebaseTransaction } from '../engine/transactionFx'
 import type { AppData } from '../store/types'
 
 export interface RemoteDocument { protocol: number; revision: string; mode: 'legacy' | 'protected' | 'paused'; document: AppData | null; activationAllowed?: boolean; portfolioSchema?: number }
@@ -94,7 +95,18 @@ function mergeFields(base: Fields, local: Fields, remote: Fields, prefix: string
 }
 
 function mergeSettings(base: Fields, local: Fields, remote: Fields, m: Merge): Fields {
-  const out = mergeFields(base, local, remote, '/settings', ['fxRates', 'fxDate'], m)
+  const differentCurrency = local.currency !== remote.currency
+  const skip = differentCurrency ? ['fxRates', 'fxDate', 'currency', 'fxManual'] : ['fxRates', 'fxDate']
+  const out = mergeFields(base, local, remote, '/settings', skip, m)
+  if (differentCurrency) {
+    // Cambiare un tasso manuale e cambiare la valuta su due dispositivi sono scelte incompatibili.
+    // La scelta della valuta porta con sé solo i tassi relativi a quella valuta.
+    const pair = (s: Fields) => [s.currency, s.fxManual]
+    const choice = decide(pair(base), pair(local), pair(remote), '/settings/currency', m)
+    const source = choice?.[0] === remote.currency ? remote : local
+    out.currency = source.currency
+    put(out, 'fxManual', slot(source, 'fxManual'))
+  }
   // Automatic exchange rates are a cache of public data, not a choice of the user: they follow the merged
   // currency and the most recent rates win (remote on a tie), so a daily refresh on two devices never conflicts.
   const sides = [remote, local].filter(s => s.currency === out.currency)
@@ -112,7 +124,13 @@ function mergeById(base: Fields[], local: Fields[], remote: Fields[], path: stri
   const [b, l, r] = lists.map(list => new Map(list.map(e => [e.id as string, e]))), out: Fields[] = []
   for (const id of new Set([...l.keys(), ...r.keys(), ...b.keys()])) {
     const before = b.get(id), left = l.get(id), right = r.get(id), at = path + '/' + id
-    let value = pick(before ? [before] : [], left ? [left] : [], right ? [right] : []) ?? (before && left && right ? mergeItem(before, left, right, at, m) : null)
+    let value = pick(before ? [before] : [], left ? [left] : [], right ? [right] : [])
+    // Un obiettivo eliminato da una parte e modificato dall'altra richiede una scelta sull'intero obiettivo:
+    // mantenere i nuovi versamenti accanto a removed=true li renderebbe invisibili.
+    const goalRemoved = path === '/goals' && !!left?.removed !== !!right?.removed
+    if (!value && before && left && right && !goalRemoved && !path.endsWith('/contributions')) {
+      value = mergeItem(before, left, right, at, m)
+    }
     if (!value && m.choices[at]) { const chosen = m.choices[at] === 'local' ? left : right; value = chosen ? [chosen] : [] }
     if (!value) { m.paths.push(at); continue }
     if (value.length) out.push(clone(value[0] as Fields))
@@ -289,6 +307,13 @@ function mergeItem(base: Fields, local: Fields, remote: Fields, at: string, m: M
     if (['trades', 'deletedTrades', 'manualPrice'].includes(key) || key === 'prices' && manualPriceHistory
       || ledgerAware && ['units', 'avgPrice'].includes(key)) continue
     const b = slot(base, key), l = slot(local, key), r = slot(remote, key)
+    if (key === 'contributions' && at.startsWith('/goals/') && [b, l, r].every(s => Array.isArray(s[0])) && !pick(b, l, r)) {
+      const entries = mergeById(b[0] as Fields[], l[0] as Fields[], r[0] as Fields[], at + '/contributions', m)
+      if (entries) {
+        out.contributions = entries.sort((a, b) => String(a.date).localeCompare(String(b.date)) || String(a.id).localeCompare(String(b.id)))
+        continue
+      }
+    }
     if (key === 'done' && [b, l, r].every(s => Array.isArray(s[0]))) { out.done = mergeSet(b[0] as unknown[], l[0] as unknown[], r[0] as unknown[]); continue }
     if (/^updatedAt$|UpdatedAt$/.test(key)) { put(out, key, latest(l, r)); continue }
     const parent = FOLLOWS[key] && kept[FOLLOWS[key]]
@@ -324,7 +349,10 @@ function keepUsedCategories(base: AppData, local: AppData, remote: AppData, docu
   if (!Array.isArray(s?.categories) || !Array.isArray(s.events)) return
   const have = new Set(s.categories.map(c => c.id))
   const known = new Map([base, remote, local].flatMap(d => d.settings.categories ?? []).map(c => [c.id, c]))
-  const touched = <T extends { id: string }>(items: T[], before: T[] = []) => items.filter(x => !equal(x, before.find(y => y.id === x.id)))
+  const touched = <T extends { id: string }>(items: T[], before: T[] = []) => {
+    const previous = new Map(before.map(item => [item.id, item]))
+    return items.filter(item => !equal(item, previous.get(item.id)))
+  }
   const used = [...touched(s.events, base.settings.events), ...touched(document.transactions, base.transactions), ...touched(s.rules ?? [], base.settings.rules),
     ...touched(Array.isArray(document.inbox) ? document.inbox : [], base.inbox)]   // anche i movimenti importati da confermare
   for (const { category } of used) if (category && !have.has(category) && known.has(category)) { s.categories.push(clone(known.get(category)!)); have.add(category) }
@@ -350,20 +378,56 @@ export function reconcile(base: AppData | null, local: AppData | null, remote: A
   if (equal(local, remote) || equal(remote, base)) return { document: clone(local), paths: [] }
   if (equal(local, base)) return { document: clone(remote), paths: [] }
   if (!base || !local || !remote) return { document: null, paths: ['/document'] }
-  for (const d of [base, local, remote]) {
-    const ids = d.transactions.map(t => t.id)
-    if (ids.some(id => typeof id !== 'string' || !id) || new Set(ids).size !== ids.length) return { document: null, paths: ['/document'] }
+  // Indicizzare una sola volta: la ricerca per ogni id su ciascun archivio era quadratica sugli estratti lunghi.
+  const copies = [base, local, remote].map(d => ({
+    currency: d.settings.currency,
+    transactions: new Map(d.transactions.map(t => [t.id, t])), deleted: d.deleted, count: d.transactions.length,
+  }))
+  const ids = new Set<string>()
+  for (const copy of copies) {
+    if (copy.transactions.size !== copy.count) return { document: null, paths: ['/document'] }
+    for (const id of copy.transactions.keys()) {
+      if (typeof id !== 'string' || !id) return { document: null, paths: ['/document'] }
+      ids.add(id)
+    }
+    for (const id of Object.keys(copy.deleted ?? {})) ids.add(id)
+  }
+  // La casella è comune ai due dispositivi. Se entrambi hanno preso la stessa decisione, l'ora di
+  // conferma è solo un dettaglio. Un client precedente può aver assegnato un altro id al movimento:
+  // in quel caso non è sicuro sommare le due copie né scartarne una per somiglianza.
+  const confirmed = new Set<string>()
+  if (base.inbox?.length && local.importDone && remote.importDone) {
+    const left = { ...local.importDone }, right = { ...remote.importDone }
+    for (const { id, fingerprint } of base.inbox) {
+      if (!Object.hasOwn(left, fingerprint) || !Object.hasOwn(right, fingerprint) || copies[0].transactions.has(id)) continue
+      const onDevice = copies[1].transactions.has(id), onServer = copies[2].transactions.has(id)
+      if (onDevice !== onServer) return { document: null, paths: ['/document'] }
+      if (!onDevice) continue
+      confirmed.add(id)
+      const at = left[fingerprint] > right[fingerprint] ? left[fingerprint] : right[fingerprint]
+      left[fingerprint] = at
+      right[fingerprint] = at
+    }
+    local = { ...local, importDone: left }
+    remote = { ...remote, importDone: right }
   }
   const m: Merge = { paths: [], choices }
   const document = mergeFields(base as unknown as Fields, local as unknown as Fields, remote as unknown as Fields, '', ['transactions', 'deleted', 'activity'], m) as unknown as AppData
-  const entity = (d: AppData, id: string) => ({ tx: d.transactions.find(t => t.id === id), deleted: d.deleted && Object.hasOwn(d.deleted, id) ? d.deleted[id] : undefined })
-  const ids = new Set([base, local, remote].flatMap(d => [...d.transactions.map(t => t.id), ...Object.keys(d.deleted ?? {})]))
+  const entity = (copy: typeof copies[number], id: string) => {
+    const tx = copy.transactions.get(id)
+    return { tx: tx && rebaseTransaction(tx, copy.currency, document.settings.currency),
+      deleted: copy.deleted && Object.hasOwn(copy.deleted, id) ? copy.deleted[id] : undefined }
+  }
   document.transactions = []; document.deleted = Object.create(null)
   for (const id of ids) {
-    const b = entity(base, id), l = entity(local, id), r = entity(remote, id), path = '/transactions/' + id
+    const b = entity(copies[0], id), l = entity(copies[1], id), r = entity(copies[2], id), path = '/transactions/' + id
     let next: typeof l
     if (equal(l, r) || equal(r, b)) next = l
     else if (equal(l, b)) next = r
+    else if (confirmed.has(id) && l.tx && r.tx && l.deleted === r.deleted
+      && equal({ ...l.tx, updatedAt: undefined }, { ...r.tx, updatedAt: undefined })) {
+      next = (l.tx.updatedAt ?? '') > (r.tx.updatedAt ?? '') ? l : r
+    }
     else if (choices[path]) next = choices[path] === 'local' ? l : r
     else { m.paths.push(path); continue }
     if (next.tx) document.transactions.push(clone(next.tx))

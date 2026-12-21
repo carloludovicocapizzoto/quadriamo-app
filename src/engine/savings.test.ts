@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SAVINGS, computeMonth, defaultSettings, emptyInvestments, forecastMonth, partInterest, portfolioSummary, savingsOf, type Transaction } from './index'
+import { SAVINGS, answer, categoryChanges, computeMonth, defaultSettings, emptyInvestments, forecastMonth, monthReceipt, partInterest, portfolioSummary, savingsOf, type Transaction } from './index'
 
 const base = defaultSettings({ firstMonth: { year: 2026, month: 12 } })
 const s = { ...base, capital: { date: '2026-12-01', parts: [{ id: 'a', name: 'Conto', kind: 'liquid' as const, amount: 1000, policy: 'always' as const }],
@@ -25,6 +25,19 @@ describe('Risparmi', () => {
   })
   it('senza risparmi segnati il saldo parte da zero', () => {
     expect(savingsOf(txs, base, '2026-12-02').balance).toBe(-399)
+  })
+  it('la ricevuta, il grafico per categoria e Quadrino distinguono le uscite dal capitale e i versamenti al fondo', () => {
+    const today = '2026-12-03'
+    const settings = { ...s, firstMonth: { year: 2026, month: 11 } }
+    const ym = { year: 2026, month: 12 }
+    const entries = [...txs, { ...txs[0], id: 'to-fund', category: 'safetyFundSaving', amount: 110 }]
+    const receipt = monthReceipt(ym, entries, settings, today)
+    expect(receipt.spent).toBe(50)
+    expect(receipt.lines.map(l => l.amount)).toEqual([50])
+    const r = computeMonth(ym, entries, settings, today)
+    expect(r.byCategory.find(x => x.category.id === exp)?.amount).toBe(50)
+    expect(answer('topSpend', { r, s: settings, today })).toMatchObject({ money: { amount: 50 }, num: { pct: 100 } })
+    expect(categoryChanges(ym, entries, settings, today).map(x => x.now)).toEqual([50])
   })
   it('tiene separati risparmi, trasferimenti nelle quattro parti e valore del ledger investimenti', () => {
     const mixed: Transaction[] = [

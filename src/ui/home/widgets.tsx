@@ -24,7 +24,8 @@ import { useArrivals, useCountUp, useLeaving } from '../kit/motion'
 export interface WidgetCtx {
   data: AppData; r: MonthResult; today: string; streak: Streak | null
   parts: ReactNode                                   // i quattro blocchi (vivono nella Home: aprono il dettaglio); senza entrate niente
-  daily: number                                      // quanto si può spendere oggi (il numero del giorno)
+  daily: number                                      // budget di stamattina, prima delle spese variabili
+  spentToday: number                                 // spese variabili conteggiate nello stesso budget
   onOpen: (tx: ClassifiedTx) => void; onAll: () => void
   onEvent?: (id: string, date: string) => void          // apre una voce del calendario (prossimi pagamenti, programma)
 }
@@ -99,12 +100,12 @@ function UpcomingRows({ list, c }: { list: ReturnType<typeof upcomingPayments>; 
   const isNew = useArrivals(list.map(id))
   return <ul className="w-rows w-up">{rows.map(({ item: x, leaving }) => {
     const n = daysBetween(c.today, x.date)
-    return <li key={id(x)} aria-hidden={leaving || undefined} {...(leaving ? { className: 'row-out' }
-               : { ...press(() => c.onEvent?.(x.event.id, x.date)), className: `w-press${isNew(id(x)) ? ' row-in' : ''}` })}>
+    return <li key={id(x)} aria-hidden={leaving || undefined} className={leaving ? 'row-out' : isNew(id(x)) ? 'row-in' : ''}>
+      <button {...press(() => c.onEvent?.(x.event.id, x.date))} disabled={leaving}>
       {leaving ? <span className="w-done" aria-hidden="true"><Icon name="check" size={16} /></span> : <Monogram service={x.event.service} name={x.event.title} size={26} />}
       <span>{x.event.title}</span>
       <small>{n === 0 ? t('now.today') : n === 1 ? t('now.tomorrow') : n <= 7 ? t('now.inDays', { n }) : date(x.date, { day: 'numeric', month: 'short' })}{x.event.kind === 'bill' ? ` · ${t('ev.estimateTag')}` : ''}</small>
-      {x.event.amount != null ? <Money value={x.event.amount} currency={cur} /> : <span />}</li>
+      {x.event.amount != null ? <Money value={x.event.amount} currency={cur} /> : <span />}</button></li>
   })}</ul>
 }
 
@@ -138,7 +139,7 @@ export function Widget({ id, c }: { id: WidgetId; c: WidgetCtx }) {
     case 'today': {
       // quanto hai speso oggi rispetto al numero del giorno, e le spese di oggi
       const list = c.r.transactions.filter(x => !x.upcoming && x.date === c.today)
-      const spent = list.filter(x => x.type === 'expense').reduce((a, x) => a + (x.amountIn ?? 0), 0)
+      const spent = c.spentToday
       const over = c.daily > 0 && spent > c.daily
       return box(<>
         <p className="w-big"><Money value={spent} currency={cur} />{c.daily > 0 && <small> {t('hw.todayOf', { amount: money(c.daily, cur) })}</small>}</p>
@@ -223,16 +224,17 @@ export function Widget({ id, c }: { id: WidgetId; c: WidgetCtx }) {
       } else if (end != null && end < 0) { out.push(t('tip.overMonth', { amount: money(-end, cur) })); go.push(() => navigate({ tab: 'analysis', view: 'month' })) }
       if (!(c.data.goals ?? []).some(g => !g.removed)) { out.push(t('tip.noGoal')); go.push(() => navigate({ tab: 'profile', page: 'goals' })) }
       if (!out.length) return null
-      return box(<ul className="w-tips">{out.slice(0, 2).map((x, i) => <li key={x} {...press(go[i])}>{x}<Icon name="chevron" size={16} className="row-chev" /></li>)}</ul>, undefined, end != null && end < 0)
+      return box(<ul className="w-tips">{out.slice(0, 2).map((x, i) => <li key={x}>
+        <button {...press(go[i])}>{x}<Icon name="chevron" size={16} className="row-chev" /></button>
+      </li>)}</ul>, undefined, end != null && end < 0)
     }
 
     case 'missions': {
       const todays = c.r.transactions.filter(x => !x.upcoming && x.date === c.today)
-      const spentToday = todays.filter(x => x.type === 'expense').reduce((a, x) => a + (x.amountIn ?? 0), 0)
       const weekAgo = new Date(Date.parse(c.today) - 6 * 864e5).toISOString().slice(0, 10)
       const saved = (c.data.goals ?? []).some(g => g.contributions.some(x => x.amount > 0 && x.date >= weekAgo))
         || c.r.transactions.some(x => x.type === 'saving' && !x.upcoming && (x.date ?? '') >= weekAgo)
-      const list = missions({ loggedToday: !!c.streak?.doneToday || todays.length > 0, spentToday, dailyAllowance: c.daily, streak: c.streak?.count ?? 0, savedThisWeek: saved })
+      const list = missions({ loggedToday: !!c.streak?.doneToday || todays.length > 0, spentToday: c.spentToday, dailyAllowance: c.daily, streak: c.streak?.count ?? 0, savedThisWeek: saved })
         // senza la cifra del giorno (la Home mostra gli Essenziali del mese) la missione «resta sotto il numero del giorno» non ha senso
         .filter(m => m.id !== 'underDaily' || c.daily > 0)
       const done = list.filter(m => m.done).length

@@ -18,6 +18,12 @@ function fingerprints(r: { date: string; amount: number; description: string; cu
 }
 const occurrenceOf = (fp: string) => /\|occurrence:\d+$/.exec(fp)?.[0] ?? ''
 
+/** Due dispositivi che confermano la stessa riga condivisa devono creare lo stesso movimento. */
+export function transactionFromInbox(item: InboxItem): Transaction {
+  return { id: item.id, date: item.date, description: item.description, category: item.category,
+    amount: Math.abs(item.amount), currency: item.currency, fxRate: null, paidFrom: item.paidFrom }
+}
+
 /**
  * Prepara l'import: scarta le righe già viste (in casella, confermate o ignorate) e propone categoria e bucket.
  * Una riga che combacia solo con un'impronta vecchia, senza la prova che sia lo stesso movimento, non si scarta:
@@ -57,19 +63,28 @@ export function planImport(d: AppData, rows: ImportRow[], source = 'csv'): { ite
  */
 export function duplicateCandidates(d: AppData, maxDays = 3): Map<string, Transaction> {
   const out = new Map<string, Transaction>()
+  if (!d.inbox?.length || !d.transactions.length) return out
   const used = new Set<string>()
   const base = d.settings.currency
-  const isIncome = (t: Transaction) => d.settings.categories.find(c => c.id === t.category)?.type === 'income'
-  const items = [...(d.inbox ?? [])].sort((a, b) => a.date.localeCompare(b.date))
+  const incomes = new Set(d.settings.categories.filter(c => c.type === 'income').map(c => c.id))
+  const amountKey = (amount: number, currency: string) => currency + ':' + amount.toFixed(Math.max(2, minorDigits(currency)))
+  const candidates = new Map<string, Transaction[]>()
+  for (const t of d.transactions) {
+    if (t.amount == null || !Number.isFinite(t.amount) || !t.date) continue
+    const key = amountKey(t.amount, t.currency || base)
+    const list = candidates.get(key)
+    if (list) list.push(t)
+    else candidates.set(key, [t])
+  }
+  const items = [...d.inbox].sort((a, b) => a.date.localeCompare(b.date))
   for (const i of items) {
     let best: Transaction | null = null, bestGap = Infinity
-    for (const t of d.transactions) {
-      if (used.has(t.id) || t.amount == null || !t.date) continue
-      if (Math.abs(t.amount - Math.abs(i.amount)) > 0.005) continue
-      if ((t.currency || base) !== (i.currency || base)) continue
-      if (t.category && isIncome(t) !== i.amount > 0) continue
+    for (const t of candidates.get(amountKey(Math.abs(i.amount), i.currency || base)) ?? []) {
+      if (used.has(t.id) || !t.date) continue
+      if (t.category && incomes.has(t.category) !== (i.amount > 0)) continue
       const gap = Math.abs(daysBetween(t.date, i.date))
       if (gap <= maxDays && gap < bestGap) { best = t; bestGap = gap }
+      if (bestGap === 0) break
     }
     if (best) { out.set(i.id, best); used.add(best.id) }
   }

@@ -6,6 +6,7 @@ import { ENV } from '../env'
 import { storedAuthSession } from './offlineSession'
 import { INVITE_LINK } from '../entry'
 import { alphaFetch } from './alphaFetch'
+import { authLock } from './authLock'
 
 // La nuova Alpha manda solo la Data API alla funzione della propria origine (alphaFetch).
 export { alphaFetch }
@@ -51,10 +52,11 @@ export function refreshAuthRuntime() {
     storedAuthSession(AUTH_KEY, AUTH_NAMESPACE, ENV.supabase.url)
     if (current === version && supabase && !authRuntimeError) return
     version = current
+    const storage = authStorage(AUTH_KEY, undefined, false, AUTH_NAMESPACE, () => {
+      if (supabase === client) version = authVersion(AUTH_KEY, AUTH_NAMESPACE)
+    }, true)
     const client = createClient(ENV.supabase.url, ENV.supabase.key, { global: { fetch: alphaFetch }, auth: {
-      storageKey: AUTH_KEY, storage: authStorage(AUTH_KEY, undefined, false, AUTH_NAMESPACE, () => {
-        if (supabase === client) version = authVersion(AUTH_KEY, AUTH_NAMESPACE)
-      }, true),
+      storageKey: AUTH_KEY, storage, ...authLock(storage),
       persistSession: true, autoRefreshToken: true, detectSessionInUrl: true,
     } })
     supabase = client

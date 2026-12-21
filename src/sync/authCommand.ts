@@ -18,6 +18,7 @@ export async function authCommand<T>(lease: ScopeLease, run: (auth: SupabaseClie
   const key = authStorageKey(ENV.supabase.url)
   const storage = authStorage(key, lease, allowNewUser, JSON.stringify([ENV.name, ENV.supabase.url.replace(/\/$/, '')]), undefined, true)
   const client = createClient(ENV.supabase.url, ENV.supabase.key, {
+    // I comandi espliciti, soprattutto l'uscita, non attendono i rinnovi automatici in corso in altre schede.
     auth: { storageKey: key, storage, persistSession: true, autoRefreshToken: false, detectSessionInUrl: false, skipAutoInitialize: true },
     global: { fetch: async (url, init) => {
       if (storage.failure()) throw storage.failure()

@@ -42,7 +42,20 @@ const NewsScreen = lazy(() => loadNews().then(m => ({ default: m.NewsScreen })))
 const ProfileScreen = lazy(() => loadProfile().then(m => ({ default: m.ProfileScreen })))
 // nella barra laterale, sotto «Profilo»: le pagine dei soldi, quelle che si aprono più spesso
 const SIDE_PROFILE: ProfilePage[] = ['budget', 'capital', 'recurring', 'yearCost', 'goals', 'documents', 'rules']
-const idle = (f: () => void) => ('requestIdleCallback' in window ? window.requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 2000))
+function preloadScreens() {
+  const load = () => {
+    // Un import fallito resta nella cache dei moduli del browser: evitiamo di
+    // anticiparlo senza rete. L'apertura esplicita funziona anche dalla cache PWA.
+    if (!navigator.onLine || document.visibilityState !== 'visible') return
+    void Promise.allSettled([loadAnalysis(), loadNews(), loadProfile()])
+  }
+  if ('requestIdleCallback' in window) {
+    const id = window.requestIdleCallback(load, { timeout: 4000 })
+    return () => window.cancelIdleCallback(id)
+  }
+  const id = setTimeout(load, 2000)
+  return () => clearTimeout(id)
+}
 
 export function AppShell() {
   const { t, lang } = useI18n()
@@ -52,7 +65,7 @@ export function AppShell() {
   const entry = useEntry()
   const data = state.data!
   const { today, viewed, month, thisMonth, streak } = useModel(data, route)
-  useEffect(() => { idle(() => { void loadAnalysis(); void loadNews(); void loadProfile() }) }, [])
+  useEffect(preloadScreens, [])
   const [keysHelp, setKeysHelp] = useState(false)
   const [eventOpen, setEventOpen] = useState<string | null>(null)
   const openKeys = useCallback(() => setKeysHelp(true), [])
@@ -129,7 +142,7 @@ export function AppShell() {
             }} />}
             {route.tab === 'analysis' && <AnalysisScreen view={route.view} data={data} result={month} current={viewed} homeResult={thisMonth} today={today}
               year={route.year ?? viewed.year}
-              onView={v => go({ tab: 'analysis', view: v, ...(route.month ? { month: route.month } : {}) })}
+              onView={(view, selected) => go({ tab: 'analysis', view, month: selected ? ymKey(selected) : route.month })}
               onMonth={ym => navigate({ tab: 'analysis', view: route.view, month: ymKey(ym) }, { replace: true })}
               onYear={y => navigate({ tab: 'analysis', view: route.view, year: y, ...(route.month ? { month: route.month } : {}) }, { replace: true })}
               onOpen={openTx} />}

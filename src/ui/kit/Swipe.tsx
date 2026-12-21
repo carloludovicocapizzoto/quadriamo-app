@@ -25,7 +25,7 @@ export function Swipe({ id, onPrev, onNext, hint, children }: { id: string; onPr
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
-      if (el?.closest?.('input, textarea, select, [contenteditable]') || document.body.classList.contains('sheet-open') || document.querySelector('dialog[open]')) return
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || el?.closest?.('input, textarea, select, [contenteditable]') || document.body.classList.contains('sheet-open') || document.querySelector('dialog[open]')) return
       if (e.key === 'ArrowLeft') go('prev'); else if (e.key === 'ArrowRight') go('next')
     }
     window.addEventListener('keydown', key)
@@ -40,6 +40,7 @@ export function Swipe({ id, onPrev, onNext, hint, children }: { id: string; onPr
         if (s.on == null && (Math.abs(x) > 10 || Math.abs(y) > 10)) s.on = Math.abs(x) > Math.abs(y) * 1.4   // decide una volta: orizzontale o scroll
         if (s.on) setDx(x * 0.6)
       }}
+      onTouchCancel={() => { start.current = null; setDx(0) }}
       onTouchEnd={() => {
         const s = start.current; start.current = null
         if (s?.on && Math.abs(dx) > 50) go(dx < 0 ? 'next' : 'prev')

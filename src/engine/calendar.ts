@@ -103,27 +103,35 @@ export function nth(e: Pick<CalEvent, 'date' | 'repeat'>, n: number): string {
   return makeDate(year, m, Math.min(day, last))
 }
 
+/** Quante volte sono cadute prima della data, senza generare la lista (anche per mutui di oltre 400 rate). */
+function countBefore(e: Pick<CalEvent, 'date' | 'repeat'>, date: string, inclusive = false): number {
+  if (date < e.date) return 0
+  if (!e.repeat) return date > e.date || inclusive ? 1 : 0
+  const { every, unit } = e.repeat
+  if (!Number.isInteger(every) || every < 1) return 0
+  const a = parseDate(e.date), b = parseDate(date)
+  const distance = unit === 'month' || unit === 'year'
+    ? (b.year - a.year) * 12 + b.month - a.month : daysBetween(e.date, date)
+  const step = every * (unit === 'year' ? 12 : unit === 'week' ? 7 : 1)
+  const n = Math.floor(distance / step)
+  const candidate = nth(e, n) // il 31 può cadere il 28 o il 29
+  return candidate < date || (inclusive && candidate === date) ? n + 1 : n
+}
+
 /** Le volte in cui l'evento cade tra `from` e `to` (comprese). */
 export function occurrences(e: Pick<CalEvent, 'date' | 'repeat' | 'until'>, from: string, to: string): string[] {
   const end = e.until && e.until < to ? e.until : to
-  if (e.date > end) return []
-  if (!e.repeat) return e.date >= from ? [e.date] : []
-  // si salta subito vicino a `from`, poi si va avanti una volta alla volta
-  const { every, unit } = e.repeat
-  if (!Number.isInteger(every) || every < 1) return []
-  const a = parseDate(e.date), b = parseDate(from)
-  const distance = unit === 'month' || unit === 'year'
-    ? (b.year - a.year) * 12 + b.month - a.month : daysBetween(e.date, from)
-  const step = every * (unit === 'year' ? 12 : unit === 'week' ? 7 : 1)
-  let n = Math.max(0, Math.floor(distance / step) - 1)
-  const out: string[] = []
-  for (let d = nth(e, n); d <= end && out.length < 400; d = nth(e, ++n)) if (d >= from) out.push(d)
-  return out
+  if (end < e.date || end < from) return []
+  const first = countBefore(e, from)
+  const length = Math.min(400, countBefore(e, end, true) - first)
+  return Array.from({ length }, (_, i) => nth(e, first + i))
 }
 
 /** La prossima volta da oggi compreso, o null se l'evento è finito. */
 export function nextOccurrence(e: CalEvent, today: string): string | null {
-  return occurrences(e, today, addDays(today, 366 * 5))[0] ?? null
+  if (e.repeat && (!Number.isInteger(e.repeat.every) || e.repeat.every < 1)) return null
+  const date = nth(e, countBefore(e, today))
+  return date >= today && (!e.until || date <= e.until) ? date : null
 }
 
 /** La data dell'ultima volta se l'evento si ripete `count` volte dalla prima (rate: "ne restano 12"). */
@@ -132,7 +140,8 @@ export const untilAfterCount = (e: Pick<CalEvent, 'date' | 'repeat'>, count: num
 /** Quante volte restano da `from` compreso fino alla fine; null se senza fine. */
 export function remainingCount(e: CalEvent, from: string): number | null {
   if (!e.until) return null
-  return occurrences(e, from, e.until).length
+  if (from > e.until) return 0
+  return countBefore(e, e.until, true) - countBefore(e, from)
 }
 
 /** Gli eventi che entrano nel budget come spese: attivi, in uscita, con importo e una categoria di spesa che esiste. */

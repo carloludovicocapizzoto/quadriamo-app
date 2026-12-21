@@ -4,7 +4,7 @@
 .app2 { max-width: var(--column); padding-top: var(--top-gap); padding-bottom: calc(var(--bar-h) + var(--bar-gap) + var(--s8)); }
 
 /* ---------- intestazione prima dell'app (benvenuto, accesso, configurazione) ---------- */
-.top { display: flex; justify-content: space-between; align-items: center; padding: var(--top-gap) 0 18px; }
+.top { display: flex; flex-wrap: wrap; gap: var(--s2); justify-content: space-between; align-items: center; padding: var(--top-gap) 0 18px; }
 .logo { font-size: 26px; }
 .logo span { color: var(--b1); }   /* il punto del marchio è sempre arancio, come nel sito e nella barra laterale */
 .top a.logo { text-decoration: none; color: inherit; }
@@ -12,7 +12,8 @@
 .beta { font-size: var(--t-cap); font-weight: 600; color: var(--muted); vertical-align: 6px; margin-left: 2px; }
 .sync-pill { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--muted);
   padding: 4px 0; font-size: var(--t-sm); min-height: 32px; cursor: pointer; margin-left: auto; margin-right: 12px; }
-.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--b4); vertical-align: 1px; }
+.top .sync-pill { margin-right: 0; text-align: left; }
+.dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--b4); vertical-align: 1px; }
 .dot.ok { background: var(--good); }
 .dot.syncing { background: var(--accent); animation: pulse 1s infinite alternate; }
 .dot.error { background: var(--bad); }
@@ -25,7 +26,7 @@
   border-radius: var(--r-full); background: var(--glass); border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
   -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
 .tabbar::-webkit-scrollbar { display: none; }
-.tabbar > button { flex: 1 0 64px; min-width: 0; scroll-snap-align: center; height: 100%; border: 0; background: none; display: grid; justify-items: center; align-content: center; gap: 1px;
+.tabbar > button { flex: 1 0 56px; min-width: 0; padding-inline: 0; scroll-snap-align: center; height: 100%; border: 0; background: none; display: grid; justify-items: center; align-content: center; gap: 1px;
   cursor: pointer; color: var(--muted); font: inherit; font-size: var(--t-cap); font-weight: 400; letter-spacing: .01em; -webkit-tap-highlight-color: transparent; transition: color var(--d-fast); }
 .tabbar > button.on { color: var(--text); font-weight: var(--w-strong); }
 .tabbar .nav-label { white-space: nowrap; }

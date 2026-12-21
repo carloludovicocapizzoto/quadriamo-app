@@ -12,6 +12,7 @@ import { bucketName } from '../ui/names'
 import type { I18n } from '../i18n/core'
 type T = I18n['t']
 import { navigate } from './router'
+import { openExpenseShortcut } from './composer'
 import { toast } from './toast'
 import { ENV } from '../env'
 import { newRelease } from './updates'
@@ -24,6 +25,7 @@ export function useBootstrap() {
     if (ENTRY.get('admin') === '1') { window.location.replace(`${ENV.base}admin/`); return }
     if (ENTRY.get('join')) navigate({ tab: 'profile', page: 'shared' }, { replace: true })
     else if (ENTRY.get('tab') === 'news') navigate({ tab: 'news' }, { replace: true })
+    else openExpenseShortcut(ENTRY)
     // i parametri servono una volta sola: si tolgono dall'indirizzo, la pagina (#/...) resta
     if (window.location.search) window.history.replaceState(window.history.state, '', window.location.pathname + window.location.hash)
     const onInstalled = () => { void track('install') }

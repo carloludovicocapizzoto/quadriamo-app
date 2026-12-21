@@ -20,7 +20,7 @@
   --bg: #F6F4EF; --surface: #F6F4EF; --text: #17181A; --muted: #5C5F64; --faint: #A3A5A8; --faint-text: #66686D;
   --line: rgba(23,24,26,.09); --fill: rgba(23,24,26,.05); --fill-2: rgba(23,24,26,.09);
   --accent: #17181A; --on-accent: #F6F4EF;
-  --good: #1F7A45; --good-bg: rgba(31,122,69,.09); --bad: #B42318; --bad-bg: rgba(180,35,24,.08); --warn: #A15C07; --warn-bg: rgba(161,92,7,.09);
+  --good: #1B703F; --good-bg: rgba(31,122,69,.09); --bad: #B42318; --bad-bg: rgba(180,35,24,.08); --warn: #A15C07; --warn-bg: rgba(161,92,7,.09);
   /* i quattro blocchi: Essenziali, Qualità della vita, Fondo di sicurezza, Investimenti */
   --b1: #DD5A12; --b2: #C93F8E; --b3: #0E96A3; --b4: #3B5BDB;
   /* spazio: griglia di 4 */

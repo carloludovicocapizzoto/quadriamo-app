@@ -5,7 +5,7 @@
 // - answer: risponde a domande fisse con i numeri veri della persona e porta nel punto giusto dell'app.
 // Il motore restituisce solo chiavi e numeri: le frasi stanno nei dizionari (it, en, fr, es). Mai consigli d'investimento.
 import { addDays, daysBetween } from './dates'
-import { agenda, KIND_SIDE, yearlyCost } from './calendar'
+import { agenda, KIND_SIDE, nextOccurrence, yearlyCost } from './calendar'
 import { goalStatus, type Goal } from './goals'
 import { forecastMonth } from './reports'
 import { safeToSpend } from './spend'
@@ -79,7 +79,7 @@ export function checkup(i: QuadrinoInput): Finding[] {
   if (noIncome) out.push({ id: 'noIncome' })
   else {
     for (const b of r.buckets) if (b.remaining < -0.005) out.push({ id: 'overPart', bucketId: b.bucket.id, amount: r2(-b.remaining) })
-    const f = forecastMonth(r, today)
+    const f = i.plan ? null : forecastMonth(r, today)
     if (f && f.projectedLeftOver < 0) out.push({ id: 'pace', leftOver: f.projectedLeftOver })
     for (const x of safeToSpend(r, s, today))
       if (x.remaining >= 0 && x.free < -0.005) out.push({ id: 'tight', bucketId: x.bucketId, amount: r2(-x.free) })
@@ -98,7 +98,7 @@ export function checkup(i: QuadrinoInput): Finding[] {
     if (fd && fd.have <= 0) out.push({ id: 'noFund' })
     else if (fd && fd.have < fd.target) out.push({ id: 'lowFund', ...fd })
   }
-  const subs = subscriptions(s)
+  const subs = subscriptions(s, today)
   if (subs.n >= 3) out.push({ id: 'subs', ...subs })
   const rank: Record<Finding['id'], number> = { shortfall: 0, overPart: 1, late: 2, pace: 3, tight: 4, noIncome: 5, goalBehind: 6, noFund: 7, lowFund: 8, subs: 9, allGood: 10 }
   out.sort((a, b) => rank[a.id] - rank[b.id])
@@ -107,8 +107,8 @@ export function checkup(i: QuadrinoInput): Finding[] {
   return out
 }
 
-function subscriptions(s: Settings): { n: number; yearly: number } {
-  const subs = s.events.filter(e => e.active && e.kind === 'subscription' && amt(e.amount) > 0)
+function subscriptions(s: Settings, today: string): { n: number; yearly: number } {
+  const subs = s.events.filter(e => e.active && e.kind === 'subscription' && e.repeat && amt(e.amount) > 0 && nextOccurrence(e, today))
   return { n: subs.length, yearly: r2(subs.reduce((a, e) => a + yearlyCost(e), 0)) }
 }
 
@@ -152,12 +152,12 @@ export function answer(q: Question, i: QuadrinoInput): Answer {
       return { key: f.projectedLeftOver < 0 ? 'endMonthBad' : 'endMonthOk', money: { left: f.projectedLeftOver, perDay: f.variablePerDay }, num: { days: f.daysLeft }, go: 'month' }
     }
     case 'topSpend': {
-      const top = [...r.byCategory].filter(c => c.amount > 0).sort((a, b) => b.amount - a.amount)[0]
+      const top = r.byCategory.filter(c => c.category.type === 'expense' && c.amount > 0).sort((a, b) => b.amount - a.amount)[0]
       if (!top) return { key: 'topSpendNone', go: 'addExpense' }
-      return { key: 'topSpend', category: top.category, money: { amount: top.amount }, num: { pct: Math.round(top.share * 100) }, go: 'month' }
+      return { key: 'topSpend', category: top.category, money: { amount: top.amount }, num: { pct: r.spent > 0 ? Math.round(top.amount / r.spent * 100) : 0 }, go: 'month' }
     }
     case 'subs': {
-      const x = subscriptions(s)
+      const x = subscriptions(s, today)
       if (!x.n) return { key: 'subsNone', go: 'recurring' }
       return { key: 'subs', num: { n: x.n }, money: { yearly: x.yearly, monthly: r2(x.yearly / 12) }, go: 'yearCost' }
     }
@@ -168,10 +168,9 @@ export function answer(q: Question, i: QuadrinoInput): Answer {
       return { key: fd.have > 0 ? 'fundLow' : 'fundNone', money: { have: fd.have, target: fd.target }, num: { months: FUND_MONTHS, now: fd.months }, go: 'capital' }
     }
     case 'rule': {
-      const share = (id: string) => s.buckets.find(b => b.id === id)?.share ?? 0
-      const base = r.income - r.paidFirst
-      if (base <= 0) return { key: 'ruleNoIncome', go: 'budget' }
-      return { key: 'rule', money: { ess: r2(base * share('essentials')), qol: r2(base * share('qualityOfLife')), safe: r2(base * share('safetyFund')), inv: r2(base * share('investments')) }, go: 'budget' }
+      if (r.income <= 0) return { key: 'ruleNoIncome', go: 'budget' }
+      const assigned = (id: string) => part(id)?.fromIncome ?? 0
+      return { key: 'rule', money: { ess: assigned('essentials'), qol: assigned('qualityOfLife'), safe: assigned('safetyFund'), inv: assigned('investments') }, go: 'budget' }
     }
     case 'bigNumber': {
       const ess = part('essentials')

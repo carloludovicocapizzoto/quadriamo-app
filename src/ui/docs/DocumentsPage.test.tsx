@@ -23,7 +23,7 @@ const doc = (id: string, date: string): CalEvent => ({
 function render(lang: Lang, events: CalEvent[], widget: boolean | 'now' = false) {
   const data: AppData = { version: 1, settings: { ...defaultSettings({ firstMonth: { year: 2026, month: 10 } }), events }, transactions: [] }
   const c = { data, today, r: computeMonth({ year: 2026, month: 10 }, [], data.settings, today),
-    streak: null, parts: null, daily: 0, onOpen: () => {}, onAll: () => {} }
+    streak: null, parts: null, daily: 0, spentToday: 0, onOpen: () => {}, onAll: () => {} }
   return renderToStaticMarkup(
     <I18nProvider start={{ lang, dict: dicts[lang] }}>
       <StoreContext.Provider value={{ state: { loaded: true, data }, dispatch: () => {} }}>

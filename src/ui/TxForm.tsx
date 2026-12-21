@@ -125,6 +125,7 @@ export function TxForm({ settings, initial, prefill, defaultDate, onSave, onDele
     onSave({
       id: initial?.id ?? newId(), date, description: description.trim(), category, amount: parsed,
       currency: foreign ? currency : null, fxRate: foreign ? rate : null,
+      ...(initial?.currency === currency && initial.fxHistory ? { currency, fxHistory: initial.fxHistory } : {}),
       ...(isIncome ? { paidFrom: incomeTo, split: incomeTo === CUSTOM ? incomeSplit : null } : { paidFrom: paidFrom || null }),
       ...(linked ? { occurrence: linked } : initial?.occurrence ? { occurrence: null } : {}),
     }, created)

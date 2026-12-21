@@ -1,5 +1,3 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
 import './styles/index.css'
 import { applyPrefs } from './app/prefs'
 import { installDepth } from './app/depth'
@@ -10,8 +8,7 @@ import { watchUpdates } from './app/updates'
 import { watchInputMode } from './app/inputMode'
 import { SectionBoundary } from './app/SectionBoundary'
 import App from './App.tsx'
-import { I18nProvider } from './i18n'
-import { prepareI18n } from './i18n/core'
+import { renderLocalized } from './app/start'
 import { SessionProvider } from './sync/SessionProvider'
 import { AccountBoundary } from './sync/AccountBoundary'
 
@@ -23,15 +20,11 @@ watchSessions()     // come si usa l'app, solo con il consenso alle statistiche 
 watchUpdates()      // versioni nuove appena l'app torna in primo piano
 watchInputMode()    // tastiera o tocco: il contorno del fuoco si vede con la tastiera, anche su iPad
 // la lingua prima del primo disegno: solo quella in uso, già in memoria dalla seconda apertura
-void prepareI18n().then(start => createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <I18nProvider start={start}>
-      <SessionProvider>
-        <AccountBoundary>
-          {/* l'ultima rete: se si rompe qualcosa fuori dalle sezioni, un messaggio invece della pagina bianca */}
-          <SectionBoundary><App /></SectionBoundary>
-        </AccountBoundary>
-      </SessionProvider>
-    </I18nProvider>
-  </StrictMode>,
-))
+renderLocalized(
+  <SessionProvider>
+    <AccountBoundary>
+      {/* l'ultima rete: se si rompe qualcosa fuori dalle sezioni, un messaggio invece della pagina bianca */}
+      <SectionBoundary><App /></SectionBoundary>
+    </AccountBoundary>
+  </SessionProvider>,
+)

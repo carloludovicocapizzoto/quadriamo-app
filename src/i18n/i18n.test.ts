@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import en from './en'
 import es from './es'
 import fr from './fr'
 import itDict from './it'
-import { detectLang } from './core'
+import { detectLang, moneyFormat, preferredLang } from './core'
 
 describe('i18n', () => {
   it('every language has every key, none empty', () => {
@@ -32,5 +32,16 @@ describe('i18n', () => {
     expect(detectLang(['fr-CA'])).toBe('fr')
     expect(detectLang(['de-DE', 'es-ES'])).toBe('es')
     expect(detectLang(['de-DE'])).toBe('en')
+  })
+  it('ignora preferenze corrotte che non sono nomi di dizionari', () => {
+    vi.stubGlobal('localStorage', { getItem: () => 'constructor' })
+    vi.stubGlobal('navigator', { languages: ['es-ES'] })
+    try { expect(preferredLang()).toBe('es') } finally { vi.unstubAllGlobals() }
+  })
+  it('riusa il formato degli importi solo per la stessa lingua e valuta', () => {
+    expect(moneyFormat('it', 'EUR')).toBe(moneyFormat('it', 'EUR'))
+    expect(moneyFormat('it', 'EUR').format(1234.56)).toContain('1.234,56')
+    expect(moneyFormat('en', 'EUR').format(1234.56)).toContain('1,234.56')
+    expect(moneyFormat('it', 'JPY').resolvedOptions().maximumFractionDigits).toBe(0)
   })
 })

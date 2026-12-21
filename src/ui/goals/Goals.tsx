@@ -56,7 +56,7 @@ export function GoalsStrip({ goals, today, currency, titled = true }: { goals: G
       <Sheet open={open === 'new'} onClose={() => setOpen(null)} title={t('goal.new')}>
         {open === 'new' && <GoalForm today={today} currency={currency} onDone={() => setOpen(null)} />}
       </Sheet>
-      <Sheet open={!!current} onClose={() => setOpen(null)}>
+      <Sheet open={!!current} onClose={() => setOpen(null)} label={current?.name}>
         {current && <GoalDetail goal={current} today={today} currency={currency} onClose={() => setOpen(null)} />}
       </Sheet>
     </>

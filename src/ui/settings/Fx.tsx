@@ -1,6 +1,6 @@
 // Cambi: una riga per valuta usata, col tasso automatico e un campo per fissarlo a mano.
 import { useState } from 'react'
-import { todayIso } from '../../engine'
+import { useStore } from '../../store/context'
 import { fetchRates, FX_SUPPORTED, neededCurrencies } from '../../fx'
 import { useI18n } from '../../i18n/core'
 import { decimalText, parseDecimal } from '../kit/decimal'
@@ -11,13 +11,14 @@ import type { SettingsDraft } from './draft'
 
 export function FxSection({ d: { data, draft, edit, flash }, bare = false }: { d: SettingsDraft; bare?: boolean }) {
   const { t, date, lang } = useI18n()
+  const { dispatch } = useStore()
   const [extraFx, setExtraFx] = useState<string[]>([])
   const [fxBusy, setFxBusy] = useState(false)
   async function updateRates(extra: string[] = []) {
     setFxBusy(true)
     try {
       const { rates, date: day } = await fetchRates(draft.currency, [...neededCurrencies(data), ...extraFx, ...extra])
-      edit(s => { s.fxRates = { ...s.fxRates, ...rates }; if (day) s.fxDate = todayIso() })
+      if (day) dispatch({ type: 'setFx', currency: draft.currency, rates, date: day })
     } catch { flash(t('settings.fxError'), true) } finally { setFxBusy(false) }
   }
   const fxList = [...new Set([...neededCurrencies(data), ...Object.keys(draft.fxManual ?? {}), ...extraFx])]

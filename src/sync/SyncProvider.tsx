@@ -21,7 +21,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<SyncStatus>('idle')
   const [lastSync, setLastSync] = useState<string | null>(null)
   const [failureCode, setFailureCode] = useState<SyncFailureKey | null>(null)
-  const [remoteReady, setRemoteReady] = useState(lease.scope.kind !== 'account' || !!state.data)
+  const [confirmedEmpty, setConfirmedEmpty] = useState(false)
+  const remoteReady = lease.scope.kind !== 'account' || !!state.data || confirmedEmpty || session.recovery || session.inviteSetup
   const running = useRef(false), again = useRef(false)
   const [details, setDetails] = useState<HTMLElement | null>(null)
   const snapshot = storage?.getSnapshot()
@@ -37,12 +38,14 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     setStatus('syncing')
     try {
       const sb = scopedClient(lease)
-      if (!sb) return
+      if (!sb) { setStatus('error'); return }
       const completed = await runSync({
         lease, storage, read: () => readRemote(sb), write: pending => writeRemote(sb, pending),
       })
       if (lease.current()) {
-        setRemoteReady(true); setStatus(completed)
+        // Un tentativo esaurito può restituire pending anche se la prima lettura non è mai riuscita.
+        if (completed === 'ok') setConfirmedEmpty(storage.getSnapshot().cloud?.base?.document === null)
+        setStatus(navigator.onLine ? completed : 'offline')
         if (completed === 'ok') setLastSync(new Date().toISOString())
       }
     } catch (error) {
@@ -60,18 +63,29 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     }
   }, [lease, state.loaded, storage])
 
-  useEffect(() => { void syncNow() }, [syncNow])
+  useEffect(() => { if (!running.current) void syncNow() }, [syncNow])
+  // Il download aggiorna state.data come una modifica locale. Solo una modifica in attesa richiede un altro invio.
+  const pendingEdit = snapshot?.cloud?.status === 'pending' && !snapshot.cloud.cooldownUntil
   useEffect(() => {
-    const timer = window.setTimeout(() => { void syncNow() }, 1500)
+    if (!pendingEdit || !state.data) return
+    const timer = window.setTimeout(() => {
+      if (storage?.getSnapshot().cloud?.status === 'pending') void syncNow()
+    }, 1500)
     return () => clearTimeout(timer)
-  }, [state.data, syncNow])
+  }, [state.data, pendingEdit, storage, syncNow])
   useEffect(() => {
     const online = () => { void syncNow() }
+    const offline = () => { if (lease.scope.kind === 'account') setStatus('offline') }
     const visible = () => { if (document.visibilityState === 'visible') void syncNow() }
     window.addEventListener('online', online)
+    window.addEventListener('offline', offline)
     document.addEventListener('visibilitychange', visible)
-    return () => { window.removeEventListener('online', online); document.removeEventListener('visibilitychange', visible) }
-  }, [syncNow])
+    return () => {
+      window.removeEventListener('online', online)
+      window.removeEventListener('offline', offline)
+      document.removeEventListener('visibilitychange', visible)
+    }
+  }, [lease, syncNow])
 
   useEffect(() => {
     const cooldownUntil = snapshot?.cloud?.cooldownUntil
@@ -99,9 +113,9 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const recovery = (inline: boolean) => <SyncRecovery storage={storage!} lease={lease} status={visibleStatus} retry={syncNow} activate={activate} failureCode={failureCode} inline={inline} />
   return <SyncContext.Provider value={api}>
     {lease.scope.kind === 'account' && storage && (attention ? recovery(false) : details && createPortal(recovery(true), details))}
-    {!remoteReady && (status === 'error' || status === 'offline')
+    {!remoteReady && status !== 'idle' && status !== 'syncing'
       ? <div className="gate"><section className="card"><p role="alert">{t('storage.remoteWait')}</p>
-          <button className="btn" onClick={() => void syncNow()}>{t('storage.retry')}</button>
+          {!attention && <button className="btn" onClick={() => void syncNow()}>{t('storage.retry')}</button>}
           <button className="link-btn" onClick={() => void session.signOut().catch(() => undefined)}>{t('sec.signOut')}</button>
         </section></div>
       : children}

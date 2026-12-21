@@ -33,6 +33,7 @@ dist-e2e
 dist-alpha
 dist-alpha-e2e
 dist-alpha-e2e-v2
+dist-alpha-e2e-v3
 .env.alpha
 .env.alpha.local
 public/ds/

@@ -1,4 +1,5 @@
 import { reducer, type Action, type AppData, type State } from './state'
+import { emptyInvestments } from '../engine/investments'
 import { loadData, saveData } from './persist'
 import { scopeKey, type DataScope, type ScopeLease } from './scope'
 import { canWritePortfolioLedger, clone, emptyCloud, equal, reconcile, usesPortfolioLedgerV1, type CloudState } from '../sync/protocol'
@@ -110,6 +111,21 @@ export class AccountStore {
     let pending: Promise<void>
     do { pending = this.tail; await pending } while (pending !== this.tail)
     if (this.snapshot.error || this.snapshot.dirty) throw Error('local data not saved')
+  }
+  /** Sostituisce solo il budget visto nella conferma. Una scelta di conflitto più vecchia non deve annullare il ripristino. */
+  async restoreBackup(lease: ScopeLease, reviewed: AppData, backup: AppData) {
+    await this.updateCloud(lease, ({ data, cloud }) => {
+      if (backup.demo || cloud.conflict || !equal(data, reviewed)) throw Error('budget changed before restore')
+      const ledger = usesPortfolioLedgerV1(backup) || usesPortfolioLedgerV1(data) || usesPortfolioLedgerV1(cloud.base?.document)
+        || usesPortfolioLedgerV1(cloud.pending?.document) || usesPortfolioLedgerV1(cloud.pending?.localAtStart)
+      if (ledger && !canWritePortfolioLedger('account', cloud)) throw Error('portfolio restore unavailable')
+      // Un archivio precedente alla prima compravendita può sostituire i titoli, ma il server conserva la versione del registro.
+      const restored = ledger ? { ...backup, investments: { ...(backup.investments ?? emptyInvestments()), ledgerSchema: 1 as const } } : backup
+      cloud.recovery.push({ id: crypto.randomUUID(), at: new Date().toISOString(), reason: 'restore',
+        local: data, remote: null, base: cloud.base?.document ?? null })
+      cloud.status = 'pending'
+      return { data: restored, cloud }
+    })
   }
   /** Tutte le transizioni cloud usano la stessa coda e la stessa scrittura atomica delle azioni. */
   async updateCloud(lease: ScopeLease, transform: (current: { data: AppData | null; cloud: CloudState }) => { data: AppData | null; cloud: CloudState }) {

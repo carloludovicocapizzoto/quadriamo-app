@@ -42,7 +42,7 @@ export function StoreProvider({ children, lease, seed, onRecovery, onExit, previ
     if (lease.current()) onRecovery(id, data)
   }
   const notice = <>
-    {preview && <div className="demo-banner"><span>{t('storage.preview')}</span>
+    {preview && lease.scope.kind !== 'demo' && <div className="demo-banner"><span>{t('storage.preview')}</span>
       <button className="btn small-btn" onClick={onExit}>{t('storage.return')}</button></div>}
     {snapshot.error && <section className="card" role="alert">
       <p>{t(snapshot.error === 'load' ? 'storage.loadError' : snapshot.error === 'conflict' ? 'storage.conflict' : 'storage.saveError')}</p>

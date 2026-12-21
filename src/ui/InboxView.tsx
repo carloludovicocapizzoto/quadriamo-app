@@ -1,8 +1,8 @@
-import { useState, type ChangeEvent } from 'react'
+import { useRef, useState, type ChangeEvent } from 'react'
 import { CSV_LIMITS, keywordFor, readStatement, type Settings, type Transaction } from '../engine'
 import { useI18n } from '../i18n/core'
 import { useStore } from '../store/context'
-import { duplicateCandidates, newId, planImport, type InboxItem } from '../store/state'
+import { duplicateCandidates, newId, planImport, transactionFromInbox, type InboxItem } from '../store/state'
 import { track } from '../beta/telemetry'
 import { Icon } from './Icon'
 import { ImportReview } from './import/ImportReview'
@@ -16,6 +16,7 @@ import { todayIso, updateCapital } from '../engine'
 export function InboxView({ settings }: { settings: Settings }) {
   const { t, money, date, lang } = useI18n()
   const { state, dispatch, lease } = useStore()
+  const fileInput = useRef<HTMLInputElement>(null)
   const inbox = state.data?.inbox ?? []
   const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null)
   const [previewState, setPreviewState] = useState<{ owner: typeof lease; value: ConsolidatedPreview } | null>(null)
@@ -48,7 +49,11 @@ export function InboxView({ settings }: { settings: Settings }) {
       return
     }
     if (/\.xls$/i.test(file.name)) { setMsg({ text: t('imp.xlsx'), bad: true }); return }
-    const text = await file.text()
+    let text: string
+    try { text = await file.text() } catch {
+      if (!lease || lease.current()) setMsg({ text: t('imp.sections'), bad: true })
+      return
+    }
     if (lease && !lease.current()) return
     const consolidated = parseConsolidated(text)
     if (consolidated) { setMsg(null); setPreview(consolidated); return }
@@ -74,8 +79,6 @@ export function InboxView({ settings }: { settings: Settings }) {
     {review && state.data && <ImportReview sheets={review} data={state.data} onDone={confirmReview} onClose={() => setReview(null)} />}
   </Sheet>
 
-  const toTx = (i: InboxItem) => ({ id: newId(), date: i.date, description: i.description, category: i.category,
-    amount: Math.abs(i.amount), currency: i.currency, fxRate: null, paidFrom: i.paidFrom })
   const dups = state.data ? duplicateCandidates(state.data) : new Map<string, Transaction>()
   const ready = inbox.filter(i => i.category && !dups.has(i.id) && !i.maybeImported)      // "conferma tutti" salta i possibili doppioni
 
@@ -113,13 +116,16 @@ export function InboxView({ settings }: { settings: Settings }) {
     <button className="btn" onClick={() => setPreview(null)}>{t('imp.previewCancel')}</button>
   </section>
 
+  const chooseFile = () => fileInput.current?.click()
+  const input = <input ref={fileInput} type="file" accept=".csv,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onChange={onFile} />
   // niente da confermare: una riga sola per importare (il file si sceglie toccandola)
   if (!inbox.length) return (
     <div className="import-row">{importPreview}{reviewSheet}
-      <label className="row"><Icon name="upload" size={20} className="row-lead" />
+      <button type="button" className="row" onClick={chooseFile}><Icon name="upload" size={20} className="row-lead" />
         <span className="row-main"><span>{t('imp.import')}</span><small>{t('imp.short')}</small></span>
         <Icon name="chevron" size={18} className="row-chev" />
-        <input type="file" accept=".csv,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onChange={onFile} /></label>
+      </button>
+      {input}
       {msg && <p className={msg.bad ? 'bad-text small' : 'good-text small'} role="status">{msg.text}</p>}
     </div>
   )
@@ -128,15 +134,15 @@ export function InboxView({ settings }: { settings: Settings }) {
       {importPreview}{reviewSheet}
       <div className="card-head">
         <h3 className="h-plain">{t('inbox.title', { n: inbox.length })}</h3>
-        <label className="btn small-btn"><Icon name="upload" size={16} />{t('imp.import')}
-          <input type="file" accept=".csv,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden onChange={onFile} /></label>
+        <button type="button" className="btn small-btn" onClick={chooseFile}><Icon name="upload" size={16} />{t('imp.import')}</button>
+        {input}
       </div>
       <p className="muted small">{t('inbox.hint')}</p>
       {msg && <p className={msg.bad ? 'bad-text small' : 'good-text small'} role="status">{msg.text}</p>}
       {dups.size > 0 && <p className="dup-note small"><Icon name="alert" size={15} />{dups.size === 1 ? t('imp.dupsOne') : t('imp.dups', { n: dups.size })}</p>}
 
       {ready.length > 1 && (
-        <button className="btn" onClick={() => dispatch({ type: 'confirmInbox', ids: ready.map(i => i.id), txs: ready.map(toTx) })}><Icon name="check" size={16} />{t('inbox.confirmAll', { n: ready.length })}
+        <button className="btn" onClick={() => dispatch({ type: 'confirmInbox', ids: ready.map(i => i.id), txs: ready.map(transactionFromInbox) })}><Icon name="check" size={16} />{t('inbox.confirmAll', { n: ready.length })}
         </button>
       )}
 
@@ -144,7 +150,7 @@ export function InboxView({ settings }: { settings: Settings }) {
         {inbox.map(i => <InboxRow key={i.id} item={i} settings={settings} suggestedCategory={suggested.get(i.id) ?? null}
           duplicateOf={dups.get(i.id) ?? null}
           onChange={item => dispatch({ type: 'updateInbox', item })}
-          onConfirm={(item, keyword) => dispatch({ type: 'confirmInbox', ids: [item.id], txs: [toTx(item)],
+          onConfirm={(item, keyword) => dispatch({ type: 'confirmInbox', ids: [item.id], txs: [transactionFromInbox(item)],
             rule: keyword ? { id: newId(), keyword, category: item.category!, paidFrom: item.paidFrom, enabled: true } : undefined })}
           onIgnore={item => dispatch({ type: 'ignoreInbox', ids: [item.id] })}
           money={money} date={date} t={t} />)}

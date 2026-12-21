@@ -74,6 +74,7 @@ export interface Transaction {
   split?: Record<string, number> | null   // quote per bucket quando paidFrom è CUSTOM (somma 1)
   updatedAt?: string                // ISO, ultima modifica: serve alla sincronizzazione tra dispositivi
   fxRate?: number | null            // cambio del giorno in cui è stato registrato (1 unità = fxRate della tua valuta)
+  fxHistory?: Record<string, number> // tassi del movimento conservati quando cambia la valuta di riferimento
   occurrence?: Occurrence | null    // la volta di una spesa fissa che questo movimento paga: quella automatica non conta più
 }
 
@@ -89,6 +90,7 @@ export interface ClassifiedTx extends Transaction {
   type: TxType | null               // null = senza categoria
   bucket: string | null             // id bucket, SPLIT per le entrate divise, null se non determinabile
   amountIn: number | null           // importo nella valuta dell'utente; null se manca il cambio o l'importo
+  linkedDue?: string                // scadenza verificata per il budget, anche se il pagamento è di un altro periodo
   recurring?: boolean               // viene da un evento del calendario (affitto, bolletta, rata…)
   upcoming?: boolean                // non ancora arrivato al suo giorno: l'importo non conta ancora
   planned?: number                  // l'importo previsto dall'evento (anche quando è ancora in arrivo)
@@ -114,6 +116,7 @@ export interface Divided { ruled: number; custom: Record<string, number> }
 
 export interface MonthResult {
   ym: YearMonth
+  currency?: string                // valuta del budget per le viste derivate
   period: { start: string; end: string }
   transactions: ClassifiedTx[]      // ricorrenti generati + movimenti del periodo, in ordine di data
   income: number

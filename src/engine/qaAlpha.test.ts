@@ -1,7 +1,7 @@
 // Difetti della QA reale sull'Alpha (ef7ff9f, 29/10): P2-002 quote al centesimo, P2-003 «già pagato» solo se confermato,
 // P3 niente «−0,00». Solo dati sintetici.
 import { describe, expect, it } from 'vitest'
-import { agenda, allocate, computeMonth, defaultSettings, linkedOccurrences, nextMonth, nowItems, paydayPlan, periodSummary, rowIssues, shownAmount, type CalEvent, type Settings, type Transaction } from '.'
+import { agenda, allocate, computeMonth, dailySpending, defaultSettings, forecastMonth, linkedOccurrences, monthReceipt, nextMonth, nowItems, paydayPlan, periodSummary, rowIssues, shownAmount, type CalEvent, type Settings, type Transaction } from '.'
 
 const oct = { year: 2026, month: 10 }
 const base = (x: Partial<Settings> = {}): Settings => ({ ...defaultSettings({ firstMonth: { year: 2026, month: 9 } }), ...x })
@@ -60,6 +60,15 @@ describe('P2-002: le quattro quote conservano esattamente l\'entrata', () => {
     const kwd = parts([tx('a', '2026-10-01', 'salary', 10.255)], base({ currency: 'KWD' }))
     expect(total(kwd, 3)).toBe(10255)
     expect(kwd.every(x => Math.abs(x * 1000 - Math.round(x * 1000)) < 1e-6)).toBe(true)
+  })
+  it('il piano di distribuzione e il grafico conservano i millesimi della valuta', () => {
+    const s = base({ currency: 'KWD' })
+    const txs = [tx('a', '2026-10-01', 'salary', 10.255), tx('b', '2026-10-31', 'groceries', 1.234)]
+    const r = computeMonth(oct, txs, s, '2026-10-31')
+    expect(paydayPlan(r).map(x => x.amount)).toEqual(r.buckets.map(b => b.fromIncome))
+    expect(dailySpending(r).at(-1)?.cumulative).toBe(1.234)
+    expect(monthReceipt(oct, txs, s, '2026-10-31').spent).toBe(1.234)
+    expect(forecastMonth(r, '2026-10-31')?.projected).toBe(1.234)
   })
   it('stabile dopo ricarica, backup e sincronizzazione: stessi dati serializzati, stesse quote', () => {
     const txs = [tx('a', '2026-10-01', 'salary', 4000), tx('b', '2026-10-05', 'extraIncome', 10.25)]

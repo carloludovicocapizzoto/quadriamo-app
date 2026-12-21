@@ -1,9 +1,48 @@
 import { describe, expect, it } from 'vitest'
-import { createInitial, mergeData, planImport, reducer, type State } from './state'
+import { createInitial, duplicateCandidates, mergeData, planImport, reducer, transactionFromInbox, type State } from './state'
+import { reconcile } from '../sync/protocol'
 
 // Regressioni Fase 2E sull'impronta dei doppioni: precisione della valuta, valuta nell'impronta, movimenti già importati.
 const base = (currency = 'EUR'): State => ({ loaded: true, data: createInitial(currency, '2026-10-01') })
 const row = (amount: number, currency: string | null = null, description = 'QA Bonifico') => ({ date: '2026-10-28', description, amount, currency })
+
+it('non suggerisce come doppioni importi diversi al terzo decimale', () => {
+  const data = base().data!
+  data.transactions = [{ id: 'm', category: 'other', ...row(1.231, 'KWD') }]
+  data.inbox = planImport(data, [row(-1.234, 'KWD'), row(-1.231, 'KWD')]).items
+  expect([...duplicateCandidates(data).keys()]).toEqual([data.inbox[1].id])
+})
+
+it('la conferma della stessa casella su due dispositivi offline conserva ogni occorrenza una volta sola', () => {
+  const st = base()
+  const items = planImport(st.data!, [row(-5), row(-5)]).items
+  const loaded = reducer(st, { type: 'addInbox', items })
+  const confirm = (at: string) => reducer(loaded, { type: 'confirmInbox', ids: items.map(i => i.id), txs: items.map(transactionFromInbox), at }).data!
+  const phone = confirm('2026-10-28T15:00:00Z'), pc = confirm('2026-10-28T18:00:00Z')
+  const result = reconcile(loaded.data, phone, pc)
+  expect(result.paths).toEqual([])
+  expect(result.document!.transactions.map(t => t.id)).toEqual(items.map(i => i.id))
+  expect(result.document!.inbox).toEqual([])
+  expect(planImport(result.document!, [row(-5), row(-5)]).duplicates).toBe(2)
+  pc.transactions[0].category = 'other'
+  expect(reconcile(loaded.data, phone, pc).paths).toEqual(['/transactions/' + items[0].id])
+  // Le versioni precedenti generavano un secondo id casuale: senza corrispondenza certa servono le due copie.
+  pc.transactions[0].id = 'id-precedente'
+  expect(reconcile(loaded.data, phone, pc).paths).toEqual(['/document'])
+})
+
+it('una conferma ripetuta o arrivata dopo un altro gruppo non duplica i movimenti', () => {
+  const st = base()
+  const items = planImport(st.data!, [row(-5), row(-7)]).items
+  const loaded = reducer(st, { type: 'addInbox', items })
+  const txs = items.map(i => ({ id: 'tx-' + i.id, date: i.date, description: i.description, category: 'other', amount: Math.abs(i.amount) }))
+  const first = reducer(loaded, { type: 'confirmInbox', ids: [items[0].id], txs: [txs[0]] })
+  const group = { type: 'confirmInbox' as const, ids: items.map(i => i.id), txs }
+  const both = reducer(first, group)
+  expect(both.data!.transactions.map(tx => tx.amount)).toEqual([5, 7])
+  expect(both.data!.inbox).toEqual([])
+  expect(reducer(both, group)).toBe(both)
+})
 
 describe('Fase 2E: doppioni con valute diverse e tre decimali', () => {
   it('due importi in KWD che differiscono al terzo decimale non sono lo stesso movimento', () => {

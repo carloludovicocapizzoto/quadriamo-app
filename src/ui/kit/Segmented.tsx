@@ -33,8 +33,21 @@ export function Segmented<T extends string>({ options, value, onChange, label, r
   }, [at, options.length])
   return (
     <div ref={box} className={`segmented ${className}`} role={role} aria-label={label}>
-      {options.map(o => (
+      {options.map((o, i) => (
         <button type="button" key={o.id} role={item} aria-selected={item === 'tab' ? o.id === value : undefined} aria-checked={item === 'radio' ? o.id === value : undefined}
+          tabIndex={i === at ? 0 : -1}
+          onKeyDown={e => {
+            if (e.altKey || e.ctrlKey || e.metaKey) return
+            const last = options.length - 1
+            const target = e.key === 'Home' ? 0 : e.key === 'End' ? last
+              : e.key === 'ArrowLeft' ? (i + last) % options.length
+              : e.key === 'ArrowRight' ? (i + 1) % options.length : null
+            if (target == null) return
+            e.preventDefault()
+            const next = box.current?.querySelectorAll('button')[target]
+            next?.focus()
+            next?.click()
+          }}
           className={o.id === value ? 'on' : ''} onClick={() => { if (o.id !== value) { tap(); onChange(o.id) } }}>
           {o.label}{!!o.badge && <em className="seg-badge">{o.badge}</em>}
         </button>

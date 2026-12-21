@@ -9,12 +9,12 @@ function snapshot(key: string, namespace: string) {
   const record = localStorage.getItem(authRecordKey(namespace))
   if (record === null) {
     const value = localStorage.getItem(key)
-    return { stamp: JSON.stringify([null, value]), value }
+    return { stamp: JSON.stringify([null, value]), value, generation: 'legacy' }
   }
   const parsed = JSON.parse(record) as AuthRecord
   if (parsed?.format !== 1 || typeof parsed.generation !== 'string' || !parsed.generation
     || parsed.session !== null && typeof parsed.session !== 'string') throw Error('unsupported authentication record')
-  return { stamp: record, value: parsed.session }
+  return { stamp: record, value: parsed.session, generation: parsed.generation }
 }
 export const readAuthValue = (key: string, namespace = key) => snapshot(key, namespace).value
 export const authVersion = (key: string, namespace = key) => snapshot(key, namespace).stamp
@@ -72,7 +72,7 @@ export function authStorage(key: string, lease?: ScopeLease, allowNewUser = fals
     const record: AuthRecord = { format: 1, generation: crypto.randomUUID(), session: value }
     const serialized = JSON.stringify(record)
     localStorage.setItem(authRecordKey(namespace), serialized)
-    expected = { stamp: serialized, value }
+    expected = { stamp: serialized, value, generation: record.generation }
     committed = true
     writeErrors.delete(namespace)
     ownCommit?.()
@@ -83,6 +83,7 @@ export function authStorage(key: string, lease?: ScopeLease, allowNewUser = fals
   }
   return {
     failure: () => failure,
+    generation: () => expected.value ? expected.generation : null,
     getItem: (name: string) => {
       try { check(name) } catch (error) { if (!lease) return null; throw error }
       return name === key ? expected.value : localStorage.getItem(name)

@@ -74,11 +74,18 @@ export function shownAmount(n: number, currency: string | null | undefined): num
   return r === 0 ? 0 : r
 }
 
+const currencyDigits = new Map<string, number>()
+
 /** Cifre decimali della valuta (EUR 2, JPY 0, KWD 3); sconosciuta: 2. */
 export function minorDigits(currency: string | null | undefined): number {
   if (!currency || !/^[A-Z]{3}$/.test(currency)) return 2
-  try { return new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2 }
-  catch { return 2 }
+  const cached = currencyDigits.get(currency)
+  if (cached != null) return cached
+  try {
+    const digits = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2
+    currencyDigits.set(currency, digits)
+    return digits
+  } catch { return 2 }
 }
 
 /** Un importo con una convenzione nota, dalla stringa esatta alle unità minime. Più decimali di quelli della valuta: errore, non arrotondamento. */

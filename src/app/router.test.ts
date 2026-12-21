@@ -11,6 +11,9 @@ describe('router', () => {
     expect(parse('')).toEqual({ tab: 'home' })
     expect(parse('#/boh')).toEqual({ tab: 'home' })
     expect(parse('#/analysis/xyz?m=99')).toEqual({ tab: 'analysis', view: 'overview' })
+    for (const month of ['2026-00', '2026-13', '2026-99']) {
+      expect(parse('#/analysis/month?m=' + month)).toEqual({ tab: 'analysis', view: 'month' })
+    }
     expect(parse('#/analysis')).toEqual({ tab: 'analysis', view: 'overview' })
     expect(parse('#/profile/hack')).toEqual({ tab: 'profile' })
   })

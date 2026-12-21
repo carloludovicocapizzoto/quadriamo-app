@@ -66,6 +66,11 @@ describe('Quadrino: stesse fonti della Home, dati robusti', () => {
     const s = { ...base, planVersion: 1 as const }
     expect(checkup(run([], s)).map(f => f.id)).not.toContain('noIncome')
   })
+  it('un saldo iniziale capiente nel piano non crea un falso allarme sul ritmo del mese', () => {
+    const s = { ...base, planVersion: 1 as const, balanceDate: '2026-12-01', buckets: base.buckets.map(b => ({ ...b, startingBalance: 1000 })) }
+    const input = run([tx('food', today, 10, 'groceries')], s)
+    expect(checkup({ ...input, plan: { shortfall: 0 } }).map(x => x.id)).not.toContain('pace')
+  })
   it('importi non numerici nel fondo, negli abbonamenti e nel piano non producono NaN', () => {
     const s = { ...base,
       capital: { date: today, history: [], parts: [{ id: 'f', name: 'Fondo', kind: 'emergency' as const, amount: Number.NaN, policy: 'emergency' as const }] },
@@ -108,6 +113,16 @@ describe('Quadrino: le risposte', () => {
   })
   it('la regola con i propri numeri', () => {
     expect(answer('rule', i).money).toEqual({ ess: 1100, qol: 400, safe: 300, inv: 200 })
+  })
+  it('le quote coincidono con quelle del mese, inclusi arrotondamenti e destinazioni dirette', () => {
+    const input = run([tx('s', today, 10.25, 'salary'), { ...tx('x', today, 20, 'extraIncome'), paidFrom: 'investments' }])
+    expect(answer('rule', input).money).toEqual({ ess: 5.64, qol: 2.05, safe: 1.54, inv: 21.02 })
+  })
+  it('le spese una tantum e gli abbonamenti terminati non entrano nel costo annuo attivo', () => {
+    const s = { ...base, events: [ev({ id: 'a' }), ev({ id: 'b', repeat: null }), ev({ id: 'c', date: '2026-01-01', until: '2026-12-09' })] }
+    const input = run([tx('s', today, 1200, 'salary')], s)
+    expect(answer('subs', input)).toMatchObject({ num: { n: 1 }, money: { yearly: 120 } })
+    expect(checkup(input).map(x => x.id)).not.toContain('subs')
   })
   it('fondo per le emergenze: tre mesi di cose necessarie', () => {
     expect(answer('fund', i)).toMatchObject({ key: 'fundNone', money: { have: 0, target: 3300 } })
