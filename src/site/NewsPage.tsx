@@ -16,7 +16,8 @@ export function NewsPage() {
         </select>
         <a className="btn primary small-btn" href={`${BASE}app/`}>{t('site.openApp')}</a>
       </header>
-      <NewsScreen onAction={() => { location.href = `${BASE}app/` }} />
+      {/* Il sito dell'Alpha offre i consigli. Solo l'app autenticata legge le notizie dal gateway. */}
+      <NewsScreen isolatedPreview={ENV.name === 'alpha'} onAction={() => { location.href = `${BASE}app/` }} />
     </div>
   )
 }

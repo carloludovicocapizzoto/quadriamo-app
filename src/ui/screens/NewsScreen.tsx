@@ -14,7 +14,6 @@ import { ENV } from '../../env'
 import { publicHttps } from '../../../supabase/functions/_shared/alpha-news-policy'
 import { NewsCover } from '../NewsCover'
 import { cloudFeature } from '../../features'
-import { useSync } from '../../sync/context'
 
 
 /**
@@ -23,9 +22,11 @@ import { useSync } from '../../sync/context'
  * In alto la ricerca per parole: un argomento cercato si può seguire e diventa la sezione «I tuoi argomenti».
  * Finché la raccolta non è attiva sul server, i titoli delle testate di prima.
  */
-export function NewsScreen({ onAction }: { onAction: (a: NonNullable<Tip['action']>) => void }) {
+export function NewsScreen({ onAction, isolatedPreview }: {
+  onAction: (a: NonNullable<Tip['action']>) => void
+  isolatedPreview: boolean
+}) {
   const { t, lang } = useI18n()
-  const { isolatedPreview } = useSync()
   const feedEnabled = cloudFeature('news') && !isolatedPreview
   const [hub, setHub] = useState<HubItem[] | null | undefined>(undefined)
   const [legacy, setLegacy] = useState<NewsItem[] | null>(null)

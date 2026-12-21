@@ -2,7 +2,6 @@
 // Tenuti 20 minuti sul telefono, e anche offline. Se la raccolta non è ancora attiva, null: la schermata usa i titoli di prima.
 import { ENV } from '../env'
 import type { ImageRights } from '../../supabase/functions/_shared/alpha-news-policy'
-import { supabase } from '../sync/client'
 import { personal as local } from '../storage'
 import { currentScope } from '../store/scope'
 
@@ -20,8 +19,12 @@ export async function loadHub(lang: string, force = false): Promise<HubItem[] | 
   const lease = currentScope()
   const cached = local.json<{ lang: string; at: number; items: HubItem[] } | null>(KEY, null)
   if (!force && cached?.lang === lang && Date.now() - cached.at < FRESH_MS) return cached.items
-  if (!supabase || !navigator.onLine) return cached?.lang === lang ? cached.items : null
+  if (!navigator.onLine) return cached?.lang === lang ? cached.items : null
   try {
+    // La pagina pubblica dell'Alpha non deve avviare il client di autenticazione.
+    const { supabase } = await import('../sync/client')
+    if (!lease.current()) return null
+    if (!supabase) return cached?.lang === lang ? cached.items : null
     // tutte le lingue, ultimi 45 giorni: quali mostrare lo decidono i filtri (di partenza la propria lingua e l'inglese)
     const since = new Date(Date.now() - 45 * 864e5).toISOString()
     const { data, error } = await supabase.from('news_items')

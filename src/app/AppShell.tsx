@@ -132,7 +132,7 @@ export function AppShell() {
                 onAdd={kind => openComposer(kind === 'income' ? { prefill: { category: mainIncome(data.settings) } } : {})}
                 onOpen={openTx} onAll={toTransactions} />
             </>}
-            {route.tab === 'news' && <NewsScreen onAction={a => {
+            {route.tab === 'news' && <NewsScreen isolatedPreview={sync.isolatedPreview} onAction={a => {
               if (a === 'add') openComposer()
               else if (a === 'analysis') go({ tab: 'analysis', view: 'month' })
               else if (a === 'import') importStatement()
