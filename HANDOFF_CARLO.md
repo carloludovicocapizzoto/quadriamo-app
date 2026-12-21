@@ -1,5 +1,77 @@
 # Handoff — integrazione Carlo 0.21.0 con Alpha
 
+## Ripresa del 21 dicembre 2026
+
+Il riferimento da integrare è `origin/codex/alpha-finitura`. Comprende `7ccc0ff` di Carlo, il pacchetto Android Alpha di `b854316` e la correzione del passo 45 in [`601e271`](https://github.com/carloludovicocapizzoto/quadriamo-app/commit/601e2716e4ef70790d4fd2168c51094e68ae22f3). La correzione Sheet `176a62d` è già inclusa. Le note di consegna precedenti sono conservate in fondo come storico.
+
+### Ripartire senza perdere il lavoro locale
+
+Dalla radice del progetto, controllare lo stato del ramo di Carlo prima di integrare.
+
+```sh
+git status --short --branch
+git fetch origin
+git log --oneline --left-right HEAD...origin/codex/alpha-finitura
+git diff --stat HEAD...origin/codex/alpha-finitura
+```
+
+- Per una copia indipendente, usare `git worktree add -b carlo/ripresa-alpha ../quadriamo-ripresa-alpha origin/codex/alpha-finitura` e lavorare nella nuova cartella. Le modifiche locali nella cartella originale restano lì.
+- Per proseguire su un ramo di sviluppo già attivo, salvare prima il lavoro locale. Verificare con `git merge-base --is-ancestor 601e271 HEAD`. Se il comando esce con 0, la correzione è già presente. Altrimenti integrare `origin/codex/alpha-finitura` sul ramo di sviluppo conservando anche gli aggiornamenti di Carlo. Evitare reset e push forzati.
+
+### Collaudo ripetibile su Mac o Linux
+
+Servono Node 24, npm e Chrome. Se Chrome è fuori dai percorsi standard, impostare `CHROME` con il percorso dell’eseguibile. Dalla copia pulita, con i comandi in sequenza e senza file di configurazione cloud, eseguire
+
+```sh
+npm ci
+npm run lint -- --deny-warnings
+npx tsc -b
+npm test -- --maxWorkers=3
+npm run e2e
+npm run e2e:alpha
+```
+
+Esito locale di `601e271` su Windows con Node 24 e Chrome — lint e TypeScript superati, 1.192 test in 123 file, 101 passi web e 53 passi Alpha. Su Windows la prova web usa le tre variabili Supabase vuote del comando npm, poi `node node_modules/vite/bin/vite.js build --outDir dist-e2e` e `node tests/e2e.mjs`. I tre processi Vitest limitano il carico senza alzare il timeout. Il simulatore Alpha usa account sintetici e gira su loopback.
+
+- **Passo 45.** Il PC crea il budget di B al passo 32. Sul telefono si attende `accesso 1, riapertura 1, scritture 0`. La vecchia aspettativa di due letture dopo ogni download è superata. In `src/store/reducer.ts` il comando `setFx` conserva lo stato quando data e tassi ricevuti sono già presenti. Un cambio effettivo può richiedere un’altra lettura prima del salvataggio. Il passo 45 isola il servizio esterno sul telefono e rileva anche un doppione presente in entrambe le fasi. Per le regressioni mirate usare `npx vitest run src/store/state.test.ts src/sync/reg.test.ts src/sync/runSync.test.ts`.
+- **Se la suite si ferma.** Controllare `lsof -nP -iTCP:4192 -sTCP:LISTEN` e `ps -ax -o pid,command | grep '[q]shot-'`. Terminare soltanto l’eventuale simulatore rimasto aperto e i Chrome di prova con profilo `qshot-` sulle porte 9461–9464. Lasciare terminare le verifiche di scadenza della sessione, che possono richiedere oltre un minuto. Per escludere la rete esterna usare `E2E_DENY_EGRESS=1 npm run e2e:alpha`. Lasciare `E2E_NO_BUILD` disattivata dopo ogni modifica.
+- **Prova manuale.** Dopo `e2e:alpha`, `npm run alpha:local` serve la build su `http://127.0.0.1:4192/app/` e stampa gli account sintetici. Usare due profili browser separati e interrompere il simulatore con Ctrl+C prima del prossimo E2E. Questa build ha i flag disattivati. Per piano mensile e Notizie attive usare `node tests/e2e-alpha-plan.mjs`. Per la barra di navigazione con Notizie accese e spente usare `node tests/e2e-tabbar.mjs`.
+
+Sono passati anche il collaudo del piano e delle Notizie con articoli sintetici e le 64 combinazioni di navigazione (32 per ciascuna configurazione di Notizie). La procedura sotto è stata verificata fino all’accesso sintetico e alla risposta HTTP 200 con elenco vuoto.
+
+### Riprodurre la scheda Notizie senza articoli
+
+Dopo la conclusione di `node tests/e2e-alpha-plan.mjs`, si può riutilizzare la sua build locale con entrambi i flag attivi e una risposta vuota del feed. Dalla radice del progetto, su Mac o Linux, avviare
+
+```sh
+node --input-type=module <<'JS'
+import { resolve } from 'node:path'
+import { startFakeAlpha } from './tests/fake-alpha.mjs'
+const server = await startFakeAlpha({ port: 4199, fixtures: { v1: resolve('dist/alpha-plan-e2e') }, news: true })
+console.log(server.origin + '/app/')
+JS
+```
+
+Aprire l’indirizzo stampato in un profilo browser di prova. Usare l’account sintetico A definito in `USERS` in [tests/fake-alpha.mjs](tests/fake-alpha.mjs), concludere la configurazione e aprire Notizie. Confrontare lo stato vuoto e il pulsante di aggiornamento con la prova automatica che usa articoli sintetici. Chiudere con Ctrl+C. Usare una build nuova per qualsiasi pubblicazione, tenendo fuori `dist/alpha-plan-e2e`.
+
+### Prossimi controlli indipendenti
+
+1. **Home e piano mensile.** Ricostruire con dati sintetici il caso di un piano scoperto con disponibile positivo e «Tutto sotto controllo» in Adesso. Confrontare `src/engine/planContract.ts`, `src/ui/home/HomeScreen.tsx` e `src/ui/home/Now.tsx`. Verificare data di chiusura del periodo, giorno corrente incluso, fondi, entrate già ricevute e impegni futuri. Se il periodo è personalizzato, controllare la dicitura «fine del mese». Documentare i calcoli e aggiungere un test prima di cambiare le formule.
+2. **Notizie.** La scheda interna vuota con il solo avviso sulle fonti passa da `src/ui/screens/NewsScreen.tsx`. La pagina pubblica è separata. Provare caricamento, risposta vuota, dati validi, errore, modalità offline e riprova. Controllare il flag `cloud:news` e i filtri. Mantenere separata la revisione delle fonti e dei diritti.
+3. **Mobile e sincronizzazione.** Controllare tutorial, importi e barra inferiore su schermi stretti nelle quattro lingue. Per il test fisico usare un account di prova proprio, confermare la stessa revisione sui due dispositivi, creare una spesa diversa su ciascuno col telefono offline, riaprirlo offline e poi ricollegarlo. Verificare le due righe una sola volta su entrambi, la revisione finale e la pulizia delle sole prove. La verifica con telefono fisico resta aperta. Altri casi in [Verifica Alpha](docs/ALPHA-0.21-VERIFICA.md).
+
+### Ambienti e consegna
+
+L’ultima [Alpha online](https://quadriamo-alpha.pages.dev/app/) verificata è la web app `0.21.0+373` da `bab9865`, con `monthly-plan` e `cloud:news`. Il deploy Pages `dec34598` da `b854316` ha aggiunto l’associazione con `com.quadriamo.alpha`. La correzione `601e271` è sul ramo di sviluppo, in attesa del prossimo rilascio Alpha. Verificare il deploy effettivo prima di pubblicare.
+
+- Il lavoro locale e la revisione del codice possono procedere senza account reali, chiavi private o accesso al PC di Federico. Salvare i progressi sul ramo di sviluppo e annotare le sole verifiche che richiedono un ambiente esterno.
+- La TWA già installata riceve gli aggiornamenti web del sito Alpha. Per provare un nuovo frontend non serve firmare un nuovo APK. Per una nuova versione del pacchetto Android seguire [la guida Android](tools/android/README.md) e preservare firma e identificativo. Il workflow Android storico e il deploy su `main` riguardano il canale stabile.
+- Per le decisioni di prodotto e legali, distinguere i fatti riscontrati nel codice dalle decisioni del titolare. Prima di operare sul cloud confrontare lo [storico del rilascio](docs/ALPHA-RILASCIO-0.21.md) con lo stato effettivo. Backup, gateway e migrazioni già documentati vanno verificati prima di ripetere operazioni.
+
+---
+
+## Archivio della consegna precedente
+
 Stato: ramo GitHub di revisione, non release.
 
 ## Priorità per Carlo — correzione CI/Sheet
