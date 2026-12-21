@@ -1,36 +1,34 @@
 // Solo generazione e allineamento. Il processo di firma fornisce un ambiente senza credenziali.
-import { AndroidSdkTools, Config, ConsoleLog, GradleWrapper, JdkHelper, TwaGenerator, TwaManifest } from '@bubblewrap/core'
-import { mkdirSync, rmSync } from 'node:fs'
+import { AndroidSdkTools, Config, ConsoleLog, GradleWrapper, JdkHelper } from '@bubblewrap/core'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { androidTarget } from './target.mjs'
+import { createProject } from './project.mjs'
 
-const SITE = 'https://carloludovicocapizzoto.github.io/quadriamo-app/'
-const [, , PACKAGE, version] = process.argv
-if (!PACKAGE || !version) throw new Error('Avvia la build con node tools/android/build.mjs')
-const OUT = resolve('dist-android')
+const args = process.argv.slice(2)
+if (args.some(arg => !['--alpha', '--project-only'].includes(arg))) throw new Error('Opzione Android non valida')
+const target = androidTarget(args.includes('--alpha'), JSON.parse(readFileSync('package.json', 'utf8')).version,
+  process.env.VERSION_CODE, process.env.ANDROID_BUILD_TOOLS_VERSION)
+const OUT = resolve(realpathSync(process.cwd()), target.out)
 const DIR = join(OUT, 'project')
 const need = name => process.env[name] || (console.error(`Manca ${name}`), process.exit(1))
 
 const log = new ConsoleLog('android')
-const manifestUrl = new URL('manifest.webmanifest', SITE)
-const res = await fetch(manifestUrl)
-if (!res.ok) { console.error(`Il manifest non è online (${manifestUrl}): pubblica prima il sito.`); process.exit(1) }
-const twa = TwaManifest.fromWebManifestJson(manifestUrl, await res.json())
-Object.assign(twa, {
-  packageId: PACKAGE, appVersionName: version, appVersionCode: Number(need('VERSION_CODE')),
-  enableNotifications: true,            // le notifiche della PWA arrivano come notifiche dell'app
-  minSdkVersion: 24,                    // Android 7 o più recente: lo richiede androidbrowserhelper
-  fallbackType: 'customtabs',
-  // barra di navigazione di Android dello stesso colore dello sfondo dell'app: niente fascia nera o chiara in basso
-  navigationColor: twa.backgroundColor, navigationColorDark: twa.backgroundColor,
-  navigationDividerColor: twa.backgroundColor, navigationDividerColorDark: twa.backgroundColor, themeColorDark: twa.themeColor,
-})
-
+if (target.alpha && !existsSync('dist-alpha/manifest.webmanifest')) throw new Error('Prepara prima la build web in dist-alpha')
+if (existsSync(DIR) && realpathSync(DIR) !== DIR) throw new Error('Percorso del progetto Android non valido')
 rmSync(DIR, { recursive: true, force: true }); mkdirSync(DIR, { recursive: true })
-await new TwaGenerator().createTwaProject(DIR, twa, log)
-const config = new Config(need('JAVA_HOME'), need('ANDROID_HOME'))
-const sdk = await AndroidSdkTools.create(process, config, new JdkHelper(process, config), log)
-await new GradleWrapper(process, sdk, DIR).assembleRelease()
-
-const unsigned = join(DIR, 'app/build/outputs/apk/release/app-release-unsigned.apk')
-const aligned = join(OUT, 'aligned.apk')
-await sdk.zipalign(unsigned, aligned)
+await createProject(target, DIR, log)
+if (args.includes('--project-only')) {
+  console.log(`Progetto Android ${target.packageId} ${target.version} in ${DIR}`)
+} else {
+  const config = new Config(need('JAVA_HOME'), need('ANDROID_HOME'))
+  const sdk = await AndroidSdkTools.create(process, config, new JdkHelper(process, config), log)
+  await new GradleWrapper(process, sdk, DIR).assembleRelease()
+  const unsigned = join(DIR, 'app/build/outputs/apk/release/app-release-unsigned.apk')
+  const aligned = join(OUT, 'aligned.apk')
+  if (target.buildToolsVersion) {
+    const zipalign = join(sdk.getAndroidHome(), 'build-tools', target.buildToolsVersion, process.platform === 'win32' ? 'zipalign.exe' : 'zipalign')
+    execFileSync(zipalign, ['-f', '-p', '4', unsigned, aligned], { windowsHide: true })
+  } else await sdk.zipalign(unsigned, aligned)
+}

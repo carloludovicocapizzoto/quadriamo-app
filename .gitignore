@@ -41,6 +41,7 @@ public/ds/
 # app per Android
 tools/android/node_modules
 dist-android
+dist-android-alpha
 .keys.local/
 marketing/site-shots/
 marketing/out/video/_work/

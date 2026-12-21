@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.quadriamo.alpha",
+      "sha256_cert_fingerprints": [
+        "81:05:29:BA:A4:52:A4:6C:77:9E:F9:F0:79:B5:AF:EF:8F:9C:30:AF:3A:5D:96:AB:F8:9F:EF:FD:34:48:29:05"
+      ]
+    }
+  }
+]

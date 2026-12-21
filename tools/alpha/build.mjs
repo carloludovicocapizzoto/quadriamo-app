@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process'
+import { copyFileSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { resolve, dirname } from 'node:path'
 
@@ -45,5 +46,11 @@ for (const args of [
   const run = spawnSync(process.execPath, args, { cwd: root, env, stdio: 'inherit', windowsHide: true })
   if (run.error) throw run.error
   if (run.status !== 0) process.exit(run.status ?? 1)
+}
+// Solo il dominio Alpha ufficiale dichiara l'associazione con l'APK di prova.
+if (!local && site.origin === 'https://quadriamo-alpha.pages.dev') {
+  const dir = resolve(root, 'dist-alpha/.well-known')
+  mkdirSync(dir, { recursive: true })
+  copyFileSync(new URL('./assetlinks.json', import.meta.url), resolve(dir, 'assetlinks.json'))
 }
 process.stdout.write('Alpha build ready for review; no publication performed.\n')
