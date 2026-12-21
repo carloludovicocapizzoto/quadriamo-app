@@ -2,6 +2,7 @@
 import { LANGS, useI18n, type Lang } from '../i18n/core'
 import { NewsScreen } from '../ui/screens/NewsScreen'
 import { ENV } from '../env'
+import { LegalLinks } from '../ui/LegalLinks'
 
 const BASE = ENV.base
 
@@ -17,6 +18,7 @@ export function NewsPage() {
         <a className="btn primary small-btn" href={`${BASE}app/`}>{t('site.openApp')}</a>
       </header>
       <NewsScreen onAction={() => { location.href = `${BASE}app/` }} />
+      <footer className="site-news-foot"><LegalLinks /></footer>
     </div>
   )
 }

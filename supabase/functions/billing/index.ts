@@ -1,6 +1,8 @@
 // Supabase Edge Function "billing": abbonamento Pro con Stripe (prima in modalità di prova).
 // - POST {action: "checkout", interval: "month" | "year"} con l'accesso dell'utente -> indirizzo della pagina di pagamento di Stripe
 // - POST {action: "portal"} con l'accesso dell'utente -> indirizzo della pagina Stripe per gestire o disdire l'abbonamento
+// - POST {action: "cancel"} con l'accesso dell'utente -> chiude subito l'abbonamento (prima di eliminare l'account:
+//   senza account non si potrebbe più disdire). Il cliente resta su Stripe per le ricevute che la legge fiscale chiede di tenere.
 // - POST {action: "status"} -> dice se Stripe è configurato (per la pagina Configurazione e per l'app)
 // - POST da Stripe (intestazione stripe-signature) -> aggiorna la tabella subscriptions
 // Segreti (Edge Functions -> Secrets): STRIPE_SECRET_KEY (sk_test_...), STRIPE_WEBHOOK_SECRET (whsec_...),
@@ -76,6 +78,12 @@ async function handle(req: Request): Promise<Response> {
       cancel_url: `${APP_URL}?pro=cancel`,
     })
     return json({ url: session.url })
+  }
+  if (action === 'cancel') {
+    const { data: sub } = await admin.from('subscriptions').select('status, stripe_subscription_id').eq('user_id', user.id).maybeSingle()
+    if (!sub?.stripe_subscription_id || ['canceled', 'incomplete_expired'].includes(sub.status)) return json({ ok: true, none: true })
+    await stripe.subscriptions.cancel(sub.stripe_subscription_id)
+    return json({ ok: true })
   }
   if (action === 'portal') {
     if (!row?.stripe_customer_id) return json({ error: 'no subscription' }, 404)

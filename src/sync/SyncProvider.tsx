@@ -151,8 +151,9 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase!.auth.signOut({ scope: 'others' })
       if (error) throw error
     },
+    // solo per chi ha già un account: si crea dalla registrazione, dove si accettano i termini e si dichiara l'età
     sendCode: async email => {
-      const { error } = await supabase!.auth.signInWithOtp({ email, options: { emailRedirectTo: appUrl } })
+      const { error } = await supabase!.auth.signInWithOtp({ email, options: { emailRedirectTo: appUrl, shouldCreateUser: false } })
       if (error) throw error
     },
     verifyCode: async (email, code) => {
@@ -166,6 +167,12 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       setStatus('idle'); setLastSync(null)
     },
     deleteAccount: async () => {
+      // un abbonamento ancora attivo si chiude prima: dopo, senza account, non si potrebbe più disdire
+      const { data: sub } = await supabase!.from('subscriptions').select('status').maybeSingle()
+      if (sub && !['canceled', 'incomplete_expired'].includes((sub as { status: string }).status)) {
+        const { data, error: e } = await supabase!.functions.invoke('billing', { body: { action: 'cancel' } })
+        if (e || !(data as { ok?: boolean } | null)?.ok) throw e ?? new Error('cancel')
+      }
       if (user) await removeAvatar(user.id).catch(() => { /* senza foto: niente da togliere */ })
       const { error } = await supabase!.rpc('delete_my_account')
       if (error) throw error

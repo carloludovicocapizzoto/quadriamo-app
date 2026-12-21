@@ -18,7 +18,8 @@
   document.querySelectorAll('[data-owner]').forEach(function (el) {
     var v = owner[el.getAttribute('data-owner')]
     if (!v) return
-    if (el.getAttribute('data-owner') === 'email') { el.innerHTML = ''; var a = document.createElement('a'); a.href = 'mailto:' + v; a.textContent = v; el.appendChild(a) }
+    // un segnaposto [così] non diventa un link
+    if (/^(email|pec)$/.test(el.getAttribute('data-owner')) && v.charAt(0) !== '[') { el.innerHTML = ''; var a = document.createElement('a'); a.href = 'mailto:' + v; a.textContent = v; el.appendChild(a) }
     else el.textContent = v
   })
   document.querySelectorAll('[data-set]').forEach(function (b) {

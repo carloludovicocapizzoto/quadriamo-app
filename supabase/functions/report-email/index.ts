@@ -6,6 +6,8 @@
 // - { id }            dal database (serve CRON_SECRET): la mail della segnalazione
 // - { mode: 'check' } dall'area amministratore: dice solo se i segreti ci sono (nessun valore)
 // - { mode: 'test' }  dall'area amministratore (solo l'amministratore): una mail di prova
+// - { mode: 'cleanup' } ogni notte dal database (0030, serve CRON_SECRET): toglie gli allegati delle segnalazioni oltre
+//   90 giorni e i file nel cestino (allegati e foto di chi ha eliminato l'account). Non serve Resend.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const ADMIN_URL = 'https://carloludovicocapizzoto.github.io/quadriamo-app/admin/?panel=segnalazioni'
@@ -62,9 +64,10 @@ async function handle(req: Request): Promise<Response> {
   }
 
   if (!env('CRON_SECRET') || (req.headers.get('x-cron-secret') ?? '').trim() !== env('CRON_SECRET')) return json({ error: 'forbidden' }, 403)
+  const db = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+  if (mode === 'cleanup') return json(await cleanup(db))
   if (!configured || typeof id !== 'string') return json({ ok: false, skipped: true })
 
-  const db = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
   const { data: r, error } = await db.from('tester_reports').select('*').eq('id', id).maybeSingle()
   if (error || !r) return json({ error: error?.message ?? 'non trovata' }, 404)
   const email = r.user_id ? (await db.auth.admin.getUserById(r.user_id)).data.user?.email ?? null : null
@@ -86,4 +89,29 @@ async function handle(req: Request): Promise<Response> {
   const text = `${r.message}\n\n${lines.map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${ADMIN_URL}`
   await send(subject, html, text, email)
   return json({ ok: true })
+}
+
+// Tempi dell'informativa (0030): allegati delle segnalazioni per 90 giorni; i file di chi elimina l'account subito.
+// deno-lint-ignore no-explicit-any
+async function cleanup(db: any) {
+  const old = new Date(Date.now() - 90 * 864e5).toISOString()
+  const { data: reports } = await db.from('tester_reports').select('id, attachments').lt('created_at', old).neq('attachments', '{}').limit(500)
+  let files = 0
+  for (const r of reports ?? []) {
+    const { error } = await db.storage.from('reports').remove(r.attachments)
+    if (error) continue
+    files += r.attachments.length
+    await db.from('tester_reports').update({ attachments: [] }).eq('id', r.id)
+  }
+  const { data: trash } = await db.from('storage_trash').select('id, bucket, path').order('id').limit(1000)
+  for (const bucket of ['reports', 'avatars']) {
+    const rows = (trash ?? []).filter((t: { bucket: string }) => t.bucket === bucket)
+    if (!rows.length) continue
+    // un file che non c'è più (foto mai caricata) non è un errore: la riga si toglie lo stesso
+    const { error } = await db.storage.from(bucket).remove(rows.map((t: { path: string }) => t.path))
+    if (error) continue
+    files += rows.length
+    await db.from('storage_trash').delete().in('id', rows.map((t: { id: number }) => t.id))
+  }
+  return { ok: true, files }
 }

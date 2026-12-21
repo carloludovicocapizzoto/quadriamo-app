@@ -60,3 +60,10 @@ input, select, textarea { font-size: max(16px, 1em); }
 .blog-index a { font-weight: 600; }
 .post { padding-top: var(--s6); border-top: 1px solid var(--line); margin-top: var(--s6); }
 .post p { max-width: 62ch; }
+
+/* Testi legali: l'avviso «bozza da far rivedere» in cima e le tabelle (dati, fornitori, tempi) */
+.draft { border: 1px solid var(--warn); background: var(--warn-bg); border-radius: 12px; padding: 10px 14px; margin: 12px 0 20px; }
+.legal-table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 15px; }
+.legal-table th, .legal-table td { text-align: left; vertical-align: top; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); }
+.legal-table th { font-weight: 600; }
+@media (max-width: 560px) { .legal-table { font-size: 14px; } .legal-table th, .legal-table td { padding-right: 6px; } }

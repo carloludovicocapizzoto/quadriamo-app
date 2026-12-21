@@ -121,4 +121,22 @@ describe('database: migrazioni e regole di accesso', () => {
     expect(await count('authenticated', B, 'public.push_reminders')).toBe(0)          // quelli di Anna non li vede Bruno
     expect(await call(null, [rows(['x'], 30)])).toMatch(/permission denied|not signed in/)
   })
+
+  it('eliminare l\'account toglie tutto quello che è legato all\'account, file compresi (0030)', async () => {
+    await db.exec(`
+      insert into public.feedback (user_id, rating, message) values ('${C}', 4, 'bello'), ('${A}', 5, 'di Anna');
+      insert into public.tester_reports (id, user_id, kind, message, attachments) values (gen_random_uuid(), '${C}', 'bug', 'con foto', '{"${C}/r1/1.webp"}');
+      insert into public.push_subscriptions (endpoint, p256dh, auth_key, user_id) values ('https://push/c', 'k', 'a', '${C}');`)
+    expect(await as('anon', null, 'select public.delete_my_account()')).toMatch(/permission denied|not signed in/)
+    expect(await as('authenticated', C, 'select public.delete_my_account()')).toBe(1)
+    const n = async (sql: string) => (await db.query<{ n: number }>(`select count(*)::int n from ${sql}`)).rows[0].n
+    expect(await n(`auth.users where id = '${C}'`)).toBe(0)
+    expect(await n(`public.feedback where user_id = '${C}'`)).toBe(0)
+    expect(await n(`public.tester_reports where user_id = '${C}'`)).toBe(0)
+    expect(await n(`public.push_subscriptions where user_id = '${C}'`)).toBe(0)
+    expect(await n(`public.shared_budgets where id = '${OTHER}'`)).toBe(0)
+    expect(await n(`public.feedback where user_id = '${A}'`)).toBe(1)                // quelli degli altri restano
+    expect(await n(`public.storage_trash where path in ('${C}/r1/1.webp', '${C}/avatar.webp')`)).toBe(2)
+    expect(await count('authenticated', A, 'public.storage_trash')).toMatch(/permission denied/)   // il cestino lo legge solo il server
+  })
 })

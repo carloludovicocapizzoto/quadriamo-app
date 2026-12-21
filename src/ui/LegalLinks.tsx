@@ -12,3 +12,10 @@ export function LegalLinks({ notice = false }: { notice?: boolean }) {
     </p>
   )
 }
+
+/** Accanto a ogni modulo che manda dati: dove si legge come vengono usati. */
+export function PrivacyNote() {
+  const { t, lang } = useI18n()
+  return <p className="muted small legal">{t('legal.formNote')}{' '}
+    <a href={`${PAGES.privacy}?lang=${lang}`} target="_blank" rel="noopener">{t('legal.privacy')}</a></p>
+}

@@ -88,6 +88,7 @@
 .site-news { padding-top: var(--top-gap); padding-bottom: var(--s12); }
 .site-news .top { gap: var(--s3); padding-top: 0; }
 .site-news .top .lang { margin-left: auto; }
+.site-news-foot { margin-top: var(--s8); text-align: center; }
 .site-news .small-btn { min-height: 36px; padding: 0 14px; text-decoration: none; white-space: nowrap; }
 
 /* ---------- tablet verticale: più spazio alla Home, le altre pagine restano in colonna di lettura ---------- */
