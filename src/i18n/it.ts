@@ -219,6 +219,7 @@ const it: Dict = {
   'tx.errAmount': 'Inserisci un importo maggiore di zero.',
   'tx.errCategory': 'Scegli una categoria.',
   'tx.errDate': 'Scegli una data.',
+  'tx.staleDraft': 'Il movimento o la valuta del budget sono cambiati. Copia ciò che vuoi conservare, poi chiudi la bozza e ricontrolla i movimenti.',
   'tx.recurring': 'Ricorrente',
   'tx.upcoming': 'In arrivo',
   'tx.committed': "Impegnata · da confermare",

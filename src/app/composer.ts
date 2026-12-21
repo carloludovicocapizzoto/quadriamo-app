@@ -1,9 +1,20 @@
 // "Nuovo movimento" / "Modifica movimento": si apre da qualsiasi schermata con openComposer().
 import { useSyncExternalStore } from 'react'
-import type { Transaction } from '../engine'
+import type { Settings, Transaction } from '../engine'
+import type { AppData } from '../store/types'
 import { currentScope, onScopeChange } from '../store/scope'
+import { equal } from '../sync/protocol'
 
-export interface ComposerState { tx?: Transaction; prefill?: { amount?: string; description?: string; category?: string } }
+export interface ComposerState { tx?: Transaction; openingSettings?: Settings; prefill?: { amount?: string; description?: string; category?: string } }
+
+/** I cloni della sincronizzazione possono avere riferimenti diversi ma lo stesso contenuto. */
+export function composerStale(data: AppData | null, baseCurrency: string, initial?: Transaction) {
+  if (!data || data.settings.currency !== baseCurrency) return true
+  if (!initial) return false
+  const live = data.transactions.find(tx => tx.id === initial.id)
+  return !live || live !== initial && !equal(live, initial)
+}
+
 // open: visibile; key: cambia a ogni apertura, così il modulo riparte pulito; il contenuto resta mentre il pannello scende
 let state: { open: boolean; key: number; value: ComposerState } = { open: false, key: 0, value: {} }
 const listeners = new Set<() => void>()

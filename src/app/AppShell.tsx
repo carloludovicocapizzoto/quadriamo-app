@@ -100,7 +100,7 @@ export function AppShell() {
     // un pagamento del calendario (affitto, bolletta…): si apre il suo evento
     if ('eventId' in tx && tx.eventId) { setEventOpen(tx.eventId); return }
     const orig = data.transactions.find(x => x.id === tx.id)
-    if (orig) openComposer({ tx: orig })
+    if (orig) openComposer({ tx: orig, openingSettings: data.settings })
   }
   // la data proposta è oggi se si guarda il mese corrente, altrimenti l'inizio del mese guardato
   const defaultDate = route.tab !== 'analysis' || (month.period.start <= today && today <= month.period.end) ? today : month.period.start
@@ -172,6 +172,7 @@ export function AppShell() {
 
       <Sheet open={composer.open} onClose={closeComposer} label={composer.value.tx ? t('tx.edit') : t('tx.new')}>
         <TxForm key={composer.key} settings={data.settings} initial={composer.value.tx} prefill={composer.value.prefill} defaultDate={defaultDate}
+          active={composer.open} openingSettings={composer.value.openingSettings}
           onClose={closeComposer}
           onSave={(tx, categories) => {
             // le categorie create con «+» nel modulo entrano prima del movimento che le usa

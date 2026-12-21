@@ -8,6 +8,12 @@ describe('ripristino di un archivio personale', () => {
   const settings = defaultSettings({ firstMonth: { year: 2026, month: 3 } })
   const tx = { id: 'm1', date: '2026-03-05', amount: 10, description: 'Spesa', category: 'groceries' }
   const source = { version: 1, settings, transactions: [tx] }
+  const event = { id: 'e', date: '2026-03-01', kind: 'rent', active: true, title: 'Affitto', category: 'rent',
+    amount: 500, repeat: { every: 1, unit: 'month' }, until: null, done: [] }
+  const goal = { id: 'g', name: 'Viaggio', target: 250, deadline: '2026-08', createdAt: '2026-02-01',
+    icon: 'plane', updatedAt: '2026-03-05T12:00:00Z', contributions: [{ id: 'c', date: '2026-03-05', amount: -10 }] }
+  const part = { id: 'p', name: 'Fondo', kind: 'liquid', policy: 'always', amount: 100 }
+  const capital = { date: '2026-03-01', parts: [part], history: [{ date: '2026-03-01', total: 100 }] }
 
   it.each(['it', 'en', 'fr', 'es'] as const)('ricarica la demo completa in %s', lang => {
     const data = demoAppData('2026-03-15', lang)
@@ -42,6 +48,42 @@ describe('ripristino di un archivio personale', () => {
     const backup = parseBackup(JSON.stringify({ ...source, settings: { ...settings, schema: 4, events: undefined, recurring } }))
     expect(backup.settings.events).toMatchObject([{ id: 'rec1', title: 'Affitto', date: '2026-03-01' }])
     expect(backup.settings.schema).toBe(5)
+  })
+
+  it('conserva ricorrenti disattivati, prelievi e capitale senza tasso di un archivio precedente allo schema 5', () => {
+    const recurring = [{ name: 'Affitto', day: null, amount: 500, category: 'rent', active: false }]
+    const legacy = { ...source, goals: [goal], settings: { ...settings, schema: 4, events: undefined, recurring, capital } }
+    const result = parseBackup(JSON.stringify(legacy))
+    expect(result.settings.events).toMatchObject([{ ...event, id: 'rec1', active: false }])
+    expect(result.settings.capital).toEqual(capital)
+    expect(result.goals).toEqual([goal])
+  })
+
+  it('conserva i documenti senza importo, gli obiettivi senza scadenza e le copie delle eliminazioni', () => {
+    const document = { ...event, kind: 'document', category: null, amount: null, repeat: null, doc: { category: 'personal' } }
+    const original = { ...source, settings: { ...settings, events: [document] },
+      goals: [{ ...goal, deadline: null }, { ...goal, id: 'r', removed: true, contributions: [] }] }
+    expect(parseBackup(JSON.stringify(original))).toMatchObject(original)
+  })
+
+  it.each([
+    { settings: { ...settings, events: [{ ...event, kind: undefined }] } },
+    { settings: { ...settings, events: [{ ...event, kind: 'unknown' }] } },
+    { settings: { ...settings, events: [{ ...event, active: undefined }] } },
+    { settings: { ...settings, events: [{ ...event, repeat: { every: 1, unit: 'months' } }] } },
+    { settings: { ...settings, schema: 4, events: undefined, recurring: [{ name: 'Affitto', day: 1, amount: 500, category: 'rent', active: 'false' }] } },
+    { goals: [{ ...goal, createdAt: undefined }] },
+    { goals: [{ ...goal, createdAt: '2026-02-29' }] },
+    { goals: [{ ...goal, deadline: '2026-13' }] },
+    { goals: [{ ...goal, target: '250' }] },
+    { goals: [{ ...goal, removed: 'false' }] },
+    { settings: { ...settings, capital: { ...capital, date: 'ieri' } } },
+    { settings: { ...settings, capital: { ...capital, parts: [{ ...part, amount: null }] } } },
+    { settings: { ...settings, capital: { ...capital, parts: [{ ...part, rate: '2' }] } } },
+    { settings: { ...settings, capital: { ...capital, history: [{ date: '2026-03-01', total: null }] } } },
+    { settings: { ...settings, capital: { ...capital, history: [{ date: '2026-02-30', total: 100 }] } } },
+  ])('rifiuta scadenze, obiettivi e saldi incompleti dopo la migrazione (%#)', patch => {
+    expect(() => parseBackup(JSON.stringify({ ...source, ...patch }))).toThrow('invalid backup')
   })
 
   it('mantiene movimenti incompleti con valori nulli e la data di cancellazione del profilo', () => {

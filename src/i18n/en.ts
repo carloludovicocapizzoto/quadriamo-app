@@ -219,6 +219,7 @@ const en = {
   'tx.errAmount': 'Enter an amount greater than zero.',
   'tx.errCategory': 'Pick a category.',
   'tx.errDate': 'Pick a date.',
+  'tx.staleDraft': 'The transaction or budget currency has changed. Copy what you want to keep, then close this draft and review your transactions.',
   'tx.recurring': 'Recurring',
   'tx.upcoming': 'Upcoming',
   'tx.committed': "Committed · to confirm",

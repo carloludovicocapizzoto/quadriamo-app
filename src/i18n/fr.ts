@@ -219,6 +219,7 @@ const fr: Dict = {
   'tx.errAmount': 'Saisissez un montant supérieur à zéro.',
   'tx.errCategory': 'Choisissez une catégorie.',
   'tx.errDate': 'Choisissez une date.',
+  'tx.staleDraft': 'L’opération ou la devise du budget a changé. Copiez ce que vous souhaitez conserver, puis fermez le brouillon et vérifiez vos opérations.',
   'tx.recurring': 'Récurrent',
   'tx.upcoming': 'À venir',
   'tx.committed': "Engagée · à confirmer",

@@ -6,11 +6,27 @@ import en from '../i18n/en'
 import es from '../i18n/es'
 import fr from '../i18n/fr'
 import itDict from '../i18n/it'
+import { StoreContext } from '../store/context'
 import { TxForm } from './TxForm'
 
 const dicts = { it: itDict, en, fr, es }
 // il 29 ottobre di quest'anno: la data senza anno vale per l'anno in corso
 const THIS_YEAR = `${todayIso().slice(0, 4)}-10-29`
+
+it('mantiene la bozza nella valuta di apertura e blocca salvataggio ed eliminazione se il movimento è stato rimosso', () => {
+  const settings = defaultSettings({ firstMonth: { year: 2026, month: 10 }, currency: 'EUR' })
+  const initial = { id: 'm', amount: 10, description: 'Spesa da copiare', category: 'groceries', date: THIS_YEAR, currency: 'USD', fxRate: 0.91 }
+  const data = { version: 1 as const, settings, transactions: [] }
+  const html = renderToStaticMarkup(<I18nProvider start={{ lang: 'it', dict: itDict }}>
+    <StoreContext.Provider value={{ state: { loaded: true, data }, dispatch: () => {} }}>
+      <TxForm settings={settings} initial={initial} defaultDate={THIS_YEAR} onSave={() => {}} onDelete={() => {}} onClose={() => {}} />
+    </StoreContext.Provider>
+  </I18nProvider>)
+  expect(html).toContain(initial.description)
+  expect(html).toContain(itDict['tx.staleDraft'])
+  expect(html).toMatch(/<button type="submit"[^>]*disabled/)
+  expect(html).toMatch(/<button type="button" class="link-btn danger-link"[^>]*disabled/)
+})
 function render(lang: keyof typeof dicts, currency = 'EUR', date = THIS_YEAR) {
   const settings = { ...defaultSettings({ firstMonth: { year: 2026, month: 10 } }), currency }
   return renderToStaticMarkup(<I18nProvider start={{ lang, dict: dicts[lang] }}>

@@ -21,6 +21,11 @@
     "react-dom": "^19.2.8",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
+  "overrides": {
+    "workbox-build@7.4.1": {
+      "glob": "15.0.9"
+    }
+  },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.16",
     "@types/node": "^24.13.3",

@@ -1,4 +1,5 @@
 import { ENV } from '../env'
+import { composerStale } from '../app/composer'
 import { useContext, useMemo, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Segmented } from './kit/Segmented'
 import { CUSTOM, FIRST, SAVINGS, SPLIT, addDays, budgetEvents, daysBetween, linkedOccurrences, monthOf, nextMonth, occurrenceKey, occurrences, periodOf, prevMonth, linkTarget, validLink,
@@ -28,8 +29,10 @@ const zeroText = (lang: string, currency: string) => {
  * Nuovo movimento. L'importo è il protagonista; sotto, le categorie come nomi con il blocco della loro parte;
  * poi i dettagli (descrizione, data, parte) come righe sulla superficie. La data di oggi è già pronta.
  */
-export function TxForm({ settings, initial, prefill, defaultDate, onSave, onDelete, onClose }: {
+export function TxForm({ settings: current, openingSettings, active = true, initial, prefill, defaultDate, onSave, onDelete, onClose }: {
   settings: Settings
+  openingSettings?: Settings
+  active?: boolean
   initial?: Transaction
   prefill?: { amount?: string; description?: string; category?: string }
   defaultDate: string
@@ -39,6 +42,23 @@ export function TxForm({ settings, initial, prefill, defaultDate, onSave, onDele
   onClose: () => void
 }) {
   const { t, money, lang, date: dateText } = useI18n()
+  const store = useContext(StoreContext)
+  const data = store?.state.data
+  const [opening] = useState(openingSettings ?? current)
+  const [blocked, setBlocked] = useState(false)
+  const changed = useMemo(() => data !== undefined && composerStale(data, opening.currency, initial), [data, opening.currency, initial])
+  // La bozza resta leggibile nella valuta originale anche se l'altra scheda cambia di nuovo il budget.
+  if (active && changed && !blocked) setBlocked(true)
+  const settings = blocked ? opening : current
+  function canCommit() {
+    if (!active || blocked) return false
+    // L'archivio può essere già cambiato prima del prossimo render, anche mentre si conferma l'eliminazione.
+    if (store?.storage && composerStale(store.storage.getSnapshot().state.data, opening.currency, initial)) {
+      setBlocked(true)
+      return false
+    }
+    return true
+  }
   // categorie create sul momento: entrano nelle impostazioni solo quando si salva il movimento
   const [created, setCreated] = useState<Category[]>([])
   const categories = [...settings.categories, ...created]
@@ -70,7 +90,7 @@ export function TxForm({ settings, initial, prefill, defaultDate, onSave, onDele
   const [currency, setCurrency] = useState(initial?.currency || settings.currency)
   const [errors, setErrors] = useState<string[]>([])
   // gli altri movimenti (senza quello che si modifica): servono a sapere quali volte delle spese fisse sono già pagate
-  const all = useContext(StoreContext)?.state.data?.transactions
+  const all = data?.transactions
   const others = useMemo(() => (all ?? []).filter(x => x.id !== initial?.id), [all, initial?.id])
   const [occurrence, setOccurrence] = useState<Occurrence | null>(initial?.occurrence ?? null)
   const [declined, setDeclined] = useState<string | null>(null)
@@ -115,9 +135,10 @@ export function TxForm({ settings, initial, prefill, defaultDate, onSave, onDele
 
   function submit(e: FormEvent) {
     e.preventDefault()
+    if (!canCommit()) return
     const errs: string[] = []
     if (parsed == null || parsed <= 0) errs.push(t('tx.errAmount'))
-    if (!category) errs.push(t('tx.errCategory'))
+    if (!cat) errs.push(t('tx.errCategory'))
     if (!date) errs.push(t('tx.errDate'))
     if (isIncome && incomeTo === CUSTOM && !splitOk(incomeSplit)) errs.push(t('split.err', { n: decimalText(Math.round(splitTotal(incomeSplit) * 1000) / 10, lang) }))
     setErrors(errs)
@@ -302,9 +323,10 @@ export function TxForm({ settings, initial, prefill, defaultDate, onSave, onDele
         {errors.length > 0 && <ul className="errors" role="alert">{errors.map(e => <li key={e}>{e}</li>)}</ul>}
 
         <div className="txs-actions">
-          <button type="submit" className="btn primary wide">{t('action.save')}</button>
+          {blocked && <p className="small bad-text" role="alert">{t('tx.staleDraft')}</p>}
+          <button type="submit" className="btn primary wide" disabled={blocked}>{t('action.save')}</button>
           {initial && onDelete && (
-            <button type="button" className="link-btn danger-link" onClick={() => { if (confirm(t('tx.confirmDelete'))) onDelete(initial.id) }}>
+            <button type="button" className="link-btn danger-link" disabled={blocked} onClick={() => { if (confirm(t('tx.confirmDelete')) && canCommit()) onDelete(initial.id) }}>
               {t('action.delete')}
             </button>
           )}

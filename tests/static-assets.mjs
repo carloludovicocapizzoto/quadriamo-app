@@ -1,7 +1,23 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, it } from 'node:test'
+
+it('protects the static Alpha pages and keeps scripts compatible with the response policy', () => {
+  const headers = readFileSync('public/_headers', 'utf8')
+  assert.match(headers, /^\/\*\r?\n/)
+  assert.match(headers, /Content-Security-Policy: .*frame-ancestors 'none'.*script-src 'self'/)
+  assert.match(headers, /X-Content-Type-Options: nosniff/)
+  assert.match(headers, /Referrer-Policy: no-referrer/)
+  const pages = readdirSync('public').filter(file => file.endsWith('.html')).map(file => 'public/' + file)
+  for (const file of ['index.html', 'app/index.html', ...pages]) {
+    const html = readFileSync(file, 'utf8')
+    for (const [script] of html.matchAll(/<script\b[^>]*>/gi)) {
+      assert.match(script, /\bsrc=["'](?!\/\/|[a-z]+:)/i, file)
+    }
+    assert.doesNotMatch(html, /\son(?:click|load|submit|error)\s*=/i, file)
+  }
+})
 
 const licenses = [
   ['public/fonts/Inter-LICENSE.txt', 'The Inter Project Authors'],
