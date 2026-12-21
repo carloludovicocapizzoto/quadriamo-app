@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { todayIso } from '../engine'
 import { legacyOpeningIncome } from '../engine/planContract'
-import { initializePlan } from '../engine/planOnboarding'
+import { initializePlan, openingLooksInconsistent } from '../engine/planOnboarding'
 import { useStore } from '../store/context'
 import { useI18n } from '../i18n/core'
 import { AmountInput } from './kit/AmountInput'
@@ -10,7 +10,7 @@ export function PlanOpeningStep({ dirty, onDirty }: { dirty: boolean; onDirty: (
   const { state, dispatch } = useStore()
   const data = state.data!
   const s = data.settings
-  const { t } = useI18n()
+  const { t, money } = useI18n()
   const initialized = s.planVersion === 1
   const [expected, setExpected] = useState(s.expectedIncome ?? null)
   const [balance, setBalance] = useState(() => initialized ? s.buckets.reduce((sum, b) => sum + (b.startingBalance ?? 0), 0) : null)
@@ -55,6 +55,8 @@ export function PlanOpeningStep({ dirty, onDirty }: { dirty: boolean; onDirty: (
         <small className="muted">{t('plan.snapshot')}</small>
       </label>
       <label className="check"><input type="checkbox" checked={received} onChange={e => { markDirty(); setReceived(e.target.checked) }} />{t('plan.already')}</label>
+      {expected != null && balance != null && openingLooksInconsistent({ expected, balance, received }) &&
+        <p role="status" className="warn-text small" data-testid="plan-check">{t('plan.checkReceived', { balance: money(balance, s.currency), expected: money(expected, s.currency) })}</p>}
       <button type="button" className="btn primary" disabled={saved} onClick={save}>{t('plan.apply')}</button>
       {error && <p role="alert" className="bad-text">{t('plan.invalid')}</p>}
       {saved && <p role="status" className="good-text">{t('settings.saved')}</p>}

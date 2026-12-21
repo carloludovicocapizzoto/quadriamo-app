@@ -12,7 +12,8 @@ import { QuadrinoFigure } from './QuadrinoArt'
 // senza l'entrata del mese il numero e le parti non ci sono: il giro parte dalla scheda «Prima, l'entrata del mese»
 const STEPS: { sel: string; text: keyof Dict }[] = [
   { sel: '.home-top > .empty', text: 'qd.tour.0' },
-  { sel: '.hero-amount', text: 'qd.tour.1' },
+  // tutto il riquadro del numero (cifra, sottotitolo, disponibile e avviso del piano): la scheda va sotto e non copre l'avviso
+  { sel: '.home-top .hero', text: 'qd.tour.1' },
   { sel: '.blocks', text: 'qd.tour.2' },
   { sel: '.tab-add', text: 'qd.tour.3' },
   { sel: '.now-qd', text: 'qd.tour.4' },

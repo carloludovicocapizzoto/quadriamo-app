@@ -3,7 +3,7 @@ import { tips, type Tip } from '../../content/tips'
 import { useI18n } from '../../i18n/core'
 import type { Dict } from '../../i18n/en'
 import { loadNews, type NewsItem } from '../../news/api'
-import { loadHub, type HubItem } from '../../news/hub'
+import { loadHubResult, type HubStatus, type HubItem } from '../../news/hub'
 import { follow, following, loadInterests, loadTopics, remember, unfollow } from '../../news/interests'
 import { buildSections, find, type Story } from '../../news/sections'
 import { AREAS, EMPTY, LANGS, SOURCES, TOPICS, TYPES, activeCount, applyFilter, loadFilter, saveFilter, type NewsFilter } from '../../news/filters'
@@ -30,6 +30,7 @@ export function NewsScreen({ onAction, isolatedPreview }: {
   const feedEnabled = cloudFeature('news') && !isolatedPreview
   const [hub, setHub] = useState<HubItem[] | null | undefined>(undefined)
   const [legacy, setLegacy] = useState<NewsItem[] | null>(null)
+  const [status, setStatus] = useState<HubStatus>('ok')
   const [filter, setFilter] = useState<NewsFilter>(loadFilter)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [open, setOpen] = useState<Story | null>(null)
@@ -46,9 +47,9 @@ export function NewsScreen({ onAction, isolatedPreview }: {
   useEffect(() => {
     let alive = true
     if (!feedEnabled) return
-    void loadHub(lang, tick > 0).then(async h => {
+    void loadHubResult(lang, tick > 0).then(async ({ items: h, status: st }) => {
       if (!alive) return
-      setNow(Date.now()); setHub(h)
+      setNow(Date.now()); setHub(h); setStatus(st)
       if (!h) { const old = await loadNews(lang); if (alive) setLegacy(old) }
     })
     return () => { alive = false }
@@ -95,7 +96,11 @@ export function NewsScreen({ onAction, isolatedPreview }: {
               {found.length ? <StoryList stories={found} now={now} onOpen={read} /> : <p className="muted news-empty">{t(q.length > 1 ? 'news.noMatch' : 'news.empty')}</p>}
             </>
           : <SectionTabs sections={sections} current={cur} onPick={pick} />)
-        : <Legacy items={legacy} now={now} />}
+        // niente notizie dal server: si dice perché (nessuna, errore o offline) e si può riprovare, mai uno scheletro infinito
+        : !legacy && status !== 'ok' && status !== 'cached'
+          ? <div className="news-state" role="status"><p className="muted news-empty">{t(status === 'offline' ? 'news.offHint' : status === 'empty' ? 'news.none' : 'news.loadError')}</p>
+              {status !== 'empty' && <button className="btn small-btn" onClick={() => { tap(); setHub(undefined); setTick(x => x + 1) }}>{t('news.retry')}</button>}</div>
+          : <Legacy items={legacy} now={now} />}
 
       {!narrowed && hub && cur !== 'tips' && (() => { const x = sections.find(y => y.id === cur); return x && <section key={cur} className={`news-section${dir ? ` sec-${dir}` : ''}`}>
         {x.id === 'mine' && <p className="news-topics">{topics.map(w => <button key={w} className="link-btn" onClick={() => { tap(); setQuery(w); window.scrollTo(0, 0) }}>{w}</button>)}</p>}

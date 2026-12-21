@@ -149,7 +149,10 @@ export function HomeScreen({ data, r, today, streak, onAdd, onOpen, onAll }: {
                 onPointerUp={e => { const sw = swipe.current; if (sw && Math.abs(e.clientX - sw.x) > 40) { sw.done = true; step(e.clientX < sw.x ? 1 : -1) } }}>
           <Money className="hero-amount" value={left} currency={cur} />
           <span className="hero-sub">{left < 0 ? t('home.heroOver', { name: bucketName(ess.bucket, t) })
-            : daysLeft > 1 ? t('home.heroSub', { name: bucketName(ess.bucket, t), n: daysLeft }) : t('home.heroLast', { name: bucketName(ess.bucket, t) })}</span>
+            : daysLeft > 1 ? (s.monthStartDay !== 1
+              // il periodo non è il mese del calendario (giorno di paga): si dice fino a quando, altrimenti «15 giorni» il 21 dicembre sembra sbagliato
+              ? t('home.heroSubPeriod', { name: bucketName(ess.bucket, t), n: daysLeft, date: date(r.period.end, { day: 'numeric', month: 'long' }) })
+              : t('home.heroSub', { name: bucketName(ess.bucket, t), n: daysLeft })) : t('home.heroLast', { name: bucketName(ess.bucket, t) })}</span>
           {r.buckets.length > 1 && <span className="sr-only">{t('home.heroNext')}</span>}
         </button>
         {/* quale parte si sta guardando: un trattino per parte, quello scelto più lungo e scuro (non solo il colore) */}

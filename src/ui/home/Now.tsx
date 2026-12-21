@@ -4,6 +4,7 @@ import { ENV } from '../../env'
 // (engine/now, solo regole) e le altre a richiesta, che si aprono con un'espansione naturale. Ogni voce porta dove serve.
 import { useMemo, useState, type ReactNode } from 'react'
 import { categoryChanges, daysBetween, isActionable, periodOf, prevMonth, type YearMonth, forecastMonth, linkedOccurrences, nowItems, type MonthResult, type NowItem } from '../../engine'
+import { monthPlanning } from '../../engine/monthPlanning'
 import { navigate } from '../../app/router'
 import { useI18n } from '../../i18n/core'
 import type { AppData } from '../../store/state'
@@ -35,12 +36,14 @@ export function Now({ data, r, today, hasPlan, onLog, onEvent }: { data: AppData
     events: s.events, paid: linkedOccurrences(data.transactions, s), goals: data.goals, today, hour, changes,
     loggedToday: data.transactions.some(x => x.date === today),
     leftOver: hasPlan && !ENV.flags.monthlyPlan ? forecastMonth(r, today)?.projectedLeftOver ?? null : null,
+    // lo stesso calcolo dell'avviso rosso sotto il numero grande: le due cose dicono sempre la stessa cosa
+    shortfall: ENV.flags.monthlyPlan ? monthPlanning(r, s, today)?.shortfall ?? 0 : 0,
     // nei primi 5 giorni del mese: la ricevuta di quello appena finito, se ha movimenti
     receipt: daysBetween(r.period.start, today) < 5 && data.transactions.some(x => x.date && x.date < r.period.start && x.date >= periodOf(prevMonth(r.ym), s.monthStartDay).start) ? prevMonth(r.ym) : null,
   }), [s, data.goals, data.transactions, today, hour, changes, hasPlan, r])
   const todo = items.filter(isActionable).length
   // Quadrino si preoccupa se una parte è sotto zero o il mese rischia di finire sotto
-  const worried = r.buckets.some(b => b.remaining < 0) || items.some(x => x.type === 'pace')
+  const worried = r.buckets.some(b => b.remaining < 0) || items.some(x => x.type === 'pace' || x.type === 'shortfall')
   const when = (days: number) => days === 0 ? t('now.today') : days === 1 ? t('now.tomorrow') : t('now.inDays', { n: days })
 
   const row = (x: NowItem, i: number): ReactNode => {
@@ -67,6 +70,10 @@ export function Now({ data, r, today, hasPlan, onLog, onEvent }: { data: AppData
       case 'doc':
         lead = ico('idcard', x.days <= 14 ? 'warn' : ''); title = t('now.doc', { name: x.event.title }); detail = when(x.days)
         go = () => navigate({ tab: 'profile', page: 'documents' })
+        break
+      case 'shortfall':
+        lead = ico('alert', 'bad'); title = t('now.shortfall', { amount: money(x.amount, cur) }); detail = t('now.shortfallD')
+        go = () => navigate({ tab: 'profile', page: 'budget' })
         break
       case 'pace':
         lead = ico('growth', 'bad'); title = t('now.pace', { amount: money(x.leftOver, cur) }); detail = t('now.paceD')

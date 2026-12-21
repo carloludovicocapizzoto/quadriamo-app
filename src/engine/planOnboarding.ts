@@ -7,3 +7,9 @@ export function initializePlan(s:Settings,x:OpeningPlan):Settings {
  const firstMonth=monthOf(x.today,x.payday),from=ymKey(firstMonth)
  return {...s,planVersion:1,balanceDate:x.today,openingIncomeReceived:x.received?x.expected:0,firstMonth,monthStartDay:x.payday,buckets:splitOpeningBalance(s.buckets,x.balance,s.currency),expectedIncome:x.expected,expectedFrom:from,incomePlans:[{from,amount:x.expected},{from:ymKey(nextMonth(firstMonth)),amount:x.expected}]}
 }
+
+/** «Stipendio già incluso nel saldo» con un saldo più basso del reddito previsto: quasi sempre un importo sbagliato
+ *  (il piano segnerebbe una mancanza pari a quasi tutto il reddito delle parti di spesa). Solo un avviso, mai un blocco. */
+export function openingLooksInconsistent(x: Pick<OpeningPlan, 'expected' | 'balance' | 'received'>): boolean {
+  return x.received && Number.isFinite(x.expected) && Number.isFinite(x.balance) && x.expected > 0 && x.balance < x.expected
+}

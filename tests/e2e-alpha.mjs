@@ -430,13 +430,15 @@ await step(B, 'accesso: nessun rinnovo rifiutato', async () => {
   await sleep(3000)
 }, async () => { const now = await authCounts(); loginReads = now.reads - authBefore.reads
   return (await B.js(appReady)) && now.rejected === authBefore.rejected }, 20)
-// SyncProvider legge all'avvio e di nuovo 1,5 s dopo che i dati cambiano (lo scaricamento li cambia): due letture sono il
-// funzionamento normale. Una notifica d'accesso doppia ne aggiungerebbe: l'accesso non deve leggere più di una ricarica.
+// Dal 21/12/2026 SyncProvider legge una volta all'avvio e rilegge solo se resta una modifica da inviare (lo scaricamento non
+// conta più come modifica): una riapertura fa una lettura. All'accesso B può completare la configurazione, che è una modifica
+// da inviare: una lettura in più. Una notifica d'accesso doppia ne aggiungerebbe un'altra: l'accesso non deve superare la
+// riapertura più quella lettura.
 await step(B, 'l\'accesso non legge più di una normale riapertura dell\'app (nessuna notifica d\'accesso doppia)', async () => {
   authBefore = await authCounts(); await B.reload(); await sleep(3000)
 }, async () => { const reload = (await authCounts()).reads - authBefore.reads
   console.log(`      letture della sincronizzazione: accesso ${loginReads}, riapertura ${reload}`)
-  return loginReads > 0 && loginReads <= reload }, 12)
+  return loginReads > 0 && reload >= 1 && loginReads <= reload + 1 }, 12)
 await step(B, 'token in scadenza e cambio del nome subito dopo l\'apertura: nessun token di rinnovo usato due volte, la sessione resta', async () => {
   // token veri da un'ora: con token più corti del margine di 90 s del client Supabase ogni lettura rinnova (artefatto, vedi passo 34).
   // La scadenza si accorcia solo nella copia salvata: alla riapertura il client principale rinnova, e nello stesso momento
