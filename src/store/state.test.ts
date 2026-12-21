@@ -6,6 +6,15 @@ import { classify, emptyInvestments } from '../engine'
 const base = (): State => ({ loaded: true, data: createInitial('EUR', '2026-10-09') })
 
 describe('reducer', () => {
+  it('un controllo dei cambi già sincronizzati lascia intatto il budget, anche con una risposta parziale', () => {
+    const action = { type: 'setFx' as const, currency: 'EUR', date: '2026-10-09', rates: { USD: 0.9, GBP: 1.15 } }
+    const synced = reducer(base(), action)
+    expect(reducer(synced, { ...action, rates: { GBP: 1.15, USD: 0.9 } })).toBe(synced)
+    expect(reducer(synced, { ...action, rates: { USD: 0.9 } })).toBe(synced)
+    expect(reducer(synced, { ...action, rates: { USD: 0.91 } }).data!.settings.fxRates).toMatchObject({ USD: 0.91, GBP: 1.15 })
+    expect(reducer(synced, { ...action, date: '2026-10-12' }).data!.settings.fxDate).toBe('2026-10-12')
+  })
+
   it('il cambio storico segue la valuta di riferimento anche dopo backup e ritorno alla valuta iniziale', () => {
     const tx = { id: 'fx', date: '2026-10-09', description: 'Hotel', category: 'travel', amount: 100, currency: 'USD', fxRate: 0.9 }
     const before = reducer(base(), { type: 'addTx', tx })

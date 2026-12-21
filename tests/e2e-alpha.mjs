@@ -418,25 +418,37 @@ console.log('Accesso: rinnovi del token e notifiche (avviso GoTrueClient duplica
 // rinnovo una volta sola e conta i riusi (rejectedRefreshes): un rinnovo concorrente fra due client si vedrebbe qui.
 // Le letture della sincronizzazione (reads) contano le notifiche d'accesso doppie che rifarebbero lo scaricamento.
 const B = await device('telefono B', 9464)
-const authCounts = async () => ({ rejected: server.state.rejectedRefreshes, attempts: server.state.refreshAttemptsByUser.get(USERS.B.id) ?? 0,
-  reads: (await remote('B')).reads.length })
-let authBefore = null, loginReads = 0
+const authCounts = async () => {
+  const { reads, log } = await remote('B')
+  return { rejected: server.state.rejectedRefreshes, attempts: server.state.refreshAttemptsByUser.get(USERS.B.id) ?? 0,
+    reads: reads.length, writes: log.length }
+}
+let authBefore = null, afterLogin = null
 await step(B, 'accesso: nessun rinnovo rifiutato', async () => {
+  // Isoliamo l'accesso: cambi nuovi sul telefono richiederebbero una lettura prima della scrittura.
+  const blocked = await B.cdp('Network.setBlockedURLs', { urls: ['https://api.frankfurter.dev/*'] })
+  if (blocked.error) throw Error(blocked.error.message)
   authBefore = await authCounts()
   await signIn(B, 'B')
-  // B può avere già un budget sul cloud (passi d'isolamento precedenti): entra nella Home, altrimenti si configura
-  if (!await until(B, `!!document.querySelector('.onboarding') || ${appReady}`, 12000)) throw Error('accesso di B non completato')
-  if (await B.js(`!!document.querySelector('.onboarding')`)) await finishSetup(B)
+  // Il budget di B è già stato creato e sincronizzato sul PC al passo 32.
+  if (!await until(B, appReady, 12000)) throw Error('budget di B non caricato dopo l’accesso')
   await sleep(3000)
-}, async () => { const now = await authCounts(); loginReads = now.reads - authBefore.reads
-  return (await B.js(appReady)) && now.rejected === authBefore.rejected }, 20)
-// SyncProvider legge all'avvio e di nuovo 1,5 s dopo che i dati cambiano (lo scaricamento li cambia): due letture sono il
-// funzionamento normale. Una notifica d'accesso doppia ne aggiungerebbe: l'accesso non deve leggere più di una ricarica.
-await step(B, 'l\'accesso non legge più di una normale riapertura dell\'app (nessuna notifica d\'accesso doppia)', async () => {
-  authBefore = await authCounts(); await B.reload(); await sleep(3000)
-}, async () => { const reload = (await authCounts()).reads - authBefore.reads
-  console.log(`      letture della sincronizzazione: accesso ${loginReads}, riapertura ${reload}`)
-  return loginReads > 0 && loginReads <= reload }, 12)
+}, async () => {
+  afterLogin = await authCounts()
+  return (await B.js(appReady)) && afterLogin.rejected === authBefore.rejected
+}, 20)
+// Un download da solo non pianifica un altro giro dopo 1,5 s. Osserviamo entrambe le fasi
+// per 3 s dopo la comparsa della Home, così anche due letture in entrambe farebbero fallire la prova.
+await step(B, 'una lettura all\'accesso e una alla riapertura, senza modifiche al budget', async () => {
+  await B.reload()
+  if (!await until(B, appReady, 12000)) throw Error('budget di B non caricato alla riapertura')
+  await sleep(3000)
+  const afterReload = await authCounts()
+  const login = afterLogin.reads - authBefore.reads, reload = afterReload.reads - afterLogin.reads
+  const writes = afterReload.writes - authBefore.writes
+  console.log(`      letture della sincronizzazione: accesso ${login}, riapertura ${reload}, scritture ${writes}`)
+  if (login !== 1 || reload !== 1 || writes !== 0) throw Error('attese esattamente due letture (1 + 1) e nessuna scrittura')
+}, appReady, 12)
 await step(B, 'token in scadenza e cambio del nome subito dopo l\'apertura: nessun token di rinnovo usato due volte, la sessione resta', async () => {
   // token veri da un'ora: con token più corti del margine di 90 s del client Supabase ogni lettura rinnova (artefatto, vedi passo 34).
   // La scadenza si accorcia solo nella copia salvata: alla riapertura il client principale rinnova, e nello stesso momento

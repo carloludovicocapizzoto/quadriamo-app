@@ -30,6 +30,7 @@ Per ripetere il controllo, eseguire `npm audit --package-lock-only --ignore-scri
 - Una bozza aperta prima di un cambio valuta o della modifica dello stesso movimento da un’altra scheda resta consultabile. Salvataggio ed eliminazione vengono bloccati finché non viene riaperto il modulo.
 - Il ripristino di un archivio verifica anche scadenze ricorrenti, capitale, storico e obiettivi dopo la migrazione. Un archivio incoerente viene respinto prima della sostituzione del budget.
 - Due schede con la stessa generazione della sessione coordinano il rinnovo automatico. I comandi espliciti, compresa l’uscita, conservano il controllo di appartenenza della sessione e possono procedere mentre una vecchia richiesta è sospesa.
+- Al passo 45 di `npm run e2e:alpha` il telefono B con budget invariato deve fare **1 lettura all’accesso, 1 alla riapertura e 0 scritture**. Il test esclude il servizio cambi esterno. Data e tassi identici non avviano un’altra sincronizzazione, mentre un aggiornamento effettivo richiede una lettura prima del salvataggio.
 
 ## Collaudo locale
 
