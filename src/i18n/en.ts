@@ -316,7 +316,11 @@ const en = {
   'sync.signOutHint': 'Your data stays on this device.',
   'sync.errEmail': 'Enter a valid email address.',
   'sync.errCode': 'Wrong or expired code. Request a new one.',
-  'sync.errSend': 'Could not send the code. Try again in a minute.',
+  'sync.errSend': 'Could not send the email. Try again in a minute.',
+  'auth.emailLink': 'Sign in by email without a password',
+  'auth.sendLink': 'Send me the link',
+  'auth.linkSent': 'Open the one-time link sent to {email} in this browser. If the email hasn’t arrived, check your spam folder.',
+  'auth.haveCode': 'I received a code',
   'sync.ok': 'Synced',
   'settings.exportCsv': 'Export transactions (CSV)',
 

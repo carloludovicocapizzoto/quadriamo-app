@@ -104,6 +104,12 @@ function SignInOrUp() {
   const verify = (e: FormEvent) => { e.preventDefault(); void run(() => sync.verifyCode(em, code.trim()), () => t('sync.errCode')) }
   // il cursore si sposta da solo solo dal secondo passaggio: all'apertura la pagina non scorre e la tastiera non si apre
   const emailInput = <input type="email" inputMode="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} autoFocus={step > 1} />
+  const emailCode = <>
+    <label className="field"><span>{t('sync.code')}</span>
+      <input inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={code}
+        onChange={e => setCode(e.target.value.replace(/\D/g, ''))} autoFocus={ENV.name !== 'alpha'} /></label>
+    <button className="btn primary" disabled={busy || code.length < 6}>{t('sync.verify')}</button>
+  </>
 
   return (
     <>
@@ -144,7 +150,7 @@ function SignInOrUp() {
           <StepNav onBack={step > 1 ? back : undefined} next={step === 1 ? `${t('step.next')}` : t('auth.signIn')} busy={busy} />
           <div className="stack-row">
             {step === 2 && <button type="button" className="link-btn" disabled={busy} onClick={forgot}>{t('auth.forgot')}</button>}
-            <button type="button" className="link-btn" onClick={() => go('link')}>{t('auth.useLink')}</button>
+            <button type="button" className="link-btn" onClick={() => go('link')}>{t(ENV.name === 'alpha' ? 'auth.emailLink' : 'auth.useLink')}</button>
           </div>
         </form>
       )}
@@ -174,18 +180,16 @@ function SignInOrUp() {
       {tab === 'link' && (!codeSent ? (
         <form onSubmit={sendLink} className="auth-form">
           <label className="field"><span>{t('sync.email')}</span>{emailInput}</label>
-          <button className="btn primary" disabled={busy}>{t('sync.sendCode')}</button>
+          <button className="btn primary" disabled={busy}>{t(ENV.name === 'alpha' ? 'auth.sendLink' : 'sync.sendCode')}</button>
           <button type="button" className="link-btn" onClick={() => go('in')}>{t('auth.usePassword')}</button>
         </form>
       ) : (
         <form onSubmit={verify} className="auth-form">
-          <p className="small">{t('sync.codeSent', { email: em })}</p>
-          <label className="field"><span>{t('sync.code')}</span>
-            <input inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} autoFocus /></label>
-          <div className="stack-row">
-            <button className="btn primary" disabled={busy || code.length < 6}>{t('sync.verify')}</button>
-            <button type="button" className="btn" onClick={() => { setCodeSent(false); setCode(''); setMsg(null) }}>{t('sync.changeEmail')}</button>
-          </div>
+          <p className="small" role="status">{t(ENV.name === 'alpha' ? 'auth.linkSent' : 'sync.codeSent', { email: em })}</p>
+          {ENV.name === 'alpha'
+            ? <details><summary>{t('auth.haveCode')}</summary><div className="auth-form">{emailCode}</div></details>
+            : emailCode}
+          <button type="button" className="btn" onClick={() => { setCodeSent(false); setCode(''); setMsg(null) }}>{t('sync.changeEmail')}</button>
         </form>
       ))}
       {msg && <p className={msg.bad ? 'bad-text small' : 'good-text small'} role="alert">{msg.text}</p>}

@@ -1,0 +1,10 @@
+{
+  "name": "@quadriamo/glob-compat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interfaccia callback per @electron/asar 3 e rimraf 2",
+  "main": "index.cjs",
+  "dependencies": {
+    "glob-runtime": "npm:glob@^15.0.9"
+  }
+}

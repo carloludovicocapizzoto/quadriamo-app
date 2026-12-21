@@ -316,7 +316,11 @@ const it: Dict = {
   'sync.signOutHint': 'I dati restano su questo dispositivo.',
   'sync.errEmail': 'Inserisci un indirizzo email valido.',
   'sync.errCode': 'Codice errato o scaduto. Richiedine uno nuovo.',
-  'sync.errSend': 'Non è stato possibile inviare il codice. Riprova tra un minuto.',
+  'sync.errSend': 'Non è stato possibile inviare l’email. Riprova tra un minuto.',
+  'auth.emailLink': 'Accedi senza password via email',
+  'auth.sendLink': 'Mandami il link',
+  'auth.linkSent': 'Apri in questo browser il link inviato a {email}. Puoi usarlo una sola volta. Se l’email non arriva, controlla anche lo spam.',
+  'auth.haveCode': 'Ho ricevuto un codice',
   'sync.ok': 'Sincronizzato',
   'settings.exportCsv': 'Esporta movimenti (CSV)',
 

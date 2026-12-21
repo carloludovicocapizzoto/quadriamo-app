@@ -182,8 +182,8 @@ await step(A2, 'modifiche offline su entrambi, poi online: si uniscono senza con
   await addExpense(A1, '7'); await addExpense(A2, '3'); await sleep(500)
   await A1.offline(false); await sleep(2500); await A2.offline(false)
 }, async () => JSON.stringify(amounts((await remote('A')).document)) === JSON.stringify([3, 7, 12.5]), 15)
-await step(A1, 'il telefono riceve la spesa del PC', async () => { await A1.reload(); await toList(A1) },
-  `/3,00/.test(document.body.innerText) && !document.querySelector('.cloud-conflict')`, 12)
+await step(A1, 'il telefono rimasto aperto riceve la spesa del PC senza ricarica o retry', () => toList(A1),
+  `[...document.querySelectorAll('.tx-amount')].filter(e => /3,00/.test(e.textContent)).length === 1 && !document.querySelector('.cloud-conflict')`, 22)
 
 console.log('Copia vecchia sul PC (scenario del 21/10)')
 await A2.offline(true)

@@ -7,6 +7,7 @@
   "main": "main.js",
   "private": true,
   "scripts": {
+    "test": "node --test ../desktop/tests/packaging.test.cjs",
     "start": "electron .",
     "build": "electron-builder --mac --win --publish never"
   },
@@ -85,7 +86,8 @@
   },
   "devDependencies": {
     "electron": "^44.13.3",
-    "electron-builder": "~26.15.7"
+    "electron-builder": "~26.15.7",
+    "glob": "file:../desktop/tools/glob-compat"
   },
   "overrides": {
     "@electron/rebuild": {
@@ -94,6 +96,7 @@
     "app-builder-lib": {
       "tar": "^8.1.12"
     },
+    "glob@7": "$glob",
     "minimatch@>=9 <11": "^11.0.20",
     "semver@7": "^7.8.6"
   }

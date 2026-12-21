@@ -7,15 +7,15 @@ Base di confronto `7ccc0ff`, sul ramo di Carlo `claude/alpha-protection-control-
 | Progetto | Pacchetti segnalati da npm prima | Dopo | Ambito residuo |
 | --- | ---: | ---: | --- |
 | Web e Alpha | 9 | 0 | Nessuna segnalazione nel registro npm al momento della verifica |
-| Desktop | 18 | 10 | Generazione degli installer, gravità moderata |
-| Desktop Admin | 17 | 10 | Generazione degli installer, gravità moderata |
-| Strumenti Android | 12 | 7 | Tre alte e quattro moderate negli strumenti per creare l’APK |
+| Desktop | 18 | 0 | Verificati anche la creazione dell’archivio ASAR e l’installer NSIS per Windows x64 |
+| Desktop Admin | 17 | 0 | Stesse verifiche del desktop |
+| Strumenti Android | 12 | 0 | Verificata la generazione del progetto TWA senza chiavi reali |
 
 Per ripetere il controllo, eseguire `npm audit --package-lock-only --ignore-scripts` nella radice, in `desktop`, `desktop-admin` e `tools/android`. Il conteggio include i pacchetti che dipendono da quello interessato. Con `--omit=dev` il risultato è zero sia nella radice sia nei due progetti desktop. SheetJS proviene dal CDN del produttore. La versione fissata è 0.20.3, successiva alle correzioni di [CVE-2023-30533](https://github.com/advisories/GHSA-4r6h-8v6p-xvw6) e [CVE-2024-22363](https://github.com/advisories/GHSA-5pgg-2g8v-p4x9).
 
 - La build web usa `glob` 15.0.9 per Workbox 7.4.1. Dopo aggiornamenti di Workbox, riesaminare l’override e verificare che la cache includa l’app, i caratteri e gli script per l’avvio offline.
-- I due progetti desktop usano Electron 44.13.3. Per il packaging con node-gyp 13 occorre Node `^22.22.2 || ^24.15.0 || >=26`. Rimane [l’avviso su glob](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g) nella catena di packaging. Usare un percorso di build privo di parentesi graffe e controllare il contenuto dell’installer. La sostituzione diretta di glob 7 romperebbe l’API callback ancora usata da asar e rimraf.
-- Prima di produrre un APK, riesaminare le dipendenze di Bubblewrap per gli archivi (`tar`, [extract-zip](https://github.com/advisories/GHSA-7pqw-9j4j-h8q3)) e per [il riconoscimento dei file](https://github.com/advisories/GHSA-5v7r-6r5c-r473). Verificare la provenienza di SDK, archivi e icone. Questi strumenti e quelli desktop sono esclusi dalla build web.
+- I due progetti desktop usano Electron 44.13.3. Per il packaging con node-gyp 13 occorre Node `^22.22.2 || ^24.15.0 || >=26`. L’adattatore condiviso mantiene le callback di asar e rimraf usando glob 15. Il test copre [le esclusioni nei percorsi con parentesi graffe](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g). Eseguire `npm ci` e `npm test` in entrambe le cartelle.
+- La [build Android](../tools/android/README.md) richiede JDK e SDK già installati. Gli estrattori [tar](https://github.com/advisories/GHSA-mhqm-9wj8-w7r4) e [extract-zip](https://github.com/advisories/GHSA-7pqw-9j4j-h8q3) sono stati rimossi. Le richieste di estrazione falliscono esplicitamente. Per le icone è sufficiente riconoscere PNG senza il [parser multimediale](https://github.com/advisories/GHSA-5v7r-6r5c-r473). Riesaminare gli adattatori a ogni aggiornamento delle librerie che li usano.
 - Su Pages, `public/_headers` protegge le risorse statiche. Verificare le intestazioni effettive sull’origine, il rifiuto della lettura anonima del budget e l’avvio offline dopo l’aggiornamento. Il deploy precedente dell’Alpha è `132e59fe` (build 366, commit `32403a4`).
 
 ## Comportamenti da preservare
@@ -25,6 +25,8 @@ Per ripetere il controllo, eseguire `npm audit --package-lock-only --ignore-scri
 - Una scadenza già pagata a cavallo di due periodi vale una volta sola. Calendario, bilancio, grafici e ricevuta usano il collegamento alla scadenza.
 - Cambiare valuta richiede conferma quando esiste un budget. Le cifre in valuta base mantengono il valore numerico. I tassi generali vanno aggiornati. Il campo facoltativo `fxHistory` conserva i tassi storici del movimento per un eventuale ritorno alla valuta precedente.
 - Le modifiche in attesa restano disponibili offline. Un aggiornamento dell’app rinvia il ricaricamento mentre sono aperti moduli o ci sono salvataggi incompleti.
+- Per verificare due dispositivi, scollegarli entrambi e aggiungere su ciascuno un movimento sintetico diverso. Chiudere e riaprire offline. Ricollegare prima uno e poi l’altro a pochi secondi di distanza. Controllare che il primo riceva la seconda modifica senza ricarica. Confrontare le revisioni e i due backup, ripetere a ruoli invertiti e rimuovere soltanto le righe create per il test.
+- La prima lettura al ritorno della rete è immediata. Un controllo dopo 12 secondi intercetta le modifiche arrivate poco dopo. A pagina visibile seguono controlli al massimo ogni minuto durante l’uso, sospesi dopo due minuti di inattività. Le letture aggiuntive rispettano moduli aperti, modifiche pendenti, conflitti e richieste di attesa del server.
 - Una bozza aperta prima di un cambio valuta o della modifica dello stesso movimento da un’altra scheda resta consultabile. Salvataggio ed eliminazione vengono bloccati finché non viene riaperto il modulo.
 - Il ripristino di un archivio verifica anche scadenze ricorrenti, capitale, storico e obiettivi dopo la migrazione. Un archivio incoerente viene respinto prima della sostituzione del budget.
 - Due schede con la stessa generazione della sessione coordinano il rinnovo automatico. I comandi espliciti, compresa l’uscita, conservano il controllo di appartenenza della sessione e possono procedere mentre una vecchia richiesta è sospesa.

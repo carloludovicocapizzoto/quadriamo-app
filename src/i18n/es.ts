@@ -316,7 +316,11 @@ const es: Dict = {
   'sync.signOutHint': 'Tus datos se quedan en este dispositivo.',
   'sync.errEmail': 'Introduce un correo válido.',
   'sync.errCode': 'Código incorrecto o caducado. Pide uno nuevo.',
-  'sync.errSend': 'No se ha podido enviar el código. Inténtalo dentro de un minuto.',
+  'sync.errSend': 'No se ha podido enviar el correo. Inténtalo dentro de un minuto.',
+  'auth.emailLink': 'Entrar por correo sin contraseña',
+  'auth.sendLink': 'Envíame el enlace',
+  'auth.linkSent': 'Abre en este navegador el enlace de un solo uso enviado a {email}. Si no llega el correo, revisa la carpeta de spam.',
+  'auth.haveCode': 'He recibido un código',
   'sync.ok': 'Sincronizado',
   'settings.exportCsv': 'Exportar movimientos (CSV)',
 

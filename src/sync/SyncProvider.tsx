@@ -8,6 +8,7 @@ import { loadAvatar } from '../profile/avatar'
 import { readRemote, writeRemote } from './remote'
 import { scopedClient } from './scopedClient'
 import { runSync } from './runSync'
+import { canRefresh, followRemote } from './foreground'
 import { useI18n } from '../i18n/core'
 import { SyncRecovery } from './SyncRecovery'
 
@@ -24,6 +25,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const [confirmedEmpty, setConfirmedEmpty] = useState(false)
   const remoteReady = lease.scope.kind !== 'account' || !!state.data || confirmedEmpty || session.recovery || session.inviteSetup
   const running = useRef(false), again = useRef(false)
+  const lastAttempt = useRef(0)
   const [details, setDetails] = useState<HTMLElement | null>(null)
   const snapshot = storage?.getSnapshot()
 
@@ -33,6 +35,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     if (!lease.current() || lease.scope.kind !== 'account' || !state.loaded || !storage) return
     if (!navigator.onLine) { setStatus('offline'); return }
     if (running.current) { again.current = true; return }
+    lastAttempt.current = Date.now()
     running.current = true
     setFailureCode(null)
     setStatus('syncing')
@@ -64,6 +67,12 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   }, [lease, state.loaded, storage])
 
   useEffect(() => { if (!running.current) void syncNow() }, [syncNow])
+  useEffect(() => {
+    if (!storage || !state.loaded || lease.scope.kind !== 'account' || session.recovery || session.inviteSetup) return
+    return followRemote(() => {
+      if (lease.current() && !running.current && canRefresh(storage.getSnapshot())) void syncNow()
+    }, () => lastAttempt.current)
+  }, [lease, session.inviteSetup, session.recovery, state.loaded, storage, syncNow])
   // Il download aggiorna state.data come una modifica locale. Solo una modifica in attesa richiede un altro invio.
   const pendingEdit = snapshot?.cloud?.status === 'pending' && !snapshot.cloud.cooldownUntil
   useEffect(() => {

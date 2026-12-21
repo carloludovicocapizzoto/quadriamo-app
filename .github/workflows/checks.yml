@@ -13,6 +13,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  packaging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Controlli desktop e Android senza firma
+        run: |
+          for project in desktop desktop-admin tools/android; do
+            (cd "$project" && npm ci --ignore-scripts && npm test && npm audit --audit-level=moderate) || exit 1
+          done
+
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 20
