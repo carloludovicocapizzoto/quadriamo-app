@@ -42,6 +42,11 @@ else
   export PGHOST=$HOST PGPORT=$PORT PGUSER=$USER_ PGSSLMODE=verify-full PGSSLROOTCERT=$CA
   printf 'Password del database %s (non viene mostrata): ' "$NAME" >&2
   IFS= read -rs PGPASSWORD; echo >&2
+  # incollando possono arrivare segni invisibili del terminale o spazi ai lati: si tolgono, senza mostrare niente
+  RAW=$PGPASSWORD; for m in $'\e[200~' $'\e[201~' $'\r'; do PGPASSWORD=${PGPASSWORD//"$m"/}; done
+  PGPASSWORD=${PGPASSWORD#"${PGPASSWORD%%[![:space:]]*}"}; PGPASSWORD=${PGPASSWORD%"${PGPASSWORD##*[![:space:]]}"}
+  [ "$RAW" = "$PGPASSWORD" ] && echo "Password ricevuta, senza spazi o segni invisibili ai lati." >&2 || echo "Tolti spazi o segni invisibili aggiunti dall'incolla." >&2
+  unset RAW
   [ -n "$PGPASSWORD" ] || die "password vuota"
   export PGPASSWORD
 fi
