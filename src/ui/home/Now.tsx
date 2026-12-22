@@ -3,7 +3,7 @@ import { ENV } from '../../env'
 // del giorno (una delle poche: Costituzione, 17/10), un titolo che dice quante cose chiedono un'azione, le prime tre voci
 // (engine/now, solo regole) e le altre a richiesta, che si aprono con un'espansione naturale. Ogni voce porta dove serve.
 import { useMemo, useState, type ReactNode } from 'react'
-import { categoryChanges, daysBetween, isActionable, periodOf, prevMonth, type YearMonth, forecastMonth, linkedOccurrences, nowItems, type MonthResult, type NowItem } from '../../engine'
+import { categoryChanges, daysBetween, isActionable, periodOf, prevMonth, type YearMonth, forecastMonth, linkedOccurrences, nowHeading, nowItems, type MonthResult, type NowItem } from '../../engine'
 import { navigate } from '../../app/router'
 import { useI18n } from '../../i18n/core'
 import type { AppData } from '../../store/state'
@@ -19,7 +19,7 @@ import { QuadrinoPill } from '../quadrino/QuadrinoPill'
 
 const SHOWN = 3
 
-export function Now({ data, r, today, hasPlan, onLog, onEvent }: { data: AppData; r: MonthResult; today: string; hasPlan: boolean; onLog: () => void; onEvent?: (id: string, date: string) => void }) {
+export function Now({ data, r, today, hasPlan, shortfall, onLog, onEvent }: { data: AppData; r: MonthResult; today: string; hasPlan: boolean; shortfall: boolean; onLog: () => void; onEvent?: (id: string, date: string) => void }) {
   const { t, money } = useI18n()
   const { toggleDone } = useEvents()
   const [open, setOpen] = useState(false)
@@ -40,7 +40,8 @@ export function Now({ data, r, today, hasPlan, onLog, onEvent }: { data: AppData
   }), [s, data.goals, data.transactions, today, hour, changes, hasPlan, r])
   const todo = items.filter(isActionable).length
   // Quadrino si preoccupa se una parte è sotto zero o il mese rischia di finire sotto
-  const worried = r.buckets.some(b => b.remaining < 0) || items.some(x => x.type === 'pace')
+  const uncovered = shortfall || r.buckets.some(b => b.remaining < 0)
+  const worried = uncovered || items.some(x => x.type === 'pace')
   const when = (days: number) => days === 0 ? t('now.today') : days === 1 ? t('now.tomorrow') : t('now.inDays', { n: days })
 
   const row = (x: NowItem, i: number): ReactNode => {
@@ -119,7 +120,7 @@ export function Now({ data, r, today, hasPlan, onLog, onEvent }: { data: AppData
         <p className="now-eyebrow">{t('now.title')}</p>
         <QuadrinoPill hop={hop} worried={worried} />
       </div>
-      <h2 className="now-head">{todo ? (todo === 1 ? t('now.todoOne') : t('now.todo', { n: todo })) : items.length ? t('now.calm') : t('now.nothing')}</h2>
+      <h2 className="now-head">{t(nowHeading(items, uncovered), { n: todo })}</h2>
       {items.length > 0 && <ul className="now-list">{items.slice(0, SHOWN).map(row)}</ul>}
       {items.length > SHOWN && <>
         <div className={`now-more${open ? ' open' : ''}`}><ul className="now-list">{items.slice(SHOWN).map((x, i) => row(x, i + SHOWN))}</ul></div>

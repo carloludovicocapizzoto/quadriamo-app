@@ -25,7 +25,7 @@ Stato al 17 ottobre 2026, versione 0.20.0. ✅ pronto · 🟡 pronto, manca un p
   categorie, orario, ore di silenzio, giorni attivi, tetto giornaliero. Email spenta finché non c'è il dominio.
 - ✅ Permesso chiesto solo al primo promemoria, dopo una spiegazione; dopo un rifiuto non si richiede, si riattiva dal Profilo.
 - ✅ Al server arrivano solo l'ora e il nome dell'evento (tabella `push_reminders`, cancellati 7 giorni dopo): gli importi li aggiunge il telefono.
-  Invio ogni 10 minuti (cron + send-push "reminders"). Migrazione 0029 e send-push eseguiti in produzione (passo 21).
+  Invio ogni 10 minuti (cron + send-push "reminders"). **Non ancora attivi in produzione**: controllo in sola lettura del 22 dicembre 2026, mancano la 0029 (passo 21) e la versione di send-push che li conosce.
 - ✅ Corretto: la notifica del mattino ora rispetta il suo interruttore.
 - ✅ Centro notifiche (Profilo): le notifiche arrivate restano sul telefono (ultime 100), con ricerca, filtri e azioni.
 - ✅ Versamenti verso un obiettivo o il fondo di emergenza, PAC dal piano in Investimenti, scadenze degli obiettivi nel calendario.

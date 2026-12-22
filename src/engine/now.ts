@@ -29,6 +29,12 @@ export type NowItem =
 export const isActionable = (x: NowItem) => x.type === 'late' || x.type === 'docExpired' || x.type === 'log' ||
   (x.type === 'today' && x.events.some(e => e.nag || e.kind === 'tax' || e.kind === 'reminder'))
 
+/** Il titolo: con l'agenda vuota dice che va tutto bene solo se il budget regge (nessuna parte sotto zero, piano coperto). */
+export const nowHeading = (items: NowItem[], uncovered: boolean) => {
+  const todo = items.filter(isActionable).length
+  return todo ? (todo === 1 ? 'now.todoOne' : 'now.todo') : items.length ? 'now.calm' : uncovered ? 'now.short' : 'now.nothing'
+}
+
 export interface NowInput {
   events: CalEvent[]
   paid?: Set<string>               // volte pagate da un movimento collegato (month.linkedOccurrences): non sono «da fare»

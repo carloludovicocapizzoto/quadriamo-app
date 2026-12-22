@@ -309,6 +309,13 @@ describe('database: migrazioni e regole di accesso', () => {
       where n.nspname = 'public' and p.proname like 'admin\\_%' and p.proname <> 'admin_name' and has_function_privilege('anon', p.oid, 'execute')`)
     expect(fns.rows.length).toBeGreaterThan(10)
     for (const { proname } of fns.rows) expect(await as('anon', null, `select public.${proname}()`), proname).toMatch(/not allowed/)
+    // anche un utente registrato qualsiasi, e anche passando i parametri (valori vuoti del tipo giusto)
+    const all = await db.query<{ call: string }>(`select format('%I(%s)', p.proname, coalesce((select string_agg('null::' || format_type(a, null), ', ' order by i)
+        from unnest(p.proargtypes::oid[]) with ordinality x(a, i)), '')) as call from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.proname like 'admin\\_%' and p.proname <> 'admin_name'
+        and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))`)
+    expect(all.rows.length).toBeGreaterThanOrEqual(fns.rows.length)
+    for (const { call } of all.rows) expect(await as('authenticated', B, `select public.${call}`), call).toMatch(/not allowed|permission denied/)
   })
 
   it('budget comuni: ognuno cambia solo quello che l\'app permette (0028)', async () => {

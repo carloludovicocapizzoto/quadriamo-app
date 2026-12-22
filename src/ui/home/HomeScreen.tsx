@@ -69,6 +69,7 @@ export function HomeScreen({ data, r, today, streak, onAdd, onOpen, onAll }: {
   const swipe = useRef<{ x: number; done: boolean } | null>(null)
   const step = (d: number) => { tap(); setHeroI(i => (i + d + r.buckets.length) % r.buckets.length) }
   const [peek, setPeek] = useState<Peek>(null)
+  const calendarMonth = s.monthStartDay === 1   // chi parte da un altro giorno (stipendio) non finisce a «fine mese»
   const daysLeft = daysBetween(today, r.period.end) + 1
   // il Piano del mese (Alpha, VITE_FLAGS=monthly-plan): sotto il numero grande, quanto è disponibile davvero e
   // l'avviso se le entrate previste non bastano. Il numero grande resta quello delle parti (scelta di Carlo, 2/12).
@@ -149,7 +150,7 @@ export function HomeScreen({ data, r, today, streak, onAdd, onOpen, onAll }: {
                 onPointerUp={e => { const sw = swipe.current; if (sw && Math.abs(e.clientX - sw.x) > 40) { sw.done = true; step(e.clientX < sw.x ? 1 : -1) } }}>
           <Money className="hero-amount" value={left} currency={cur} />
           <span className="hero-sub">{left < 0 ? t('home.heroOver', { name: bucketName(ess.bucket, t) })
-            : daysLeft > 1 ? t('home.heroSub', { name: bucketName(ess.bucket, t), n: daysLeft }) : t('home.heroLast', { name: bucketName(ess.bucket, t) })}</span>
+            : daysLeft > 1 ? t(calendarMonth ? 'home.heroSub' : 'home.heroSubPeriod', { name: bucketName(ess.bucket, t), n: daysLeft }) : t(calendarMonth ? 'home.heroLast' : 'home.heroLastPeriod', { name: bucketName(ess.bucket, t) })}</span>
           {r.buckets.length > 1 && <span className="sr-only">{t('home.heroNext')}</span>}
         </button>
         {/* quale parte si sta guardando: un trattino per parte, quello scelto più lungo e scuro (non solo il colore) */}
@@ -171,7 +172,7 @@ export function HomeScreen({ data, r, today, streak, onAdd, onOpen, onAll }: {
         <div className="home-main">
           {/* Adesso: cosa conta oggi, prima dei widget */}
           <QuadrinoTour />
-          <Now data={data} r={r} today={today} hasPlan={hasPlan} onLog={() => onAdd('expense')} onEvent={(id, date) => setPeek({ id, date })} />
+          <Now data={data} r={r} today={today} hasPlan={hasPlan} shortfall={!!plan && plan.shortfall > 0} onLog={() => onAdd('expense')} onEvent={(id, date) => setPeek({ id, date })} />
           <div className="home-grid" ref={grid}>{main.filter(id => id !== 'parts').map(slot)}</div>
         </div>
         {wide && side.length > 0 && <aside className="home-side">{side.map(slot)}</aside>}

@@ -68,6 +68,15 @@ To put one account back to its preserved copy, use `supabase/checks/0033_histori
 
 `bash tools/storico/prova.sh`, run by the owner, who types the database password. It takes an `age`-encrypted backup (read-only, TLS verify-full, public key only) into `~/QuadriamoBackup`, restores it into a throwaway PostgreSQL without network where `postgres` is not a superuser and `cron`/`net` are fakes, then runs `0029 → 0030 → 0031 → preflight → 0033 → verify`. It compares every table and document before and after, drives the code online today (`OLD_REF`) and the new client over each account (offline, unsent edits, portfolio, retries) and rehearses every way back: reopening the old app, one account, a failed migration, full restore. The report has counts and outcomes only. The backup excludes passwords, sessions and tokens (people would sign in with an email code or reset the password), Storage bytes, cron jobs and secrets. `tools/storico/prova-generale.sh` runs the same scripts on invented accounts; with `guasto` it damages one document and must fail.
 
+### Installed apps and going back
+
+Installed apps look for updates at the worker name they were installed with: `sw.js` before this release, `sw-account-v2.js` after it. The production build publishes the same worker under both names (`vite.config.ts`); without that, phones already in use would stay on the old version for good. The opposite holds when going back:
+
+1. run `supabase/checks/0033_historical_reopen.sql` (accounts with a portfolio ledger stay read-only in the old app);
+2. revert the merge on `main` and, in the same commit, add `- run: cp dist/sw.js dist/sw-account-v2.js` after `npm run build` in `.github/workflows/deploy.yml`.
+
+`npm run e2e:storico` drives this in Chrome with invented data: today's app, the four migrations, the new app at the same address, an unsent edit on a second phone, and the way back. Supabase's sign-in and REST layer are imitated there.
+
 Tests: `tests/historical-sync-db.test.ts` (PGlite with the real client code), `tools/db/historical-sync-rehearsal.sh` (native PostgreSQL 17, simultaneous old/new writers), `tools/storico/` (above). Not covered: Supabase's own API layer and physical devices.
 
 ## Historical 0031 pilot procedure — protocol 1, preserved reference

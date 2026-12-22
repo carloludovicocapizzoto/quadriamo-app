@@ -94,7 +94,10 @@ export function NewsScreen({ onAction, isolatedPreview }: {
                 {t(followed ? 'news.unfollow' : 'news.follow', { q })}</button>}
               {found.length ? <StoryList stories={found} now={now} onOpen={read} /> : <p className="muted news-empty">{t(q.length > 1 ? 'news.noMatch' : 'news.empty')}</p>}
             </>
-          : <SectionTabs sections={sections} current={cur} onPick={pick} />)
+          : <>
+              {!sections.length && now > 0 && <p className="muted news-empty">{t('news.none')}</p>}
+              <SectionTabs sections={sections} current={cur} onPick={pick} />
+            </>)
         : <Legacy items={legacy} now={now} />}
 
       {!narrowed && hub && cur !== 'tips' && (() => { const x = sections.find(y => y.id === cur); return x && <section key={cur} className={`news-section${dir ? ` sec-${dir}` : ''}`}>

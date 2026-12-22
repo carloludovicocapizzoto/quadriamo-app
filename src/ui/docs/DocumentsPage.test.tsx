@@ -27,7 +27,7 @@ function render(lang: Lang, events: CalEvent[], widget: boolean | 'now' = false)
   return renderToStaticMarkup(
     <I18nProvider start={{ lang, dict: dicts[lang] }}>
       <StoreContext.Provider value={{ state: { loaded: true, data }, dispatch: () => {} }}>
-        {widget === 'now' ? <Now data={data} r={c.r} today={today} hasPlan={false} onLog={() => {}} />
+        {widget === 'now' ? <Now data={data} r={c.r} today={today} hasPlan={false} shortfall={false} onLog={() => {}} />
           : widget ? <Documents c={c} box={body => <section>{body}</section>} /> : <DocumentsPage today={today} />}
       </StoreContext.Provider>
     </I18nProvider>,
