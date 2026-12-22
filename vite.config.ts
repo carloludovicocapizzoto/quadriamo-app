@@ -2,7 +2,8 @@ import { ISOLATION_WORKER, ISOLATION_PUSH_SCRIPT } from './src/pushProtocol.ts'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { execSync, spawnSync } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { loadEnv } from 'vite'
 import { defineConfig, type Plugin } from 'vitest/config'
 
@@ -16,6 +17,15 @@ function designSystemForSite(): Plugin {
     writeFileSync('public/ds/quadriamo.css', `/* Generato da src/design (vite.config.ts): non modificare qui. */\n${css}`)
   }
   return { name: 'quadriamo-design-system', buildStart: write, configureServer: write, handleHotUpdate: ({ file }) => { if (file.includes('/src/design/')) write() } }
+}
+
+// Chi ha già installato l'app cerca gli aggiornamenti in sw.js, il nome di prima: se quel file sparisce resta per sempre
+// sulla versione vecchia, che dopo il passaggio dell'account non può più salvare. Stesso contenuto sotto i due nomi: la vecchia
+// si aggiorna da sola, poi la pagina nuova registra quello giusto. Non togliere finché possono esistere installazioni di prima.
+function previousWorkerName(): Plugin {
+  let out = 'dist'
+  return { name: 'quadriamo-previous-worker', apply: 'build', configResolved(c) { out = resolve(c.root, c.build.outDir) },
+    closeBundle: { order: 'post', sequential: true, handler() { copyFileSync(`${out}/${ISOLATION_WORKER}`, `${out}/sw.js`) } } }
 }
 
 // Content Security Policy per le pagine con codice (app, admin, notizie): script solo dal sito, dati solo dal sito,
@@ -114,6 +124,7 @@ export default defineConfig(({ mode }) => ({
         navigateFallbackAllowlist: [new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}app/(index\\.html)?(\\?.*)?$`)],
       },
     }),
+    ...(mode === 'alpha' ? [] : [previousWorkerName()]),
   ],
   build: {
     rollupOptions: {

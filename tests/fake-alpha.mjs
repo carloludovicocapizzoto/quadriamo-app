@@ -31,9 +31,9 @@ export const HOST = '127.0.0.1'
 
 /**
  * `fixtures`: le sole cartelle che il server può servire, per nome ({ v1: '…/dist-alpha-e2e', v2: … }); la prima è
- * quella di partenza. Ognuna deve esistere ed essere una cartella: il suo percorso reale fa da confine.
+ * quella di partenza. `data`: risponde a /rest/v1/ al posto del rifiuto (tests/e2e-storico.mjs, progetto senza gateway). Ognuna deve esistere ed essere una cartella: il suo percorso reale fa da confine.
  */
-export function startFakeAlpha({ port = 4192, fixtures, news = false, newsItems = [] }) {
+export function startFakeAlpha({ port = 4192, fixtures, news = false, newsItems = [], data = null }) {
   const roots = Object.fromEntries(Object.entries(fixtures ?? {}).map(([name, dir]) => {
     if (!/^[a-z0-9-]+$/i.test(name) || !isAbsolute(dir) || !statSync(dir).isDirectory()) throw Error(`fixture non valida: ${name}`)
     return [name, realpathSync(dir)]
@@ -191,6 +191,10 @@ export function startFakeAlpha({ port = 4192, fixtures, news = false, newsItems 
       if (state.down && (url.pathname.startsWith('/auth/') || url.pathname.startsWith('/api/') || url.pathname.startsWith('/rest/'))) { req.socket.destroy(); return }
       if (url.pathname.startsWith('/auth/v1/')) return await auth(req, res, url)
       if (url.pathname.startsWith('/api/rest/')) return await rest(req, res, url.pathname.slice('/api/rest/'.length))
+      if (data && url.pathname.startsWith('/rest/v1/')) {
+        const raw = await body(req), r = await data({ method: req.method, path: url.pathname.slice(9), url, uid: caller(req), body: raw ? JSON.parse(raw) : undefined, object: (req.headers.accept ?? '').includes('vnd.pgrst.object') })
+        return send(res, r.status, r.body)
+      }
       if (url.pathname.startsWith('/rest/v1/')) return gatewayError(res, 401, 'ALPHA_AUTH_REQUIRED')   // Data API diretta: senza firma del gateway
       if (url.pathname.startsWith('/functions/v1/') || url.pathname.startsWith('/storage/v1/')) { state.denied.push(`${req.method} ${url.pathname}`); return send(res, 404, { message: 'not available in the local fake' }) }
       return await serveFile(res, url.pathname)

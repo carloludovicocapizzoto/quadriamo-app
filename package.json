@@ -12,6 +12,7 @@
     "test": "vitest run",
     "e2e": "VITE_SUPABASE_URL= VITE_SUPABASE_PUBLISHABLE_KEY= vite build --outDir dist-e2e && node tests/e2e.mjs",
     "e2e:alpha": "node tests/e2e-alpha.mjs",
+    "e2e:storico": "node tests/e2e-storico.mjs",
     "alpha:local": "node tests/fake-alpha.mjs"
   },
   "dependencies": {

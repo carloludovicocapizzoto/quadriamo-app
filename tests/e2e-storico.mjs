@@ -1,0 +1,145 @@
+// Il passaggio degli account storici come avverrà davvero, in Chrome: stesso indirizzo, telefoni con l'app online oggi
+// (codice di main) che ricevono la nuova dopo le migrazioni 0029, 0030, 0031 e 0033, e poi il ritorno alla vecchia.
+// Il database è Postgres vero (PGlite) con le nostre migrazioni; accesso e indirizzi di Supabase sono imitati.
+// Solo dati inventati, niente rete esterna. Uso: npm run e2e:storico   (OLD_REF per un'altra versione di partenza)
+import { PGlite } from '@electric-sql/pglite'
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
+import { execFileSync, spawn } from 'node:child_process'
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { openChrome, sleep } from '../tools/chrome.mjs'
+import { startFakeAlpha, USERS } from './fake-alpha.mjs'
+
+const root = resolve(fileURLToPath(import.meta.url), '../..'), OLD_REF = process.env.OLD_REF ?? '9ce3af1'
+const PORT = 4196, ORIGIN = `http://127.0.0.1:${PORT}`, id = USERS.A.id
+const tmp = mkdtempSync(join(tmpdir(), 'quadriamo-storico-e2e-')), OLD = join(tmp, 'vecchia'), NEW = join(tmp, 'nuova')
+
+// ---------- le due app ----------
+const env = { ...process.env, BASE_PATH: '/', VITE_SUPABASE_URL: ORIGIN, VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_e2e_local', VITE_SUPABASE_ANON_KEY: '', VITE_FLAGS: '', VITE_VAPID_PUBLIC_KEY: '' }
+const src = join(tmp, 'src'); mkdirSync(src)
+execFileSync('tar', ['-x', '-C', src], { input: execFileSync('git', ['archive', OLD_REF], { cwd: root, maxBuffer: 1 << 30 }) })
+symlinkSync(join(root, 'node_modules'), join(src, 'node_modules'))
+const build = (cwd, out) => new Promise((ok, bad) => spawn(process.execPath, [join(root, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', out, '--logLevel', 'error'], { cwd, env, stdio: 'inherit' })
+  .once('exit', code => code ? bad(Error(`build ${cwd}: ${code}`)) : ok()))
+await Promise.all([build(src, OLD), build(root, NEW)])
+// il ritorno alla vecchia app va pubblicato anche con il nome che cercano i telefoni già aggiornati (docs/SYNC_RELEASE.md)
+const BACK = join(tmp, 'ritorno'); cpSync(OLD, BACK, { recursive: true }); copyFileSync(join(BACK, 'sw.js'), join(BACK, 'sw-account-v2.js'))
+
+// ---------- database ----------
+const db = new PGlite({ extensions: { pgcrypto } }), sql = f => readFileSync(join(root, f), 'utf8'), M = 'supabase/migrations/'
+await db.exec(sql('tests/db/supabase.sql'))
+await db.exec(`grant usage on schema public, auth, storage to anon, authenticated, service_role;
+  alter default privileges for role postgres in schema public grant all on tables to anon, authenticated, service_role;
+  alter default privileges for role postgres in schema public grant all on functions to anon, authenticated, service_role;`)
+const files = readdirSync(join(root, M)).filter(f => f.endsWith('.sql')).sort()
+for (const f of files) if (f < '0029') await db.exec(sql(M + f))
+await db.query('insert into auth.users (id, email) values ($1, $2)', [id, USERS.A.email])
+let queue = Promise.resolve()
+const as = (uid, text, params) => queue = queue.catch(() => {}).then(async () => {
+  await db.exec(`set role ${uid ? 'authenticated' : 'anon'}; set test.uid = '${uid ?? ''}'; set test.role = '${uid ? 'authenticated' : 'anon'}'`)
+  try { return (await db.query(text, params)).rows } finally { await db.exec(`reset role; set test.uid = ''; set test.role = ''`) }
+})
+const refused = []
+/** PostgREST ridotto a quello che le due app chiedono: un documento, l'upsert e le funzioni. */
+async function data({ method, path, url, uid, body, object }) {
+  try {
+    if (path.startsWith('rpc/')) {
+      const name = path.slice(4), args = body ?? {}, keys = Object.keys(args)
+      if (![name, ...keys].every(x => /^\w+$/.test(x))) return { status: 400, body: {} }
+      return { status: 200, body: (await as(uid, `select public.${name}(${keys.map((k, i) => `${k} => $${i + 1}`)}) as v`, keys.map(k => args[k])))[0]?.v ?? null }
+    }
+    if (path === 'user_data' && method === 'GET') {
+      const rows = await as(uid, 'select data from public.user_data where user_id = $1', [url.searchParams.get('user_id')?.replace('eq.', '')])
+      return object ? rows[0] ? { status: 200, body: rows[0] } : { status: 406, body: { code: 'PGRST116', message: 'no rows', details: 'The result contains 0 rows' } } : { status: 200, body: rows }
+    }
+    if (path === 'user_data' && method === 'POST') {
+      const r = Array.isArray(body) ? body[0] : body
+      await as(uid, `insert into public.user_data (user_id, data, updated_at) values ($1, $2, $3)
+        on conflict (user_id) do update set user_id = excluded.user_id, data = excluded.data, updated_at = excluded.updated_at`, [r.user_id, JSON.stringify(r.data), r.updated_at])
+      return { status: 201, body: undefined }
+    }
+    return object ? { status: 406, body: { code: 'PGRST116', message: 'no rows', details: 'The result contains 0 rows' } } : { status: 200, body: [] }
+  } catch (e) { if (/QSYNC/.test(e.message)) refused.push(e.message); return { status: 409, body: { code: e.code ?? 'P0001', message: e.message, details: null } } }
+}
+const server = await startFakeAlpha({ port: PORT, fixtures: { vecchia: OLD, nuova: NEW, ritorno: BACK }, data })
+const serve = name => fetch(`${ORIGIN}/__e2e/root`, { method: 'POST', headers: { 'x-e2e-token': server.controlToken }, body: JSON.stringify({ fixture: name }) })
+const amounts = async () => ((await db.query('select data from public.user_data where user_id = $1', [id])).rows[0]?.data.transactions ?? []).map(t => t.amount).sort((a, b) => a - b)
+const isProtected = async () => (await db.query('select protected from qsync_private.heads where user_id = $1', [id])).rows[0]?.protected === true
+
+// ---------- telefoni ----------
+const devices = []; let n = 0
+const done = async code => { for (const d of devices) await d.close().catch(() => {}); await server.close(); await db.close(); rmSync(tmp, { recursive: true, force: true }); process.exit(code) }
+async function device(name, port) {
+  const c = await openChrome({ port, args: ['--lang=it-IT', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'], waitMs: 45_000 }); devices.push(c)
+  await c.cdp('Emulation.setDeviceMetricsOverride', { width: 412, height: 919, deviceScaleFactor: 1, mobile: true })
+  await c.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await c.cdp('Network.enable')
+  const d = { name, ...c, type: async t => { for (const ch of t) await c.cdp('Input.insertText', { text: ch }) }, click: sel => c.js(`(() => { const el = ${sel}; el?.click(); return !!el })()`),
+    text: () => c.js('document.body.innerText'), offline: on => c.cdp('Network.emulateNetworkConditions', { offline: on, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }),
+    open: async () => { await c.cdp('Page.navigate', { url: 'about:blank' }); await c.cdp('Page.navigate', { url: `${ORIGIN}/app/` }); await sleep(1500) } }
+  await d.open(); await c.js(`localStorage.setItem('quadriamo.lang', 'it'); localStorage.setItem('quadriamo.tour.home', '1')`); await d.open()
+  return d
+}
+const until = async (d, expr, ms = 10_000) => { for (let i = 0; i < ms / 200; i++) { if (typeof expr === 'function' ? await expr() : await d.js(expr)) return true; await sleep(200) } return false }
+async function step(d, name, action, check, ms) {
+  n++
+  let why = 'condizione non vera'
+  try { if (action) await action(); if (await until(d, check, ms)) { console.log(`  ✓ ${n}. ${d.name}: ${name}`); return } } catch (e) { why = e.message }
+  console.error(`  ✗ ${n}. ${d.name}: ${name}\n    ${why}\n    database: ${JSON.stringify(await amounts())} protetto: ${await isProtected().catch(() => 'n/d')} rifiuti: ${refused.length}\n    pagina: ${(await d.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 900)}`)
+  await done(1)
+}
+const ready = `!!document.querySelector('.tabbar')`
+// la nuova app conserva i dati in un archivio con un altro nome: è il segno di quale versione sta girando
+const isNew = `(async () => (await (await fetch(document.querySelector('script[type=module]').src)).text()).includes('quadriamo.data.v2') || [...document.querySelectorAll('link[rel=modulepreload]')].length > 0 && (await Promise.all([...document.querySelectorAll('script[src],link[rel=modulepreload]')].map(async e => (await (await fetch(e.src || e.href)).text()).includes('quadriamo.data.v2')))).some(Boolean))()`
+async function signIn(d) {
+  for (const sel of ['.gate-cta', '.inst-skip']) if (await until(d, `!!document.querySelector('${sel}')`, 2000)) { await d.click(`document.querySelector('${sel}')`); await sleep(700) }
+  const link = `[...document.querySelectorAll('button')].find(b => /^(Accedi|Ho già un account)/.test(b.textContent.trim()))`
+  if (!await d.js(`!!document.querySelector('input[type=email]')`)) { await d.click(link); await sleep(600) }
+  await d.js(`document.querySelector('input[type=email]')?.focus()`); await d.type(USERS.A.email)
+  if (!await d.js(`!!document.querySelector('input[type=password]')`)) { await d.click(`document.querySelector('form .btn.primary')`); await sleep(600) }
+  await d.js(`document.querySelector('input[type=password]')?.focus()`); await d.type(USERS.A.password); await d.click(`document.querySelector('form .btn.primary')`)
+}
+async function add(d, amount) {
+  await d.click(`document.querySelector('.tab-add')`)
+  if (!await until(d, `!!document.querySelector('.tx-sheet .amount-input')`)) throw Error('foglio non aperto')
+  await d.js(`document.querySelector('.tx-sheet .amount-input').focus()`); await d.type(String(amount))
+  await d.click(`document.querySelector('.cat-pick button')`); await d.click(`document.querySelector('.tx-sheet button[type=submit]')`)
+  if (!await until(d, `!document.querySelector('.tx-sheet')`)) throw Error('spesa non salvata')
+}
+const saved = (...list) => async () => JSON.stringify(await amounts()) === JSON.stringify(list)
+const local = (key, amount) => `new Promise(r => { const q = indexedDB.open('keyval-store'); q.onsuccess = () => { const t = q.result.transaction('keyval').objectStore('keyval'), k = t.getAllKeys(), v = t.getAll(); v.onsuccess = () => { r(k.result.some((x, i) => String(x).startsWith('${key}') && JSON.stringify(v.result[i]).includes('"amount":${amount},'))); q.result.close() } }; q.onerror = () => r(false) })`
+
+console.log(`App online oggi (${OLD_REF})`)
+const a = await device('telefono A', 9471)
+await step(a, 'accesso', () => signIn(a), `!!document.querySelector('.onboarding, .tabbar')`)
+await step(a, 'configurazione', async () => {
+  await a.click(`document.querySelector('.onboarding .btn.primary')`); await sleep(700); await a.click(`document.querySelector('.persona-row')`); await sleep(500)
+  for (let i = 0; i < 14 && !await a.js(ready); i++) { await a.click(`document.querySelector('.step-nav .btn.primary')`); await sleep(450) }
+}, ready)
+await step(a, 'segna 11 € e arriva al database', () => add(a, 11), saved(11))
+const b = await device('telefono B', 9472)
+await step(b, 'accesso con lo stesso account, vede il budget', () => signIn(b), ready)
+await step(b, 'offline segna 22 €: resta solo sul telefono', async () => { await sleep(2500); await b.offline(true); await add(b, 22) }, local('quadriamo.data.v1', 22))
+
+console.log('Migrazioni 0029, 0030, 0031, 0033 mentre la vecchia app è ancora online')
+for (const f of files) if (f >= '0029' && !f.startsWith('0032')) await db.exec(sql(M + f))
+await db.exec(sql('supabase/checks/0033_historical_verify.sql'))
+await step(a, 'la vecchia app segna 33 € e salva come prima', () => add(a, 33), async () => await saved(11, 33)() && !await isProtected())
+
+console.log('Pubblicazione della nuova app allo stesso indirizzo')
+await serve('nuova')
+await step(a, 'riaprendo l’app installata arriva la nuova versione', async () => { for (let i = 0; i < 4 && !await a.js(isNew); i++) { await a.open(); await sleep(2500) } }, isNew)
+await step(a, 'resta dentro l’account e ritrova il budget', null, ready)
+await step(a, 'segna 44 €: l’account passa al nuovo sistema senza perdere niente', () => add(a, 44), async () => await saved(11, 33, 44)() && await isProtected())
+await step(b, 'la vecchia app torna in rete: non può sovrascrivere, e i suoi 22 € restano sul telefono', async () => { await b.offline(false); await b.js(`window.dispatchEvent(new Event('online'))`); await sleep(3000) },
+  async () => refused.some(x => x.includes('QSYNC_UPGRADE_REQUIRED')) && await saved(11, 33, 44)() && await b.js(local('quadriamo.data.v1', 22)))
+await step(b, 'riaprendo arriva la nuova versione', async () => { for (let i = 0; i < 4 && !await b.js(isNew); i++) { await b.open(); await sleep(2500) } }, isNew)
+await step(b, 'vede i dati dell’account e trova la copia con i 22 € mai inviati', null, `${ready} && !!document.querySelector('.storage-notices .link-btn') && await ${local('quadriamo.legacy.v2', 22)}`.replace(/^(.*)$/, '(async () => $1)()'))
+await step(b, 'segna 55 €', () => add(b, 55), saved(11, 33, 44, 55))
+
+console.log('Ritorno alla vecchia app')
+await db.exec(sql('supabase/checks/0033_historical_reopen.sql')); await serve('ritorno')
+await step(a, 'riaprendo torna la vecchia versione', async () => { for (let i = 0; i < 4 && await a.js(isNew); i++) { await a.open(); await sleep(2500) } }, `(async () => !(await ${isNew}))()`)
+await step(a, 'segna 66 € e ritrova anche quello scritto con la nuova', async () => { if (!await until(a, ready, 5000)) await signIn(a); if (!await until(a, ready)) throw Error('app non pronta'); await sleep(2500); await add(a, 66) }, saved(11, 33, 44, 55, 66))
+console.log(`\n${n} passi: tutto a posto`); await done(0)
