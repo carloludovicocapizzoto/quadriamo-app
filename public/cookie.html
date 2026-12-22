@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Cookie policy · Quadriamo</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="ds/quadriamo.css">
+  <link rel="stylesheet" href="pages.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="./">Quadriamo<span>.</span></a>
+    <nav class="langs" aria-label="Lingua / Language"><button data-set="it">Italiano</button><button data-set="en">English</button><button data-set="es">Español</button><button data-set="fr">Français</button></nav>
+  </header>
+
+  <!-- BOZZA DA FAR RIVEDERE A UN PROFESSIONISTA (avvocato) prima dell'apertura al pubblico.
+       Se si aggiunge una chiave nella memoria del browser o un servizio esterno, va aggiornata la tabella in tutte e 4 le lingue
+       (lo controlla tests/cookies.test.ts). Le chiavi della sola area admin (q.adminKey, q.setupManual) non riguardano gli utenti. -->
+  <section data-lang="it">
+    <h1>Cookie policy</h1>
+    <p class="draft"><b>Bozza da far rivedere a un professionista.</b> Questo testo descrive quello che Quadriamo salva davvero nel browser, ma non è ancora stato controllato da un avvocato: i dati tra [parentesi quadre] vanno ancora compilati.</p>
+    <p class="muted">Art. 122 del Codice privacy e Linee guida del Garante del 10 giugno 2021 · versione 1.0 · ultimo aggiornamento: 22 dicembre 2026</p>
+
+    <h2>1. In breve</h2>
+    <p><b>Quadriamo non salva cookie nel tuo browser</b> e non usa strumenti di pubblicità, profilazione o analisi di altre aziende.</p>
+    <p>Usa invece la memoria del browser, una tecnologia simile ai cookie e soggetta alle stesse regole. Quasi tutto serve a far funzionare l’app; le <b>statistiche d’uso</b> partono solo se dici di sì.</p>
+
+    <h2>2. Cosa salviamo sul tuo dispositivo</h2>
+    <p class="muted small">Sotto ogni voce c’è il nome tecnico, per chi vuole controllare negli strumenti del browser.</p>
+    <table class="legal-table stacked">
+      <thead><tr><th>Cosa</th><th>A cosa serve</th><th>Quanto resta</th><th>Serve il consenso?</th></tr></thead>
+      <tbody>
+        <tr><td><b>I dati del tuo budget</b><br><span class="muted small keys">quadriamo.data.v1</span></td><td data-label="A cosa serve:">Far funzionare l’app, anche senza rete</td><td data-label="Quanto resta:">Finché li elimini tu</td><td data-label="Serve il consenso?">No</td></tr>
+        <tr><td><b>Accesso all’account</b><br><span class="muted small keys">sb-…-auth-token</span></td><td data-label="A cosa serve:">Non chiederti la password ogni volta</td><td data-label="Quanto resta:">Fino a quando esci</td><td data-label="Serve il consenso?">No</td></tr>
+        <tr><td><b>Lingua e preferenze</b><br><span class="muted small keys">quadriamo.lang, quadriamo.txView, q.prefs, q.calMode, q.calSuggestOff, q.sharedBudget, q.newsPush, q.planPreview</span></td><td data-label="A cosa serve:">Ricordare le tue scelte e le viste che usi</td><td data-label="Quanto resta:">Finché le cancelli dal browser</td><td data-label="Serve il consenso?">No</td></tr>
+        <tr><td><b>Foto del profilo</b><br><span class="muted small keys">q.avatar</span></td><td data-label="A cosa serve:">Mostrarla subito, anche senza rete</td><td data-label="Quanto resta:">Fino a quando esci o la togli</td><td data-label="Serve il consenso?">No</td></tr>
+        <tr><td><b>Notizie e filtri</b><br><span class="muted small keys">q.hub, q.news, q.newsFilter, q.interests, q.newsTopics</span></td><td data-label="A cosa serve:">Non riscaricare le notizie e ricordare i tuoi interessi</td><td data-label="Quanto resta:">Le notizie si aggiornano dopo 20 minuti; i filtri restano finché li cancelli dal browser</td><td data-label="Serve il consenso?">No</td></tr>
+        <tr><td><b>Notifiche</b><br><span class="muted small keys">quadriamo.morning, quadriamo.reminders, quadriamo.inbox, q.inboxFlags, q.touched</span></td><td data-label="A cosa serve:">Comporre i promemoria sul telefono e mostrarti le ultime 100</td><td data-label="Quanto resta:">Finché li cancelli dal browser</td><td data-label="Serve il consenso?">No</td></tr>
+        <tr><td><b>Avvisi già visti</b><br><span class="muted small keys">quadriamo.firstUse, quadriamo.feedbackAt, quadriamo.tour.home, q.swipeHint, q.seenRelease, q.installSkip, q.notifyAsked, q.profilePrompt, q.setupPending</span></td><td data-label="A cosa serve:">Non ripetere guide, novità e richieste di parere</td><td data-label="Quanto resta:">Finché li cancelli dal browser</td><td data-label="Serve il consenso?">No</td></tr>
+        <tr><td><b>Ultime azioni nell’app</b><br><span class="muted small keys">q.trail</span></td><td data-label="A cosa serve:">Allegarle a una segnalazione di errore, se la mandi</td><td data-label="Quanto resta:">Finché chiudi la scheda</td><td data-label="Serve il consenso?">No</td></tr>
+        <tr><td><b>Codice casuale del dispositivo</b><br><span class="muted small keys">quadriamo.device</span></td><td data-label="A cosa serve:">Gestire notifiche, pareri e segnalazioni che mandi tu; contare gli usi nelle statistiche, se le accetti</td><td data-label="Quanto resta:">Finché lo cancelli dal browser</td><td data-label="Serve il consenso?">No per quello che chiedi tu; <b>sì</b> per le statistiche</td></tr>
+        <tr><td><b>Statistiche d’uso</b><br><span class="muted small keys">quadriamo.stats.v2, quadriamo.lastOpen</span></td><td data-label="A cosa serve:">Ricordare la tua scelta e contare un’apertura al giorno</td><td data-label="Quanto resta:">Finché lo cancelli dal browser</td><td data-label="Serve il consenso?"><b>Sì</b> per le statistiche; la scelta si salva comunque</td></tr>
+        <tr><td><b>Codice della ricerca anonima</b><br><span class="muted small keys">q.researchToken</span></td><td data-label="A cosa serve:">Aggiornare o ritirare la tua scheda</td><td data-label="Quanto resta:">Fino a quando ti ritiri</td><td data-label="Serve il consenso?"><b>Sì</b>, solo se partecipi</td></tr>
+        <tr><td><b>File dell’app</b><br><span class="muted small keys">workbox-precache</span></td><td data-label="A cosa serve:">Aprire l’app in fretta e senza rete</td><td data-label="Quanto resta:">Fino all’aggiornamento successivo</td><td data-label="Serve il consenso?">No</td></tr>
+      </tbody>
+    </table>
+
+    <h2>3. Le statistiche d’uso</h2>
+    <p>L’app te lo chiede una volta, con «Sì» e «No» uno accanto all’altro. Se non rispondi o dici di no, non parte nessuna statistica e l’app funziona allo stesso modo.</p>
+    <p>Puoi cambiare idea quando vuoi in <b>Profilo → Esporta e importa → Statistiche d’uso anonime</b>. Da quel momento non inviamo più nulla.</p>
+
+    <h2>4. Servizi di altre aziende</h2>
+    <ul>
+      <li><b>Supabase</b> (database e accessi): le sue risposte propongono un cookie tecnico contro gli abusi, <code>__cf_bm</code>, che dura 30 minuti. Per come l’app si collega, il browser non lo salva.</li>
+      <li><b>Immagini delle notizie</b>: arrivano dai server delle testate, che ricevono il tuo indirizzo IP. Nella verifica del 22 dicembre 2026 nessuna delle fonti salvava cookie con le immagini.</li>
+      <li><b>Stripe</b>: se ti abboni a Pro passi alla pagina di pagamento di Stripe, che usa i propri cookie secondo la <a href="https://stripe.com/cookies-policy/legal" rel="noopener">sua cookie policy</a>.</li>
+      <li><b>Link esterni</b>: gli articoli e gli altri siti che apri hanno le loro regole.</li>
+    </ul>
+
+    <h2>5. Come cancellare tutto</h2>
+    <p>Puoi cancellare i dati di Quadriamo dalle impostazioni del browser, alla voce sui dati dei siti. <b>Attenzione</b>: se non hai un account, così perdi anche il tuo budget. Prima salva una copia da Profilo → Esporta e importa.</p>
+
+    <h2>6. Titolare e modifiche</h2>
+    <p>Il titolare è <span data-owner="name">[RAGIONE SOCIALE]</span>, <span data-owner="address">[INDIRIZZO DELLA SEDE]</span>, email <span data-owner="email">[EMAIL DEL TITOLARE PER LA PRIVACY]</span>. I tuoi diritti e i dettagli sui dati sono nella <a href="privacy.html">privacy policy</a>.</p>
+    <p>Se un giorno useremo cookie o nuovi strumenti che richiedono il consenso, aggiorneremo questa pagina e te lo chiederemo prima.</p>
+  </section>
+
+  <section data-lang="en">
+    <h1>Cookie policy</h1>
+    <p class="draft"><b>Draft to be reviewed by a professional.</b> This text describes what Quadriamo really stores in the browser, but a lawyer has not checked it yet: the details in [square brackets] still have to be filled in.</p>
+    <p class="muted">Art. 122 of the Italian Privacy Code and the Italian authority’s Guidelines of 10 June 2021 · version 1.0 · last updated: 22 December 2026</p>
+
+    <h2>1. In short</h2>
+    <p><b>Quadriamo stores no cookies in your browser</b> and uses no advertising, profiling or analytics tools from other companies.</p>
+    <p>It uses the browser’s storage instead, a technology similar to cookies and covered by the same rules. Almost all of it is needed for the app to work; <b>usage statistics</b> start only if you say yes.</p>
+
+    <h2>2. What we store on your device</h2>
+    <p class="muted small">Under each item is its technical name, for anyone who wants to check in the browser’s tools.</p>
+    <table class="legal-table stacked">
+      <thead><tr><th>What</th><th>What it is for</th><th>How long it stays</th><th>Is consent needed?</th></tr></thead>
+      <tbody>
+        <tr><td><b>Your budget data</b><br><span class="muted small keys">quadriamo.data.v1</span></td><td data-label="What it is for:">Making the app work, even offline</td><td data-label="How long it stays:">Until you delete it</td><td data-label="Is consent needed?">No</td></tr>
+        <tr><td><b>Account sign-in</b><br><span class="muted small keys">sb-…-auth-token</span></td><td data-label="What it is for:">Not asking for your password every time</td><td data-label="How long it stays:">Until you sign out</td><td data-label="Is consent needed?">No</td></tr>
+        <tr><td><b>Language and preferences</b><br><span class="muted small keys">quadriamo.lang, quadriamo.txView, q.prefs, q.calMode, q.calSuggestOff, q.sharedBudget, q.newsPush, q.planPreview</span></td><td data-label="What it is for:">Remembering your choices and the views you use</td><td data-label="How long it stays:">Until you clear it from the browser</td><td data-label="Is consent needed?">No</td></tr>
+        <tr><td><b>Profile photo</b><br><span class="muted small keys">q.avatar</span></td><td data-label="What it is for:">Showing it right away, even offline</td><td data-label="How long it stays:">Until you sign out or remove it</td><td data-label="Is consent needed?">No</td></tr>
+        <tr><td><b>News and filters</b><br><span class="muted small keys">q.hub, q.news, q.newsFilter, q.interests, q.newsTopics</span></td><td data-label="What it is for:">Not downloading the news again and remembering your interests</td><td data-label="How long it stays:">News refreshes after 20 minutes; filters stay until you clear them from the browser</td><td data-label="Is consent needed?">No</td></tr>
+        <tr><td><b>Notifications</b><br><span class="muted small keys">quadriamo.morning, quadriamo.reminders, quadriamo.inbox, q.inboxFlags, q.touched</span></td><td data-label="What it is for:">Composing reminders on your phone and showing you the last 100</td><td data-label="How long it stays:">Until you clear them from the browser</td><td data-label="Is consent needed?">No</td></tr>
+        <tr><td><b>Notices already seen</b><br><span class="muted small keys">quadriamo.firstUse, quadriamo.feedbackAt, quadriamo.tour.home, q.swipeHint, q.seenRelease, q.installSkip, q.notifyAsked, q.profilePrompt, q.setupPending</span></td><td data-label="What it is for:">Not repeating guides, news and feedback requests</td><td data-label="How long it stays:">Until you clear them from the browser</td><td data-label="Is consent needed?">No</td></tr>
+        <tr><td><b>Latest actions in the app</b><br><span class="muted small keys">q.trail</span></td><td data-label="What it is for:">Attaching them to an error report, if you send one</td><td data-label="How long it stays:">Until you close the tab</td><td data-label="Is consent needed?">No</td></tr>
+        <tr><td><b>Random device code</b><br><span class="muted small keys">quadriamo.device</span></td><td data-label="What it is for:">Handling notifications, feedback and reports that you send; counting uses in the statistics, if you accept them</td><td data-label="How long it stays:">Until you clear it from the browser</td><td data-label="Is consent needed?">No for what you ask for; <b>yes</b> for statistics</td></tr>
+        <tr><td><b>Usage statistics</b><br><span class="muted small keys">quadriamo.stats.v2, quadriamo.lastOpen</span></td><td data-label="What it is for:">Remembering your choice and counting one opening a day</td><td data-label="How long it stays:">Until you clear it from the browser</td><td data-label="Is consent needed?"><b>Yes</b> for statistics; the choice itself is always stored</td></tr>
+        <tr><td><b>Anonymous research code</b><br><span class="muted small keys">q.researchToken</span></td><td data-label="What it is for:">Updating or withdrawing your entry</td><td data-label="How long it stays:">Until you withdraw</td><td data-label="Is consent needed?"><b>Yes</b>, only if you take part</td></tr>
+        <tr><td><b>App files</b><br><span class="muted small keys">workbox-precache</span></td><td data-label="What it is for:">Opening the app quickly and offline</td><td data-label="How long it stays:">Until the next update</td><td data-label="Is consent needed?">No</td></tr>
+      </tbody>
+    </table>
+
+    <h2>3. Usage statistics</h2>
+    <p>The app asks once, with “Yes” and “No” side by side. If you don’t answer or say no, no statistics are sent and the app works just the same.</p>
+    <p>You can change your mind at any time in <b>Profile → Export and import → Anonymous usage statistics</b>. From then on we send nothing more.</p>
+
+    <h2>4. Other companies’ services</h2>
+    <ul>
+      <li><b>Supabase</b> (database and sign-in): its responses offer a technical anti-abuse cookie, <code>__cf_bm</code>, which lasts 30 minutes. Because of the way the app connects, the browser does not store it.</li>
+      <li><b>News images</b>: they come from the publishers’ servers, which receive your IP address. In our check of 22 December 2026 none of the sources stored cookies with the images.</li>
+      <li><b>Stripe</b>: if you subscribe to Pro you go to Stripe’s payment page, which uses its own cookies under <a href="https://stripe.com/cookies-policy/legal" rel="noopener">its cookie policy</a>.</li>
+      <li><b>External links</b>: the articles and other sites you open have their own rules.</li>
+    </ul>
+
+    <h2>5. How to delete everything</h2>
+    <p>You can delete Quadriamo’s data in your browser settings, under site data. <b>Careful</b>: if you have no account, this also deletes your budget. Save a copy first from Profile → Export and import.</p>
+
+    <h2>6. Controller and changes</h2>
+    <p>The controller is <span data-owner="name">[COMPANY NAME]</span>, <span data-owner="address">[REGISTERED ADDRESS]</span>, email <span data-owner="email">[CONTROLLER’S PRIVACY EMAIL]</span>. Your rights and the details about your data are in the <a href="privacy.html">privacy policy</a>.</p>
+    <p>If one day we use cookies or new tools that need consent, we will update this page and ask you first.</p>
+  </section>
+
+  <section data-lang="fr">
+    <h1>Politique relative aux cookies</h1>
+    <p class="draft"><b>Projet à faire relire par un professionnel.</b> Ce texte décrit ce que Quadriamo enregistre réellement dans le navigateur, mais aucun avocat ne l’a encore vérifié : les informations entre [crochets] restent à compléter.</p>
+    <p class="muted">Art. 122 du Code italien de la vie privée et lignes directrices de l’autorité italienne du 10 juin 2021 · version 1.0 · dernière mise à jour : 22 décembre 2026</p>
+
+    <h2>1. En bref</h2>
+    <p><b>Quadriamo n’enregistre aucun cookie dans votre navigateur</b> et n’utilise aucun outil de publicité, de profilage ou d’analyse d’autres entreprises.</p>
+    <p>L’app utilise le stockage du navigateur, une technologie semblable aux cookies et soumise aux mêmes règles. Presque tout sert à faire fonctionner l’app ; les <b>statistiques d’utilisation</b> ne démarrent que si vous dites oui.</p>
+
+    <h2>2. Ce que nous enregistrons sur votre appareil</h2>
+    <p class="muted small">Sous chaque élément figure son nom technique, pour qui veut vérifier dans les outils du navigateur.</p>
+    <table class="legal-table stacked">
+      <thead><tr><th>Quoi</th><th>À quoi ça sert</th><th>Durée</th><th>Consentement nécessaire ?</th></tr></thead>
+      <tbody>
+        <tr><td><b>Les données de votre budget</b><br><span class="muted small keys">quadriamo.data.v1</span></td><td data-label="À quoi ça sert:">Faire fonctionner l’app, même hors ligne</td><td data-label="Durée:">Jusqu’à ce que vous les supprimiez</td><td data-label="Consentement nécessaire ?">Non</td></tr>
+        <tr><td><b>Connexion au compte</b><br><span class="muted small keys">sb-…-auth-token</span></td><td data-label="À quoi ça sert:">Ne pas demander le mot de passe à chaque fois</td><td data-label="Durée:">Jusqu’à la déconnexion</td><td data-label="Consentement nécessaire ?">Non</td></tr>
+        <tr><td><b>Langue et préférences</b><br><span class="muted small keys">quadriamo.lang, quadriamo.txView, q.prefs, q.calMode, q.calSuggestOff, q.sharedBudget, q.newsPush, q.planPreview</span></td><td data-label="À quoi ça sert:">Retenir vos choix et les vues utilisées</td><td data-label="Durée:">Jusqu’à leur suppression dans le navigateur</td><td data-label="Consentement nécessaire ?">Non</td></tr>
+        <tr><td><b>Photo de profil</b><br><span class="muted small keys">q.avatar</span></td><td data-label="À quoi ça sert:">L’afficher tout de suite, même hors ligne</td><td data-label="Durée:">Jusqu’à la déconnexion ou son retrait</td><td data-label="Consentement nécessaire ?">Non</td></tr>
+        <tr><td><b>Actualités et filtres</b><br><span class="muted small keys">q.hub, q.news, q.newsFilter, q.interests, q.newsTopics</span></td><td data-label="À quoi ça sert:">Ne pas retélécharger les actualités et retenir vos intérêts</td><td data-label="Durée:">Les actualités sont renouvelées après 20 minutes ; les filtres restent jusqu’à leur suppression dans le navigateur</td><td data-label="Consentement nécessaire ?">Non</td></tr>
+        <tr><td><b>Notifications</b><br><span class="muted small keys">quadriamo.morning, quadriamo.reminders, quadriamo.inbox, q.inboxFlags, q.touched</span></td><td data-label="À quoi ça sert:">Composer les rappels sur le téléphone et afficher les 100 dernières</td><td data-label="Durée:">Jusqu’à leur suppression dans le navigateur</td><td data-label="Consentement nécessaire ?">Non</td></tr>
+        <tr><td><b>Messages déjà vus</b><br><span class="muted small keys">quadriamo.firstUse, quadriamo.feedbackAt, quadriamo.tour.home, q.swipeHint, q.seenRelease, q.installSkip, q.notifyAsked, q.profilePrompt, q.setupPending</span></td><td data-label="À quoi ça sert:">Ne pas répéter les guides, les nouveautés et les demandes d’avis</td><td data-label="Durée:">Jusqu’à leur suppression dans le navigateur</td><td data-label="Consentement nécessaire ?">Non</td></tr>
+        <tr><td><b>Dernières actions dans l’app</b><br><span class="muted small keys">q.trail</span></td><td data-label="À quoi ça sert:">Les joindre à un signalement d’erreur, si vous l’envoyez</td><td data-label="Durée:">Jusqu’à la fermeture de l’onglet</td><td data-label="Consentement nécessaire ?">Non</td></tr>
+        <tr><td><b>Code aléatoire de l’appareil</b><br><span class="muted small keys">quadriamo.device</span></td><td data-label="À quoi ça sert:">Gérer les notifications, avis et signalements que vous envoyez ; compter les usages dans les statistiques, si vous les acceptez</td><td data-label="Durée:">Jusqu’à sa suppression dans le navigateur</td><td data-label="Consentement nécessaire ?">Non pour ce que vous demandez ; <b>oui</b> pour les statistiques</td></tr>
+        <tr><td><b>Statistiques d’utilisation</b><br><span class="muted small keys">quadriamo.stats.v2, quadriamo.lastOpen</span></td><td data-label="À quoi ça sert:">Retenir votre choix et compter une ouverture par jour</td><td data-label="Durée:">Jusqu’à leur suppression dans le navigateur</td><td data-label="Consentement nécessaire ?"><b>Oui</b> pour les statistiques ; le choix est toujours enregistré</td></tr>
+        <tr><td><b>Code de l’étude anonyme</b><br><span class="muted small keys">q.researchToken</span></td><td data-label="À quoi ça sert:">Mettre à jour ou retirer votre fiche</td><td data-label="Durée:">Jusqu’à votre retrait</td><td data-label="Consentement nécessaire ?"><b>Oui</b>, seulement si vous participez</td></tr>
+        <tr><td><b>Fichiers de l’app</b><br><span class="muted small keys">workbox-precache</span></td><td data-label="À quoi ça sert:">Ouvrir l’app rapidement et hors ligne</td><td data-label="Durée:">Jusqu’à la prochaine mise à jour</td><td data-label="Consentement nécessaire ?">Non</td></tr>
+      </tbody>
+    </table>
+
+    <h2>3. Les statistiques d’utilisation</h2>
+    <p>L’app vous le demande une fois, avec « Oui » et « Non » côte à côte. Si vous ne répondez pas ou dites non, aucune statistique n’est envoyée et l’app fonctionne de la même façon.</p>
+    <p>Vous pouvez changer d’avis à tout moment dans <b>Profil → Exporter et importer → Statistiques d’utilisation anonymes</b>. Dès lors, nous n’envoyons plus rien.</p>
+
+    <h2>4. Services d’autres entreprises</h2>
+    <ul>
+      <li><b>Supabase</b> (base de données et connexion) : ses réponses proposent un cookie technique contre les abus, <code>__cf_bm</code>, d’une durée de 30 minutes. Vu la façon dont l’app se connecte, le navigateur ne l’enregistre pas.</li>
+      <li><b>Images des actualités</b> : elles viennent des serveurs des médias, qui reçoivent votre adresse IP. Lors de la vérification du 22 décembre 2026, aucune source n’enregistrait de cookie avec les images.</li>
+      <li><b>Stripe</b> : si vous vous abonnez à Pro, vous passez sur la page de paiement de Stripe, qui utilise ses propres cookies selon <a href="https://stripe.com/cookies-policy/legal" rel="noopener">sa politique</a>.</li>
+      <li><b>Liens externes</b> : les articles et autres sites que vous ouvrez ont leurs propres règles.</li>
+    </ul>
+
+    <h2>5. Comment tout supprimer</h2>
+    <p>Vous pouvez supprimer les données de Quadriamo dans les réglages du navigateur, à la rubrique des données de sites. <b>Attention</b> : sans compte, vous perdez aussi votre budget. Enregistrez d’abord une copie depuis Profil → Exporter et importer.</p>
+
+    <h2>6. Responsable et modifications</h2>
+    <p>Le responsable du traitement est <span data-owner="name">[RAISON SOCIALE]</span>, <span data-owner="address">[ADRESSE DU SIÈGE]</span>, e-mail <span data-owner="email">[E-MAIL DU RESPONSABLE POUR LA CONFIDENTIALITÉ]</span>. Vos droits et les détails sur les données figurent dans la <a href="privacy.html">politique de confidentialité</a>.</p>
+    <p>Si un jour nous utilisons des cookies ou de nouveaux outils nécessitant votre consentement, nous mettrons cette page à jour et vous le demanderons avant.</p>
+  </section>
+
+  <section data-lang="es">
+    <h1>Política de cookies</h1>
+    <p class="draft"><b>Borrador para que lo revise un profesional.</b> Este texto describe lo que Quadriamo guarda realmente en el navegador, pero ningún abogado lo ha revisado todavía: los datos entre [corchetes] aún hay que completarlos.</p>
+    <p class="muted">Art. 122 del Código italiano de privacidad y directrices de la autoridad italiana del 10 de junio de 2021 · versión 1.0 · última actualización: 22 de diciembre de 2026</p>
+
+    <h2>1. En resumen</h2>
+    <p><b>Quadriamo no guarda cookies en tu navegador</b> y no usa herramientas de publicidad, perfiles o análisis de otras empresas.</p>
+    <p>Usa en cambio el almacenamiento del navegador, una tecnología parecida a las cookies y sujeta a las mismas reglas. Casi todo sirve para que la app funcione; las <b>estadísticas de uso</b> solo empiezan si dices que sí.</p>
+
+    <h2>2. Qué guardamos en tu dispositivo</h2>
+    <p class="muted small">Debajo de cada elemento está su nombre técnico, para quien quiera comprobarlo en las herramientas del navegador.</p>
+    <table class="legal-table stacked">
+      <thead><tr><th>Qué</th><th>Para qué sirve</th><th>Cuánto dura</th><th>¿Hace falta consentimiento?</th></tr></thead>
+      <tbody>
+        <tr><td><b>Los datos de tu presupuesto</b><br><span class="muted small keys">quadriamo.data.v1</span></td><td data-label="Para qué sirve:">Que la app funcione, también sin conexión</td><td data-label="Cuánto dura:">Hasta que los elimines</td><td data-label="¿Hace falta consentimiento?">No</td></tr>
+        <tr><td><b>Acceso a la cuenta</b><br><span class="muted small keys">sb-…-auth-token</span></td><td data-label="Para qué sirve:">No pedirte la contraseña cada vez</td><td data-label="Cuánto dura:">Hasta que cierres sesión</td><td data-label="¿Hace falta consentimiento?">No</td></tr>
+        <tr><td><b>Idioma y preferencias</b><br><span class="muted small keys">quadriamo.lang, quadriamo.txView, q.prefs, q.calMode, q.calSuggestOff, q.sharedBudget, q.newsPush, q.planPreview</span></td><td data-label="Para qué sirve:">Recordar tus elecciones y las vistas que usas</td><td data-label="Cuánto dura:">Hasta que las borres del navegador</td><td data-label="¿Hace falta consentimiento?">No</td></tr>
+        <tr><td><b>Foto de perfil</b><br><span class="muted small keys">q.avatar</span></td><td data-label="Para qué sirve:">Mostrarla enseguida, también sin conexión</td><td data-label="Cuánto dura:">Hasta que cierres sesión o la quites</td><td data-label="¿Hace falta consentimiento?">No</td></tr>
+        <tr><td><b>Noticias y filtros</b><br><span class="muted small keys">q.hub, q.news, q.newsFilter, q.interests, q.newsTopics</span></td><td data-label="Para qué sirve:">No volver a descargar las noticias y recordar tus intereses</td><td data-label="Cuánto dura:">Las noticias se renuevan a los 20 minutos; los filtros quedan hasta que los borres del navegador</td><td data-label="¿Hace falta consentimiento?">No</td></tr>
+        <tr><td><b>Notificaciones</b><br><span class="muted small keys">quadriamo.morning, quadriamo.reminders, quadriamo.inbox, q.inboxFlags, q.touched</span></td><td data-label="Para qué sirve:">Componer los recordatorios en el teléfono y mostrarte las últimas 100</td><td data-label="Cuánto dura:">Hasta que las borres del navegador</td><td data-label="¿Hace falta consentimiento?">No</td></tr>
+        <tr><td><b>Avisos ya vistos</b><br><span class="muted small keys">quadriamo.firstUse, quadriamo.feedbackAt, quadriamo.tour.home, q.swipeHint, q.seenRelease, q.installSkip, q.notifyAsked, q.profilePrompt, q.setupPending</span></td><td data-label="Para qué sirve:">No repetir guías, novedades y peticiones de opinión</td><td data-label="Cuánto dura:">Hasta que los borres del navegador</td><td data-label="¿Hace falta consentimiento?">No</td></tr>
+        <tr><td><b>Últimas acciones en la app</b><br><span class="muted small keys">q.trail</span></td><td data-label="Para qué sirve:">Adjuntarlas a un aviso de error, si lo envías</td><td data-label="Cuánto dura:">Hasta que cierres la pestaña</td><td data-label="¿Hace falta consentimiento?">No</td></tr>
+        <tr><td><b>Código aleatorio del dispositivo</b><br><span class="muted small keys">quadriamo.device</span></td><td data-label="Para qué sirve:">Gestionar notificaciones, opiniones y avisos que envías; contar los usos en las estadísticas, si las aceptas</td><td data-label="Cuánto dura:">Hasta que lo borres del navegador</td><td data-label="¿Hace falta consentimiento?">No para lo que pides tú; <b>sí</b> para las estadísticas</td></tr>
+        <tr><td><b>Estadísticas de uso</b><br><span class="muted small keys">quadriamo.stats.v2, quadriamo.lastOpen</span></td><td data-label="Para qué sirve:">Recordar tu elección y contar una apertura al día</td><td data-label="Cuánto dura:">Hasta que las borres del navegador</td><td data-label="¿Hace falta consentimiento?"><b>Sí</b> para las estadísticas; la elección se guarda siempre</td></tr>
+        <tr><td><b>Código del estudio anónimo</b><br><span class="muted small keys">q.researchToken</span></td><td data-label="Para qué sirve:">Actualizar o retirar tu ficha</td><td data-label="Cuánto dura:">Hasta que te retires</td><td data-label="¿Hace falta consentimiento?"><b>Sí</b>, solo si participas</td></tr>
+        <tr><td><b>Archivos de la app</b><br><span class="muted small keys">workbox-precache</span></td><td data-label="Para qué sirve:">Abrir la app rápido y sin conexión</td><td data-label="Cuánto dura:">Hasta la siguiente actualización</td><td data-label="¿Hace falta consentimiento?">No</td></tr>
+      </tbody>
+    </table>
+
+    <h2>3. Las estadísticas de uso</h2>
+    <p>La app te lo pregunta una vez, con «Sí» y «No» uno al lado del otro. Si no respondes o dices que no, no se envía ninguna estadística y la app funciona igual.</p>
+    <p>Puedes cambiar de idea cuando quieras en <b>Perfil → Exportar e importar → Estadísticas de uso anónimas</b>. Desde ese momento no enviamos nada más.</p>
+
+    <h2>4. Servicios de otras empresas</h2>
+    <ul>
+      <li><b>Supabase</b> (base de datos y accesos): sus respuestas proponen una cookie técnica contra abusos, <code>__cf_bm</code>, que dura 30 minutos. Por la forma en que se conecta la app, el navegador no la guarda.</li>
+      <li><b>Imágenes de las noticias</b>: llegan de los servidores de los medios, que reciben tu dirección IP. En la comprobación del 22 de diciembre de 2026 ninguna fuente guardaba cookies con las imágenes.</li>
+      <li><b>Stripe</b>: si te suscribes a Pro pasas a la página de pago de Stripe, que usa sus propias cookies según <a href="https://stripe.com/cookies-policy/legal" rel="noopener">su política</a>.</li>
+      <li><b>Enlaces externos</b>: los artículos y otros sitios que abres tienen sus propias reglas.</li>
+    </ul>
+
+    <h2>5. Cómo borrarlo todo</h2>
+    <p>Puedes borrar los datos de Quadriamo en los ajustes del navegador, en el apartado de datos de sitios. <b>Atención</b>: si no tienes cuenta, así pierdes también tu presupuesto. Antes guarda una copia desde Perfil → Exportar e importar.</p>
+
+    <h2>6. Responsable y cambios</h2>
+    <p>El responsable es <span data-owner="name">[RAZÓN SOCIAL]</span>, <span data-owner="address">[DIRECCIÓN DE LA SEDE]</span>, correo <span data-owner="email">[CORREO DEL RESPONSABLE PARA LA PRIVACIDAD]</span>. Tus derechos y los detalles sobre los datos están en la <a href="privacy.html">política de privacidad</a>.</p>
+    <p>Si un día usamos cookies o nuevas herramientas que requieran consentimiento, actualizaremos esta página y te lo pediremos antes.</p>
+  </section>
+
+  <footer><a href="./">Quadriamo</a> · <a href="privacy.html">Privacy</a> · <a href="cookie.html">Cookie</a> · <a href="terms.html">Termini / Terms</a> · <a href="help.html">Assistenza / Help</a> · <a href="notizie/">Notizie / News</a></footer>
+</div>
+<script src="owner.js"></script>
+<script src="pages.js"></script>
+</body>
+</html>

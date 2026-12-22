@@ -9,6 +9,8 @@ export function LegalLinks({ notice = false }: { notice?: boolean }) {
       <a href={`${PAGES.terms}?lang=${lang}`} target="_blank" rel="noopener">{t('legal.terms')}</a>
       {' · '}
       <a href={`${PAGES.privacy}?lang=${lang}`} target="_blank" rel="noopener">{t('legal.privacy')}</a>
+      {' · '}
+      <a href={`${PAGES.cookies}?lang=${lang}`} target="_blank" rel="noopener">Cookie</a>
     </p>
   )
 }
