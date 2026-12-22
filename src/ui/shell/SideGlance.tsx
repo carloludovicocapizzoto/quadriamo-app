@@ -1,19 +1,21 @@
 // In fondo alla barra laterale (computer): il mese in breve, da ogni pagina. Quanto resta in ogni parte, con una barretta,
 // e il prossimo pagamento. Toccandolo si apre l'analisi del mese (o il calendario). Nella Home non c'è: lo dicono già le colonne.
-import { daysBetween, upcomingPayments, type MonthResult } from '../../engine'
+import { daysBetween, linkedOccurrences, upcomingPayments, type MonthResult, type Transaction } from '../../engine'
 import { useI18n } from '../../i18n/core'
 import type { AppData } from '../../store/state'
 import { Money } from '../kit/Money'
 import { tap } from '../kit/motion'
 import { BUCKET_COLORS, bucketName } from '../names'
 
-export function SideGlance({ r, settings, today, onMonth, onCalendar }: {
-  r: MonthResult; settings: AppData['settings']; today: string; onMonth: () => void; onCalendar: () => void
+export function SideGlance({ r, settings, today, transactions, onMonth, onCalendar }: {
+  r: MonthResult; settings: AppData['settings']; today: string; transactions: Transaction[]; onMonth: () => void; onCalendar: () => void
 }) {
   const { t, date } = useI18n()
+  const paid = linkedOccurrences(transactions, settings)
   if (r.income <= 0) return null
   const cur = settings.currency
-  const next = upcomingPayments(settings, today)[0]
+  // pagato = segnato come fatto o pagato da un movimento collegato a quella volta (come nella Home)
+  const next = upcomingPayments(settings, today, 30, paid)[0]
   const month = date(r.period.start, { month: 'long' })
   const n = next ? daysBetween(today, next.date) : 0
   return (

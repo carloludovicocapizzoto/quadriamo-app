@@ -1,0 +1,2 @@
+/* Control Center: usa lo stile dell'area admin (az-*); qui solo ciò che l'admin non ha */
+.az-field select { width: 100%; padding: 12px 14px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--fill); }

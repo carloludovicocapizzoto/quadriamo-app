@@ -25,7 +25,7 @@ import type { Question } from '../../engine'
 // la domanda per Quadrino adatta a ogni analisi (negli investimenti niente: mai consigli d'investimento)
 const ASK: Partial<Record<AnalysisView, Question>> = { month: 'endMonth', year: 'topSpend', calendar: 'subs', transactions: 'import' }
 export function AnalysisScreen({ view, onView, data, result, current, homeResult, today, year, onYear, onMonth, onOpen }: {
-  view: AnalysisView; onView: (v: AnalysisView) => void; data: AppData; result: MonthResult; current: YearMonth; homeResult: MonthResult
+  view: AnalysisView; onView: (v: AnalysisView, selected?: YearMonth) => void; data: AppData; result: MonthResult; current: YearMonth; homeResult: MonthResult
   today: string; year: number; onYear: (y: number) => void; onMonth: (ym: YearMonth) => void; onOpen: (tx: ClassifiedTx) => void
 }) {
   const { t } = useI18n()
@@ -54,7 +54,7 @@ export function AnalysisScreen({ view, onView, data, result, current, homeResult
           <YearNav year={year} onChange={onYear} />
           <Swipe id={String(year)} onPrev={() => onYear(year - 1)} onNext={() => onYear(year + 1)}>
           <YearView year={year} transactions={data.transactions} settings={data.settings} today={today} current={homeResult} onYear={onYear}
-                    onOpenMonth={m => { onMonth(m); onView('month'); window.scrollTo(0, 0) }} />
+                    onOpenMonth={m => onView('month', m)} />
           </Swipe>
         </>}
         {view === 'calendar' && <CalendarView settings={data.settings} today={today} current={homeResult} />}

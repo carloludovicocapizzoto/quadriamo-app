@@ -43,7 +43,8 @@
 .outcome-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); margin: var(--s6) 0 0; padding-top: var(--s4); border-top: 1px solid var(--line); }
 .outcome-row dt { font-size: var(--t-sm); color: var(--muted); }
 .outcome-row dd { margin: 2px 0 0; font-weight: 600; font-size: var(--t-body); }
-.outcome-row .cur { color: var(--muted); font-weight: 400; margin-left: .15em; }
+/* sui telefoni più stretti tre importi con la valuta in lettere («4.387,93 USD») non stanno in tre colonne: due per riga */
+@media (max-width: 359px) { .outcome-row:not(.n2) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* le quattro parti come righe: il blocco che si svuota, quanto resta */
 .part-rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
@@ -53,7 +54,6 @@
 .part-main { display: grid; min-width: 0; }
 .part-main small { font-size: var(--t-sm); color: var(--muted); }
 .part-left { font-weight: 600; font-size: var(--t-body); white-space: nowrap; }
-.part-left .cur { color: var(--muted); font-weight: 400; margin-left: .15em; }
 .part-left.bad { color: var(--bad); }
 .part-txs { margin: 0 0 var(--s3) 40px; }
 
@@ -74,7 +74,6 @@
 .by-cat li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px var(--s3); align-items: baseline; }
 .by-cat-name { font-size: 15px; }
 .by-cat-amount { font-weight: 600; font-size: 15px; }
-.by-cat-amount .cur { color: var(--muted); font-weight: 400; margin-left: .15em; }
 .by-cat-bar { grid-column: 1 / -1; height: 3px; background: var(--fill); border-radius: 2px; overflow: hidden; }
 .by-cat-bar > span { display: block; height: 100%; background: var(--text); transform-origin: left; transition: transform var(--d-spring) var(--spring-gentle); }
 
@@ -101,6 +100,7 @@
 .inv-grid .wide { grid-column: 1 / -1; }
 @media (max-width: 560px) { .inv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .inv-line { margin: var(--s2) 0; font-size: var(--t-sm); color: var(--muted); }
+.inv-move { margin: var(--s2) 0 0; font-size: 15px; font-variant-numeric: tabular-nums; }
 .inv-items .danger-link { padding: 0 0 var(--s4); }
 .inv-add { padding: var(--s3) 0 0; }
 .pac-chart { width: 100%; height: 120px; margin: var(--s4) 0 var(--s2); }
@@ -188,7 +188,7 @@
 .inv-chart-read { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); margin: 0; min-height: 22px; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
 .inv-chart-read.idle span:first-child { color: var(--muted); }
 .inv-chart-read b { font-weight: 600; }
-.inv-chart-area { position: relative; margin-top: var(--s2); height: 200px; touch-action: pan-y; cursor: crosshair; }
+.inv-chart-area { position: relative; margin-top: var(--s2); height: 200px; touch-action: pan-y pinch-zoom; cursor: crosshair; }
 .inv-chart-area svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .inv-chart-area polyline { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
 .inv-chart-val { stroke: var(--text); stroke-width: 2.5; }

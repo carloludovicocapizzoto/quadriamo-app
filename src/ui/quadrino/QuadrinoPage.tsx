@@ -1,7 +1,7 @@
 // «Chiedi a Quadrino»: il controllo del mese («Oggi per te») e le domande fisse con i numeri veri della persona.
 // Tutto viene da engine/quadrino, che usa solo regole: qui si traducono le chiavi in frasi e i pulsanti in pagine.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { answer, checkup, computeMonth, FINDING_GO, FINDING_LEVEL, mainIncome, monthOf, QUESTIONS,
+import { answer, checkup, computeMonth, FINDING_GO, FINDING_LEVEL, linkedOccurrences, mainIncome, monthOf, QUESTIONS,
   type Answer, type Finding, type QuadrinoGo, type Question, type Settings } from '../../engine'
 import { navigate } from '../../app/router'
 import { openComposer } from '../../app/composer'
@@ -15,6 +15,9 @@ import { bucketName, categoryName } from '../names'
 import { reducedMotion } from '../../app/prefs'
 import { clearPending, pendingQuestion, TOUR_KEY } from './ask'
 import { local } from '../../storage'
+import { ENV } from '../../env'
+import { cloudFeature } from '../../features'
+import { monthPlanning } from '../../engine/monthPlanning'
 import { QuadrinoFigure, QuadrinoHead, type QuadrinoMood } from './QuadrinoArt'
 import { GESTURES } from './states'
 
@@ -38,8 +41,11 @@ export function QuadrinoPage({ today, onHelp }: { today: string; onHelp: () => v
   const data = state.data!
   const s = data.settings, cur = s.currency
   const r = useMemo(() => computeMonth(monthOf(today, s.monthStartDay), data.transactions, s, today), [data.transactions, s, today])
-  const input = { r, s, goals: data.goals, today }
-  const findings = useMemo(() => checkup({ r, s, goals: data.goals, today }), [r, s, data.goals, today])
+  // le stesse fonti della Home: le volte pagate dai movimenti collegati e, dove è acceso, il Piano del mese
+  const paid = useMemo(() => linkedOccurrences(data.transactions, s), [data.transactions, s])
+  const plan = useMemo(() => ENV.flags.monthlyPlan ? monthPlanning(r, s, today) : null, [r, s, today])
+  const input = { r, s, goals: data.goals, today, paid, plan }
+  const findings = useMemo(() => checkup({ r, s, goals: data.goals, today, paid, plan }), [r, s, data.goals, today, paid, plan])
   // arrivando da una pillola, la domanda adatta a quella pagina è già fatta
   const [asked, setAsked] = useState<Question[]>(() => { const q = pendingQuestion(); return q ? [q] : [] })
   useEffect(() => clearPending(), [])
@@ -68,6 +74,7 @@ export function QuadrinoPage({ today, onHelp }: { today: string; onHelp: () => v
   const findingText = (f: Finding): string => {
     switch (f.id) {
       case 'overPart': return say('qd.f.overPart', { part: part(f.bucketId), amount: money(f.amount, cur) })
+      case 'shortfall': return say('qd.f.shortfall', { amount: money(f.amount, cur) })
       case 'pace': return say('qd.f.pace', { amount: money(f.leftOver, cur) })
       case 'late': return f.n === 1 ? say('qd.f.lateOne') : say('qd.f.late', { n: f.n })
       case 'tight': return say('qd.f.tight', { part: part(f.bucketId), amount: money(f.amount, cur) })
@@ -152,7 +159,8 @@ export function QuadrinoPage({ today, onHelp }: { today: string; onHelp: () => v
           {(['money', 'app'] as const).map(k => <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''}
             onClick={() => { tap(); setTab(k) }}>{t(k === 'money' ? 'qd.money' : 'qd.app')}</button>)}
         </div>
-        {chips(QUESTIONS[tab])}
+        {/* il Budget comune c'è solo dove il server lo serve (nell'Alpha no): niente domanda che porta a una pagina spenta */}
+        {chips(QUESTIONS[tab].filter(q => q !== 'shared' || cloudFeature('shared')))}
         {asked.length > 0 && <button type="button" className="link-btn qd-clear" onClick={() => { tap(); setAsked([]) }}>{t('qd.clear')}</button>}
       </section>
 

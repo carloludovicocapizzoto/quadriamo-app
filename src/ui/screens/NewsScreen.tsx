@@ -10,6 +10,10 @@ import { AREAS, EMPTY, LANGS, SOURCES, TOPICS, TYPES, activeCount, applyFilter, 
 import { Icon } from '../Icon'
 import { tap } from '../kit/motion'
 import { Sheet } from '../kit/Sheet'
+import { ENV } from '../../env'
+import { publicHttps } from '../../../supabase/functions/_shared/alpha-news-policy'
+import { NewsCover } from '../NewsCover'
+import { cloudFeature } from '../../features'
 
 
 /**
@@ -18,8 +22,12 @@ import { Sheet } from '../kit/Sheet'
  * In alto la ricerca per parole: un argomento cercato si può seguire e diventa la sezione «I tuoi argomenti».
  * Finché la raccolta non è attiva sul server, i titoli delle testate di prima.
  */
-export function NewsScreen({ onAction }: { onAction: (a: NonNullable<Tip['action']>) => void }) {
+export function NewsScreen({ onAction, isolatedPreview }: {
+  onAction: (a: NonNullable<Tip['action']>) => void
+  isolatedPreview: boolean
+}) {
   const { t, lang } = useI18n()
+  const feedEnabled = cloudFeature('news') && !isolatedPreview
   const [hub, setHub] = useState<HubItem[] | null | undefined>(undefined)
   const [legacy, setLegacy] = useState<NewsItem[] | null>(null)
   const [filter, setFilter] = useState<NewsFilter>(loadFilter)
@@ -37,17 +45,18 @@ export function NewsScreen({ onAction }: { onAction: (a: NonNullable<Tip['action
 
   useEffect(() => {
     let alive = true
+    if (!feedEnabled) return
     void loadHub(lang, tick > 0).then(async h => {
       if (!alive) return
       setNow(Date.now()); setHub(h)
       if (!h) { const old = await loadNews(lang); if (alive) setLegacy(old) }
     })
     return () => { alive = false }
-  }, [lang, tick])
+  }, [lang, tick, feedEnabled])
 
   const q = query.trim()
   const active = activeCount(filter)
-  const narrowed = active > 0 || q.length > 1
+  const narrowed = !!hub && (active > 0 || q.length > 1)
   // i filtri valgono sempre (anche la lingua di partenza): le sezioni o l'elenco nascono dai contenuti che li passano
   const base = useMemo(() => (hub ? applyFilter(hub, filter, lang) : []), [hub, filter, lang])
   const sections = useMemo(() => (now && !narrowed ? buildSections(base, now, lang, interests, topics) : []), [base, now, narrowed, lang, interests, topics])
@@ -65,26 +74,30 @@ export function NewsScreen({ onAction }: { onAction: (a: NonNullable<Tip['action
   return (
     <div className="screen news2">
       <div className="sec-head"><h1 className="screen-title">{t('nav.news')}</h1>
-        <button className="icon-btn ghost" onClick={() => { tap(); setHub(undefined); setTick(x => x + 1) }} aria-label={t('news.refresh')}><Icon name="refresh" size={20} /></button></div>
+        {feedEnabled && <button className="icon-btn ghost" onClick={() => { tap(); setHub(undefined); setTick(x => x + 1) }} aria-label={t('news.refresh')}><Icon name="refresh" size={20} /></button>}</div>
 
       {/* una riga sola: la ricerca e, a destra, i filtri (con quanti sono attivi) */}
-      {hub && <div className="news-tools">
+      {hub && <div className="tools">
         <label className="news-search"><Icon name="search" size={18} />
           <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={t('news.search')} aria-label={t('news.search')} enterKeyHint="search" />
         </label>
-        <button className={`news-filter-btn${active ? ' on' : ''}`} onClick={() => { tap(); setFiltersOpen(true) }} aria-haspopup="dialog">
+        <button className={`filter-btn${active ? ' on' : ''}`} onClick={() => { tap(); setFiltersOpen(true) }} aria-haspopup="dialog">
           <Icon name="filter" size={18} />{active ? t('news.filtersN', { n: active }) : t('news.filters')}
         </button>
       </div>}
 
-      {hub === undefined ? <div className="news-loading">{[0, 1, 2, 3].map(i => <div key={i} className="skel"><span /><span /></div>)}</div>
+      {isolatedPreview ? null : !feedEnabled ? <p className="muted news-empty">{t('news.notInAlpha')}</p>
+        : hub === undefined ? <div className="news-loading">{[0, 1, 2, 3].map(i => <div key={i} className="skel"><span /><span /></div>)}</div>
         : hub ? (narrowed
           ? <>
               {q.length > 1 && <button className="link-btn news-follow" onClick={() => { tap(); setTopics(followed ? unfollow(q) : follow(q)) }}>
                 {t(followed ? 'news.unfollow' : 'news.follow', { q })}</button>}
               {found.length ? <StoryList stories={found} now={now} onOpen={read} /> : <p className="muted news-empty">{t(q.length > 1 ? 'news.noMatch' : 'news.empty')}</p>}
             </>
-          : <SectionTabs sections={sections} current={cur} onPick={pick} />)
+          : <>
+              {!sections.length && now > 0 && <p className="muted news-empty">{t('news.none')}</p>}
+              <SectionTabs sections={sections} current={cur} onPick={pick} />
+            </>)
         : <Legacy items={legacy} now={now} />}
 
       {!narrowed && hub && cur !== 'tips' && (() => { const x = sections.find(y => y.id === cur); return x && <section key={cur} className={`news-section${dir ? ` sec-${dir}` : ''}`}>
@@ -92,7 +105,8 @@ export function NewsScreen({ onAction }: { onAction: (a: NonNullable<Tip['action
         <StoryList stories={x.stories} now={now} onOpen={read} lead={x.id === 'today'} />
       </section> })()}
 
-      {!narrowed && (hub ? cur === 'tips' : hub === null) && <section key="tips" className={`news-section${dir ? ` sec-${dir}` : ''}`}>
+      {/* senza il servizio delle notizie (Alpha) o senza notizie scaricate: i consigli, con il loro titolo */}
+      {!narrowed && (hub ? cur === 'tips' : hub === null || !feedEnabled) && <section key="tips" className={`news-section${dir ? ` sec-${dir}` : ''}`}>
         {!hub && <h2 className="sec-title">{t('news.sec.tips')}</h2>}
         <Tips lang={lang} onAction={onAction} />
       </section>}
@@ -102,7 +116,7 @@ export function NewsScreen({ onAction }: { onAction: (a: NonNullable<Tip['action
       <Sheet open={filtersOpen} onClose={() => setFiltersOpen(false)} title={t('news.filters')}>
         {filtersOpen && <FiltersPanel value={filter} lang={lang} onApply={apply} onCancel={() => setFiltersOpen(false)} />}
       </Sheet>
-      <Sheet open={!!open} onClose={() => setOpen(null)}>{open && <StoryDetail story={open} now={now} />}</Sheet>
+      <Sheet open={!!open} onClose={() => setOpen(null)} label={open?.lead.title}>{open && <StoryDetail story={open} now={now} />}</Sheet>
     </div>
   )
 }
@@ -201,17 +215,11 @@ function StoryList({ stories, now, onOpen, lead = false }: { stories: Story[]; n
       {stories.map(s => (
         <li key={s.lead.id}><button className="story" onClick={() => onOpen(s)}>
           <span className="story-text"><span className="story-title">{s.lead.title}</span><Meta s={s} now={now} /></span>
-          {s.lead.thumb && <Thumb src={s.lead.thumb} className={`story-thumb ${s.lead.format}`} />}
+          <NewsCover key={s.lead.thumb} item={s.lead} className={`story-thumb ${s.lead.format}`} />
         </button></li>
       ))}
     </ul>
   )
-}
-
-/** L'immagine che la fonte mette nel feed, caricata dal suo sito. Se non arriva, non resta un buco. */
-function Thumb({ src, className }: { src: string; className: string }) {
-  const [ok, setOk] = useState(true)
-  return ok ? <img className={className} src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setOk(false)} /> : null
 }
 
 /** Il dettaglio: l'estratto della fonte, le altre fonti sulla stessa notizia, e il link all'originale. */
@@ -224,7 +232,8 @@ function StoryDetail({ story, now }: { story: Story; now: number }) {
     <article className="story-detail">
       <Meta s={story} now={now} />
       <h2>{it.title}</h2>
-      {it.thumb && <Thumb src={it.thumb} className={`story-hero ${it.format}`} />}
+      <NewsCover key={it.thumb} item={it} className={`story-hero ${it.format}`} />
+      {ENV.name==='alpha' && <Credit source={it.source} />}
       {it.excerpt && <><p className="group-title">{t('news.fromSource')}</p><p className="story-excerpt">{it.excerpt}</p></>}
       <a className="btn primary wide" href={it.link} target="_blank" rel="noopener noreferrer" onClick={() => tap()}>{cta}<Icon name="external" size={16} /></a>
       {story.others.length > 0 && <>
@@ -236,6 +245,19 @@ function StoryDetail({ story, now }: { story: Story; now: number }) {
       </>}
     </article>
   )
+}
+
+/** Alpha: chi pubblica il titolo e a quali condizioni. «Fonte: Istat · CC BY 4.0» con la licenza, oppure le condizioni d'uso. */
+export function Credit({ source }: { source: HubItem['source'] }) {
+  const { t } = useI18n()
+  const name = source.attribution?.trim()
+  const licence = source.licence_name?.trim() && publicHttps(source.licence_url ?? '') ? source.licence_url! : null
+  const terms = publicHttps(source.rights_reference ?? '') ? source.rights_reference! : null
+  // fonti approvate prima dell'attribuzione: il nome con il link ai diritti, come nella 2I
+  if (!name) return terms ? <p className="small muted"><a href={terms} target="_blank" rel="noopener noreferrer">{source.name} · {t('news.titleRights')}</a></p> : null
+  return <p className="small muted source-credit" data-testid="source-credit">{t('news.credit', { name })}
+    {licence ? <> · <a href={licence} target="_blank" rel="noopener noreferrer license">{source.licence_name}</a></>
+      : terms ? <> · <a href={terms} target="_blank" rel="noopener noreferrer">{t('news.terms')}</a></> : null}</p>
 }
 
 /** I titoli delle testate, come prima: finché la raccolta del Knowledge Hub non è attiva sul server. */

@@ -19,7 +19,7 @@ export function NotifyAsk() {
     if (ok) { closeAsk(); toast(t('ask.on')) } else setDenied(true)
   }
   return (
-    <Sheet open={open} onClose={closeAsk}>
+    <Sheet open={open} onClose={closeAsk} label={t('ask.title')}>
       <div className="notify-ask">
         <span className="na-ico" aria-hidden="true"><Icon name="bell" size={28} /></span>
         <h2>{t('ask.title')}</h2>

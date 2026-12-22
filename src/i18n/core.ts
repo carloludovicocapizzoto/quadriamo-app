@@ -4,6 +4,14 @@ import { local } from '../storage'
 
 export const LANGS = { it: 'Italiano', en: 'English', fr: 'Français', es: 'Español' } as const
 export type Lang = keyof typeof LANGS
+// Il testo per riprovare deve esserci anche se manca proprio il dizionario.
+export const languageError: Record<Lang, [string, string]> = {
+  it: ['Impossibile caricare la lingua. Controlla la connessione.', 'Riprova'],
+  en: ['Could not load the language. Check your connection.', 'Try again'],
+  fr: ['Impossible de charger la langue. Vérifiez votre connexion.', 'Réessayer'],
+  es: ['No se pudo cargar el idioma. Comprueba tu conexión.', 'Reintentar'],
+}
+
 // ogni lingua è un pezzo a parte: si scarica solo quella in uso (le altre se la si cambia). Tutte hanno tutte le
 // chiavi (i18n.test.ts), quindi non serve una lingua di riserva.
 const LOADERS: Record<Lang, () => Promise<{ default: Dict }>> = {
@@ -18,10 +26,13 @@ export async function loadDict(l: Lang): Promise<Dict> {
 
 export interface I18nStart { lang: Lang; dict: Dict }
 
-/** La lingua di partenza (scelta prima, altrimenti quella del browser), già scaricata: si chiama prima del primo disegno. */
-export async function prepareI18n(): Promise<I18nStart> {
+export function preferredLang(): Lang {
   const saved = local.get(LANG_KEY)
-  const lang = saved && saved in LANGS ? saved as Lang : detectLang()
+  return saved && Object.hasOwn(LANGS, saved) ? saved as Lang : detectLang()
+}
+
+/** La lingua di partenza (scelta prima, altrimenti quella del browser), già scaricata. */
+export async function prepareI18n(lang = preferredLang()): Promise<I18nStart> {
   return { lang, dict: await loadDict(lang) }
 }
 export const LANG_KEY = 'quadriamo.lang'
@@ -33,6 +44,19 @@ export function detectLang(preferred: readonly string[] = navigator.languages ??
     if (code in LANGS) return code as Lang
   }
   return 'en'
+}
+
+// Gli elenchi usano lo stesso formato per centinaia di righe. Conserviamo solo
+// il formato per lingua e valuta, mai gli importi o le date degli utenti.
+const currencies = new Map<string, Intl.NumberFormat>()
+export function moneyFormat(lang: Lang, currency: string) {
+  const key = lang + '/' + currency
+  let format = currencies.get(key)
+  if (!format) {
+    format = new Intl.NumberFormat(lang, { style: 'currency', currency, currencyDisplay: 'narrowSymbol', useGrouping: 'always' })
+    currencies.set(key, format)
+  }
+  return format
 }
 
 export interface I18n {

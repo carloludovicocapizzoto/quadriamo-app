@@ -25,6 +25,9 @@ un file `.env.<nome>` e un passo nella GitHub Action.
 
 `VITE_FLAGS` nei file `.env.<ambiente>`, separati da virgola. Oggi:
 - `tester` — strumenti per chi prova l'app (segnalazioni con allegati e diagnostica, avviso a ogni nuova build). Acceso in sviluppo e produzione.
+- `cloud:<funzione>` — riaccende una funzione che `src/features.ts` spegne in un ambiente perché il server non la serve
+  (es. `cloud:news` nell'Alpha). Nella build Alpha si passa con `ALPHA_CLOUD_FEATURES=news` a `tools/alpha/build.mjs`.
+  Solo dopo che il server dell'ambiente ha tabelle, funzioni e rotta del gateway: altrimenti l'app chiamerebbe una rotta rifiutata.
 
 ## Versioni
 
@@ -36,6 +39,8 @@ un file `.env.<nome>` e un passo nella GitHub Action.
 L'app mostra `0.9.0 (146)` nel Profilo; statistiche, errori e feedback salvano `0.9.0+146`.
 
 ## Pubblicare una nuova versione
+
+Per il protocollo di sincronizzazione revisionata, seguire prima [SYNC_RELEASE.md](SYNC_RELEASE.md): il merge avvia il deploy del frontend, ma non installa le RPC nel database. Sono necessari migrazione approvata, backup verificato e rilascio coordinato.
 
 1. Aggiorna `version` in `package.json` e aggiungi la voce in `CHANGELOG.md`.
 2. Commit e push su `main`: la GitHub Action controlla, testa e pubblica.

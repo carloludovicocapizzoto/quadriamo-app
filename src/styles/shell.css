@@ -4,7 +4,7 @@
 .app2 { max-width: var(--column); padding-top: var(--top-gap); padding-bottom: calc(var(--bar-h) + var(--bar-gap) + var(--s8)); }
 
 /* ---------- intestazione prima dell'app (benvenuto, accesso, configurazione) ---------- */
-.top { display: flex; justify-content: space-between; align-items: center; padding: var(--top-gap) 0 18px; }
+.top { display: flex; flex-wrap: wrap; gap: var(--s2); justify-content: space-between; align-items: center; padding: var(--top-gap) 0 18px; }
 .logo { font-size: 26px; }
 .logo span { color: var(--b1); }   /* il punto del marchio è sempre arancio, come nel sito e nella barra laterale */
 .top a.logo { text-decoration: none; color: inherit; }
@@ -12,7 +12,8 @@
 .beta { font-size: var(--t-cap); font-weight: 600; color: var(--muted); vertical-align: 6px; margin-left: 2px; }
 .sync-pill { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--muted);
   padding: 4px 0; font-size: var(--t-sm); min-height: 32px; cursor: pointer; margin-left: auto; margin-right: 12px; }
-.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--b4); vertical-align: 1px; }
+.top .sync-pill { margin-right: 0; text-align: left; }
+.dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--b4); vertical-align: 1px; }
 .dot.ok { background: var(--good); }
 .dot.syncing { background: var(--accent); animation: pulse 1s infinite alternate; }
 .dot.error { background: var(--bad); }
@@ -25,9 +26,10 @@
   border-radius: var(--r-full); background: var(--glass); border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
   -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
 .tabbar::-webkit-scrollbar { display: none; }
-.tabbar > button { flex: 1 0 64px; scroll-snap-align: center; height: 100%; border: 0; background: none; display: grid; justify-items: center; align-content: center; gap: 1px;
+.tabbar > button { flex: 1 0 56px; min-width: 0; padding-inline: 0; scroll-snap-align: center; height: 100%; border: 0; background: none; display: grid; justify-items: center; align-content: center; gap: 1px;
   cursor: pointer; color: var(--muted); font: inherit; font-size: var(--t-cap); font-weight: 400; letter-spacing: .01em; -webkit-tap-highlight-color: transparent; transition: color var(--d-fast); }
 .tabbar > button.on { color: var(--text); font-weight: var(--w-strong); }
+.tabbar .nav-label { white-space: nowrap; }
 /* la voce attiva ha una pillola chiara dietro (non il + , che è già un blocco) */
 .tabbar > button { position: relative; }
 .tabbar > button.on:not(.tab-add)::before { content: ''; position: absolute; inset: 5px 2px; border-radius: var(--r-full); background: var(--fill-2); z-index: -1; }
@@ -51,6 +53,9 @@
   padding: var(--s2) var(--s2) var(--s2) 0; cursor: pointer; margin-left: -6px; }
 .demo-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
   color: var(--muted); padding: 0 0 var(--s3); margin: 0 0 var(--s4); border-bottom: 1px solid var(--line); font-size: var(--t-sm); }
+/* avviso in cima (sessione terminata, uscita locale): come l'avviso dei dati di esempio */
+.notice { position: relative; z-index: 31; box-sizing: border-box; max-width: calc(var(--column) + 2 * var(--gutter)); margin: 0 auto;
+  padding: var(--top-gap) var(--gutter) var(--s3); border-bottom: 1px solid var(--line); color: var(--muted); font-size: var(--t-sm); overflow-wrap: anywhere; }
 .toast { position: fixed; left: 16px; right: 16px; bottom: calc(var(--bar-h) + 24px + env(safe-area-inset-bottom)); margin: 0 auto; max-width: 420px; background: var(--text);
   color: var(--bg); padding: 12px 16px; border-radius: var(--r-md); text-align: center; z-index: 20; font-size: var(--t-sm); animation: fade var(--d-fast) var(--ease); }
 
@@ -59,13 +64,17 @@
 .month-nav h2 { font-size: var(--t-h2); text-align: center; white-space: nowrap; }
 .month-nav .icon-btn { width: 40px; height: 40px; background: none; color: var(--text); }
 .month-nav .icon-btn:active { transform: scale(.9); }
-.swipe { touch-action: pan-y; overflow-x: clip; }
+.swipe { touch-action: pan-y pinch-zoom; overflow-x: clip; }
 .swipe-page { transition: transform .25s var(--ease), opacity .25s; will-change: transform; }
 .swipe-page.from-left { animation: from-left .32s var(--ease) both; }
 .swipe-page.from-right { animation: from-right .32s var(--ease) both; }
-.swipe-hint { display: flex; justify-content: center; align-items: center; gap: 8px; margin: -4px 0 var(--s3); font-size: var(--t-sm); color: var(--faint); }
+.swipe-hint { display: flex; justify-content: center; align-items: center; gap: 8px; margin: -4px 0 var(--s3); font-size: var(--t-sm); color: var(--faint-text); }
 .swipe-hint span { font-size: 16px; }
 
+/* con la tastiera (Tab) l'elemento raggiunto si ferma sopra la barra in basso, non sotto (P2-004); sul computer la barra è a lato */
+html { scroll-padding-bottom: calc(var(--bar-h) + var(--bar-gap) + var(--s4) + env(safe-area-inset-bottom)); }
+@media (min-width: 768px) { html { scroll-padding-bottom: calc(72px + var(--bar-gap) + var(--s4) + env(safe-area-inset-bottom)); } }
+@media (min-width: 1024px) { html { scroll-padding-bottom: var(--s4); } }
 /* con la tastiera (Mac, iPad): un contorno d'inchiostro sulla voce raggiunta; dopo un clic nessun contorno (solo :focus-visible) */
 .tabbar > button { border-radius: var(--r-full); }
 .tabbar > button:focus-visible { color: var(--text); outline: 2px solid var(--text); outline-offset: -4px; }
@@ -93,6 +102,9 @@
 
 /* ---------- tablet verticale: più spazio alla Home, le altre pagine restano in colonna di lettura ---------- */
 .nav-brand { display: none; }
+.storage-notices { position: relative; z-index: 31; padding-inline: var(--gutter); }
+.storage-notices:empty { display: none; }
+@media (min-width: 1024px) { .storage-notices { margin-left: 248px; } }
 @media (min-width: 768px) {
   .app2:has(.home) { max-width: 960px; }
 }

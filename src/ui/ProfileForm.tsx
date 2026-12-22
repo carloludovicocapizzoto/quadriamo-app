@@ -6,11 +6,13 @@ import type { PrivateProfile } from '../store/state'
 import { useSync } from '../sync/context'
 import { CARDS, GOALS, WHERE, loadNames, profilePrompt, saveNames, type Names } from '../sync/profile'
 import { syncResearch } from '../sync/research'
+import { cloudFeature } from '../features'
 import { bucketName } from './names'
 import { Icon } from './Icon'
 import { StepHeader, StepNav } from './Steps'
 import { AmountInput } from './kit/AmountInput'
 import { amountText } from './kit/amount'
+import { decimalText } from './kit/decimal'
 
 const PRESETS = [[55, 20, 15, 10], [50, 25, 15, 10], [60, 15, 15, 10], [50, 20, 15, 15]]
 const num = (s: string) => { const n = Number(s.replace(/\./g, '').replace(',', '.')); return Number.isFinite(n) ? n : NaN }
@@ -25,7 +27,7 @@ const emptyPrivate = (): PrivateProfile => ({ monthlyIncome: null, goals: [], ca
 export function ProfileForm({ onDone, withShares = true }: { onDone: () => void; withShares?: boolean }) {
   const { t, lang } = useI18n()
   const sync = useSync()
-  const { state, dispatch } = useStore()
+  const { state, dispatch, lease } = useStore()
   const settings = state.data!.settings
   const [names, setNames] = useState<Names | null>(null)
   const [pp, setPp] = useState<PrivateProfile>(() => ({ ...emptyPrivate(), ...state.data!.profile }))
@@ -58,7 +60,8 @@ export function ProfileForm({ onDone, withShares = true }: { onDone: () => void;
     const profile: PrivateProfile = { ...pp, monthlyIncome: inc != null && Number.isFinite(inc) ? inc : null, investWhere: pp.invested === 'yes' ? pp.investWhere : [] }
     setBusy(true); setMsg(null)
     try {
-      await saveNames(sync.user!.id, names!)
+      await saveNames(sync.user!.id, names!, lease)
+      lease?.assert()
       dispatch({ type: 'setProfile', profile })
       let rule = settings.buckets.map(b => Math.round(b.share * 1000) / 10)
       if (apply && withShares) {
@@ -66,17 +69,18 @@ export function ProfileForm({ onDone, withShares = true }: { onDone: () => void;
         if (buckets.some((b, i) => b.share !== settings.buckets[i].share)) dispatch({ type: 'setSettings', settings: { ...settings, buckets } })
         rule = values
       }
-      await syncResearch(profile, rule)
+      await syncResearch(profile, rule, lease)
+      lease?.assert()
       profilePrompt.clear()
       setMsg({ text: t('prof.saved') })
-      setTimeout(onDone, 900)
+      setTimeout(() => { if (lease?.current()) onDone() }, 900)
     } catch { setMsg({ text: t('prof.errSave'), bad: true }) } finally { setBusy(false) }
   }
   async function clear() {
     if (!confirm(t('prof.clearConfirm'))) return
     dispatch({ type: 'setProfile', profile: null })
     setPp(emptyPrivate()); setIncome('')
-    try { await syncResearch(null, []) } catch { /* la scheda si ritira al prossimo salvataggio */ }
+    try { await syncResearch(null, [], lease) } catch { /* la scheda si ritira al prossimo salvataggio */ }
     setMsg({ text: t('prof.saved') })
   }
 
@@ -132,7 +136,7 @@ export function ProfileForm({ onDone, withShares = true }: { onDone: () => void;
                 <span className="pct-input"><input inputMode="decimal" value={shares[i]} onChange={e => setShares(shares.map((x, j) => (j === i ? e.target.value.replace(/[^\d.,]/g, '') : x)))} />%</span></label>
             ))}
           </div>
-          <p className={`small ${total === 100 ? 'muted' : 'bad-text'}`}>{t('prof.sharesTotal', { n: String(total).replace('.', ',') })}</p>
+          <p className={`small ${total === 100 ? 'muted' : 'bad-text'}`}>{t('prof.sharesTotal', { n: decimalText(total, lang) })}</p>
           <label className="check"><input type="checkbox" checked={apply} onChange={e => setApply(e.target.checked)} /> {t('prof.apply')}</label>
         </>}
         {step === TOTAL && <>
@@ -140,10 +144,10 @@ export function ProfileForm({ onDone, withShares = true }: { onDone: () => void;
             <p><b><Icon name="lock" size={14} />{t('prof.privTitle')}</b></p>
             <p className="small">{t('prof.privText')}</p>
           </div>
-          <label className="check wrap-text research-check">
+          {cloudFeature('research') && <label className="check wrap-text research-check">
             <input type="checkbox" checked={pp.research} onChange={e => set({ research: e.target.checked })} />
             <span><b>{t('prof.research')}</b><br /><span className="small muted">{t('prof.researchHint')}</span></span>
-          </label>
+          </label>}
         </>}
       </div>
 

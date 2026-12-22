@@ -1,7 +1,9 @@
+import { ISOLATION_WORKER, ISOLATION_PUSH_SCRIPT } from './src/pushProtocol.ts'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
-import { execSync } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { execSync, spawnSync } from 'node:child_process'
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { loadEnv } from 'vite'
 import { defineConfig, type Plugin } from 'vitest/config'
 
@@ -15,6 +17,15 @@ function designSystemForSite(): Plugin {
     writeFileSync('public/ds/quadriamo.css', `/* Generato da src/design (vite.config.ts): non modificare qui. */\n${css}`)
   }
   return { name: 'quadriamo-design-system', buildStart: write, configureServer: write, handleHotUpdate: ({ file }) => { if (file.includes('/src/design/')) write() } }
+}
+
+// Chi ha già installato l'app cerca gli aggiornamenti in sw.js, il nome di prima: se quel file sparisce resta per sempre
+// sulla versione vecchia, che dopo il passaggio dell'account non può più salvare. Stesso contenuto sotto i due nomi: la vecchia
+// si aggiorna da sola, poi la pagina nuova registra quello giusto. Non togliere finché possono esistere installazioni di prima.
+function previousWorkerName(): Plugin {
+  let out = 'dist'
+  return { name: 'quadriamo-previous-worker', apply: 'build', configResolved(c) { out = resolve(c.root, c.build.outDir) },
+    closeBundle: { order: 'post', sequential: true, handler() { copyFileSync(`${out}/${ISOLATION_WORKER}`, `${out}/sw.js`) } } }
 }
 
 // Content Security Policy per le pagine con codice (app, admin, notizie): script solo dal sito, dati solo dal sito,
@@ -37,6 +48,31 @@ function contentSecurityPolicy(mode: string): Plugin {
   }
 }
 
+// Le guide Alpha viene corretto dopo che Vite ha scritto i file e prima che Workbox generi la cache offline.
+function alphaGuideBuild(mode: string): Plugin {
+  let prepared = false
+  // la cartella vera della build: il deploy usa dist-alpha, l'e2e Alpha dist-alpha-e2e (prima era fissa e l'e2e falliva)
+  let outDir = 'dist-alpha'
+  return {
+    name: 'quadriamo-alpha-guides',
+    apply: 'build',
+    configResolved(config) { outDir = config.build.outDir },
+    writeBundle: {
+      order: 'pre',
+      sequential: true,
+      handler() {
+        if (mode !== 'alpha' || prepared) return
+        prepared = true
+        const run = spawnSync(process.execPath, ['tools/alpha/prepare-guides.mjs', outDir], {
+          stdio: 'inherit', windowsHide: true,
+        })
+        if (run.error) throw run.error
+        if (run.status !== 0) throw new Error(`Alpha guide preparation failed (${run.status ?? 'unknown status'})`)
+      },
+    },
+  }
+}
+
 // Identità della build: versione da package.json, numero = quanti commit ci sono (sale sempre), commit corto.
 const git = (cmd: string, fallback: string) => { try { return execSync(`git ${cmd}`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() } catch { return fallback } }
 const BUILD = { version: JSON.parse(readFileSync('package.json', 'utf8')).version as string, number: git('rev-list --count HEAD', '0'), commit: git('rev-parse --short HEAD', 'dev') }
@@ -51,8 +87,9 @@ export default defineConfig(({ mode }) => ({
     designSystemForSite(),
     contentSecurityPolicy(mode),
     react(),
+    ...(mode === 'alpha' ? [alphaGuideBuild(mode)] : []),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'autoUpdate', filename: ISOLATION_WORKER,
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png', 'fonts/DMSerifDisplay-Regular.ttf', 'fonts/*.woff2'],
       manifest: {
         id: `${base}app/`,
@@ -79,7 +116,7 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ttf,woff2,json}'], globIgnores: ['fonts/DMSans.ttf'], importScripts: ['push-sw.js'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ttf,woff2,json}'], globIgnores: ['fonts/DMSans.ttf'], importScripts: [ISOLATION_PUSH_SCRIPT],
         // aprire l'app = la pagina salvata con la stessa versione del codice: un aggiornamento arriva tutto insieme
         // (non la pagina vecchia dalla cache del browser per 10 minuti) e l'app si apre sempre, anche senza rete.
         // Solo gli indirizzi dell'app: il resto del sito resta com'è.
@@ -87,10 +124,13 @@ export default defineConfig(({ mode }) => ({
         navigateFallbackAllowlist: [new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}app/(index\\.html)?(\\?.*)?$`)],
       },
     }),
+    ...(mode === 'alpha' ? [] : [previousWorkerName()]),
   ],
   build: {
     rollupOptions: {
-      input: { home: 'index.html', app: 'app/index.html', admin: 'admin/index.html', news: 'notizie/index.html' },
+      input: (mode === 'alpha'
+        ? { home: 'index.html', app: 'app/index.html', news: 'notizie/index.html' }
+        : { home: 'index.html', app: 'app/index.html', admin: 'admin/index.html', news: 'notizie/index.html' }) as Record<string, string>,
       // le librerie in pezzi a parte: cambiano di rado, restano in memoria sul telefono e a ogni aggiornamento si scarica solo l'app
       output: { manualChunks: (id: string) => id.includes('node_modules/@supabase/') ? 'supabase' : /node_modules\/(react|react-dom|scheduler)\//.test(id) ? 'react' : undefined },
     },

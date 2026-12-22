@@ -1,10 +1,31 @@
 import { describe, expect, it } from 'vitest'
 import { createInitial, duplicateCandidates, mergeData, migrate, planImport, parseBackup, reducer, toCsv, validateSettings, type State } from './state'
 import { parseAmount } from '../ui/kit/amount'
+import { classify, emptyInvestments } from '../engine'
 
 const base = (): State => ({ loaded: true, data: createInitial('EUR', '2026-10-09') })
 
 describe('reducer', () => {
+  it('un controllo dei cambi già sincronizzati lascia intatto il budget, anche con una risposta parziale', () => {
+    const action = { type: 'setFx' as const, currency: 'EUR', date: '2026-10-09', rates: { USD: 0.9, GBP: 1.15 } }
+    const synced = reducer(base(), action)
+    expect(reducer(synced, { ...action, rates: { GBP: 1.15, USD: 0.9 } })).toBe(synced)
+    expect(reducer(synced, { ...action, rates: { USD: 0.9 } })).toBe(synced)
+    expect(reducer(synced, { ...action, rates: { USD: 0.91 } }).data!.settings.fxRates).toMatchObject({ USD: 0.91, GBP: 1.15 })
+    expect(reducer(synced, { ...action, date: '2026-10-12' }).data!.settings.fxDate).toBe('2026-10-12')
+  })
+
+  it('il cambio storico segue la valuta di riferimento anche dopo backup e ritorno alla valuta iniziale', () => {
+    const tx = { id: 'fx', date: '2026-10-09', description: 'Hotel', category: 'travel', amount: 100, currency: 'USD', fxRate: 0.9 }
+    const before = reducer(base(), { type: 'addTx', tx })
+    const after = reducer(before, { type: 'setSettings', settings: { ...before.data!.settings, currency: 'GBP', fxRates: { USD: 0.75 } } })
+    const restored = parseBackup(JSON.stringify(after.data))
+    expect(classify(restored.transactions[0], restored.settings).amountIn).toBe(75)
+    const back = reducer({ loaded: true, data: restored }, { type: 'setSettings', settings: { ...restored.settings, currency: 'EUR', fxRates: { USD: 0.95 } } }).data!
+    expect(classify(back.transactions[0], back.settings).amountIn).toBe(90)
+    expect(back.transactions).toEqual(before.data!.transactions)
+    expect(() => parseBackup(JSON.stringify({ ...restored, transactions: [{ ...tx, fxHistory: { EUR: -1 } }] }))).toThrow()
+  })
   it('adds, updates and deletes a transaction', () => {
     let s = base()
     s = reducer(s, { type: 'addTx', tx: { id: 'a', date: '2026-10-09', description: 'Pizza', category: 'eatingOut', amount: 12 } })
@@ -109,6 +130,13 @@ describe('csv export', () => {
     const csv = toCsv(d, { category: id => id ?? '', bucket: id => id ?? '' })
     expect(csv.split('\n')[1]).toBe('2026-10-01,"Pizza, beer",eatingOut,12.5,EUR,')
   })
+  it('neutralizes formula-leading text without changing numeric amounts', () => {
+    const d = { ...createInitial('EUR', '2026-10-09'),
+      transactions: [{ id: 'a', date: '2026-10-01', description: ' =HYPERLINK("https://example.test")', category: 'eatingOut', amount: -12.5 }] }
+    const csv = toCsv(d, { category: id => id ?? '', bucket: id => id ?? '' })
+    expect(csv).toContain("' =HYPERLINK(\"\"https://example.test\"\")")
+    expect(csv).toContain(',-12.5,EUR,')
+  })
 })
 
 describe('investments sync', () => {
@@ -119,6 +147,25 @@ describe('investments sync', () => {
     expect(mergeData(a, b).investments!.pac.monthly).toBe(200)
     expect(mergeData(b, a).investments!.pac.monthly).toBe(200)
     expect(mergeData(a, createInitial('EUR', '2026-10-09')).investments!.pac.monthly).toBe(100)
+  })
+  it('keeps the ledger schema marker after the last ledger holding is deleted', () => {
+    let state: State = { loaded: true, data: createInitial('EUR', '2026-10-09') }
+    state = reducer(state, { type: 'setInvestments', investments: { ...emptyInvestments(), holdings: [
+      { id: 'legacy', name: 'ETF', units: 1, avgPrice: 100, tradeLedgerVersion: 1 },
+    ] } })
+    expect(state.data?.investments?.ledgerSchema).toBe(1)
+    state = reducer(state, { type: 'setInvestments', investments: emptyInvestments() })
+    expect(state.data?.investments).toMatchObject({ ledgerSchema: 1, holdings: [] })
+
+    const malformed = { ...emptyInvestments(), ledgerSchema: '1' as unknown as 1 }
+    state = { loaded: true, data: { ...createInitial('EUR', '2026-10-09'), investments: malformed } }
+    state = reducer(state, { type: 'setInvestments', investments: emptyInvestments() })
+    expect(state.data?.investments?.ledgerSchema as unknown).toBe('1')
+
+    const legacyLedger = { ...emptyInvestments(), holdings: [{ id: 'legacy', name: 'ETF', units: 1, avgPrice: 100, tradeLedgerVersion: 1 as const }] }
+    state = { loaded: true, data: { ...createInitial('EUR', '2026-10-09'), investments: legacyLedger } }
+    state = reducer(state, { type: 'setInvestments', investments: emptyInvestments() })
+    expect(state.data?.investments).toMatchObject({ ledgerSchema: 1, holdings: [] })
   })
 })
 
@@ -133,6 +180,19 @@ describe('import inbox', () => {
     expect(p1.items.map(i => i.category)).toEqual(['groceries', null])
     st = reducer(st, { type: 'addInbox', items: p1.items })
     expect(planImport(st.data!, rows)).toMatchObject({ items: [], duplicates: 2 })
+  })
+  it('preserves repeated-looking rows and skips the same occurrences on a second import', () => {
+    const st = base(), repeated = [rows[0], rows[0], rows[0]]
+    const first = planImport(st.data!, repeated)
+    expect(first.items).toHaveLength(3)
+    expect(new Set(first.items.map(i => i.fingerprint)).size).toBe(3)
+    const withInbox = reducer(st, { type: 'addInbox', items: first.items })
+    expect(planImport(withInbox.data!, repeated)).toMatchObject({ items: [], duplicates: 3 })
+  })
+  it('stores complete fingerprints for each occurrence', () => {
+    const st = base(), first = planImport(st.data!, [rows[0], rows[0]])
+    expect(first.items[0].fingerprint).toBe('2026-10-02|-52.30|pos esselunga|EUR')
+    expect(first.items[1].fingerprint).toBe('2026-10-02|-52.30|pos esselunga|EUR|occurrence:2')
   })
   it('confirming creates the transaction and an optional rule; confirmed rows never come back', () => {
     let st = base()

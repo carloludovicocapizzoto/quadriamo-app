@@ -30,12 +30,23 @@ desktop-admin/node_modules
 desktop-admin/dist
 tools/news/sample.json
 dist-e2e
+dist-alpha
+dist-alpha-e2e
+dist-alpha-e2e-v2
+dist-alpha-e2e-v3
+.env.alpha
+.env.alpha.local
 public/ds/
 
 # app per Android
 tools/android/node_modules
 dist-android
+dist-android-alpha
 .keys.local/
 marketing/site-shots/
 marketing/out/video/_work/
 marketing/shots-campaign/
+screens-alpha
+
+# evidenze locali delle prove intermittenti (non si committano)
+evidenze-e2e-*/

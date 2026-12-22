@@ -2,7 +2,7 @@
 // gli abbonamenti (quanto costano in un anno, i primi per costo) e i documenti (la prossima scadenza). Ognuno porta
 // alla sua pagina; senza dati non compaiono.
 import type { ReactNode } from 'react'
-import { KIND_SIDE, addDays, agenda, daysBetween, docStatus, makeDate, nextOccurrence, parseDate, periodSummary, presetOf, recentIncrease, toneOf, yearlyCost, type CalEvent } from '../../engine'
+import { KIND_SIDE, addDays, agenda, daysBetween, docStatus, linkedOccurrences, makeDate, nextOccurrence, parseDate, periodSummary, presetOf, recentIncrease, toneOf, yearlyCost, type CalEvent } from '../../engine'
 import type { Dict } from '../../i18n/en'
 import { useI18n } from '../../i18n/core'
 import { navigate } from '../../app/router'
@@ -18,7 +18,7 @@ export function CalendarMini({ c, box }: { c: WidgetCtx; box: Box }) {
   const p = parseDate(c.today)
   const first = makeDate(p.year, p.month, 1), last = makeDate(p.year, p.month + 1, 0)
   const lead = (new Date(first + 'T00:00:00Z').getUTCDay() + 6) % 7
-  const items = agenda(c.data.settings.events, first, last)
+  const items = agenda(c.data.settings.events, first, last, linkedOccurrences(c.data.transactions, c.data.settings))
   if (!items.length) return null
   const sum = periodSummary(items, c.today)
   const heavy = new Set(sum.heavy)
@@ -89,9 +89,9 @@ export function Schedule({ c, box }: { c: WidgetCtx; box: Box }) {
     {inc > 0 && <p className="w-note">{t('hw.scheduleIn', { amount: money(inc, cur) })}</p>}
     <ul className="w-rows w-sched">{list.slice(0, 5).map(({ e, next }) => {
       const income = KIND_SIDE[e.kind] === 'in'
-      return <li key={e.id} {...press(() => c.onEvent?.(e.id, next))}><Monogram service={e.service} name={e.title} size={26} />
+      return <li key={e.id}><button {...press(() => c.onEvent?.(e.id, next))}><Monogram service={e.service} name={e.title} size={26} />
         <span><span>{e.title}</span><small>{every(e)} · {date(next, { day: 'numeric', month: 'short' })}</small></span>
-        <Money className={income ? 'good-text' : undefined} value={income ? e.amount! : -e.amount!} currency={cur} /></li>
+        <Money className={income ? 'good-text' : undefined} value={income ? e.amount! : -e.amount!} currency={cur} /></button></li>
     })}</ul>
     {list.length > 5 && <p className="w-note">{list.length === 6 ? t('hw.scheduleMoreOne') : t('hw.scheduleMore', { n: list.length - 5 })}</p>}
   </>, () => navigate({ tab: 'profile', page: 'recurring' }))

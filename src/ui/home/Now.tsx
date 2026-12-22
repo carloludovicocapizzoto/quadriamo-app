@@ -1,8 +1,9 @@
+import { ENV } from '../../env'
 // Home → "Adesso": risponde a "cosa devo fare oggi?" come un assistente discreto. Una superficie in vetro sotto il numero
 // del giorno (una delle poche: Costituzione, 17/10), un titolo che dice quante cose chiedono un'azione, le prime tre voci
 // (engine/now, solo regole) e le altre a richiesta, che si aprono con un'espansione naturale. Ogni voce porta dove serve.
 import { useMemo, useState, type ReactNode } from 'react'
-import { categoryChanges, daysBetween, isActionable, periodOf, prevMonth, type YearMonth, forecastMonth, nowItems, type MonthResult, type NowItem } from '../../engine'
+import { categoryChanges, daysBetween, isActionable, periodOf, prevMonth, type YearMonth, forecastMonth, linkedOccurrences, nowHeading, nowItems, type MonthResult, type NowItem } from '../../engine'
 import { navigate } from '../../app/router'
 import { useI18n } from '../../i18n/core'
 import type { AppData } from '../../store/state'
@@ -18,7 +19,7 @@ import { QuadrinoPill } from '../quadrino/QuadrinoPill'
 
 const SHOWN = 3
 
-export function Now({ data, r, today, hasPlan, onLog, onEvent }: { data: AppData; r: MonthResult; today: string; hasPlan: boolean; onLog: () => void; onEvent?: (id: string, date: string) => void }) {
+export function Now({ data, r, today, hasPlan, shortfall, onLog, onEvent }: { data: AppData; r: MonthResult; today: string; hasPlan: boolean; shortfall: boolean; onLog: () => void; onEvent?: (id: string, date: string) => void }) {
   const { t, money } = useI18n()
   const { toggleDone } = useEvents()
   const [open, setOpen] = useState(false)
@@ -31,15 +32,16 @@ export function Now({ data, r, today, hasPlan, onLog, onEvent }: { data: AppData
   const s = data.settings, cur = s.currency
   const changes = useMemo(() => hasPlan ? categoryChanges(r.ym, data.transactions, s, today, 3, true) : [], [hasPlan, r.ym, data.transactions, s, today])
   const items = useMemo(() => nowItems({
-    events: s.events, goals: data.goals, today, hour, changes,
+    events: s.events, paid: linkedOccurrences(data.transactions, s), goals: data.goals, today, hour, changes,
     loggedToday: data.transactions.some(x => x.date === today),
-    leftOver: hasPlan ? forecastMonth(r, today)?.projectedLeftOver ?? null : null,
+    leftOver: hasPlan && !ENV.flags.monthlyPlan ? forecastMonth(r, today)?.projectedLeftOver ?? null : null,
     // nei primi 5 giorni del mese: la ricevuta di quello appena finito, se ha movimenti
     receipt: daysBetween(r.period.start, today) < 5 && data.transactions.some(x => x.date && x.date < r.period.start && x.date >= periodOf(prevMonth(r.ym), s.monthStartDay).start) ? prevMonth(r.ym) : null,
-  }), [s.events, s.monthStartDay, data.goals, data.transactions, today, hour, changes, hasPlan, r])
+  }), [s, data.goals, data.transactions, today, hour, changes, hasPlan, r])
   const todo = items.filter(isActionable).length
   // Quadrino si preoccupa se una parte è sotto zero o il mese rischia di finire sotto
-  const worried = r.buckets.some(b => b.remaining < 0) || items.some(x => x.type === 'pace')
+  const uncovered = shortfall || r.buckets.some(b => b.remaining < 0)
+  const worried = uncovered || items.some(x => x.type === 'pace')
   const when = (days: number) => days === 0 ? t('now.today') : days === 1 ? t('now.tomorrow') : t('now.inDays', { n: days })
 
   const row = (x: NowItem, i: number): ReactNode => {
@@ -51,7 +53,6 @@ export function Now({ data, r, today, hasPlan, onLog, onEvent }: { data: AppData
     switch (x.type) {
       case 'late':
         lead = mono(x.event); title = x.event.title; detail = t('now.late', { n: x.days }); peek(x.event.id, x.date)
-        end = <button className="now-act" onClick={ev => { ev.stopPropagation(); tap(); toggleDone(x.event.id, x.date); cheer() }}>{t('now.done')}</button>
         break
       case 'today':
         lead = isActionable(x) ? ico('alert', 'warn') : ico('month')
@@ -73,7 +74,7 @@ export function Now({ data, r, today, hasPlan, onLog, onEvent }: { data: AppData
         go = () => navigate({ tab: 'analysis', view: 'month' })
         break
       case 'nextOut':
-        lead = mono(x.event); title = x.event.title; detail = `${t('now.nextOut')} · ${when(x.days)}`; peek(x.event.id, x.date)
+        lead = mono(x.event); title = x.event.title; detail = `${t('now.nextOut')} · ${when(x.days)}${x.event.kind === 'bill' ? ` · ${t('ev.estimateTag')}` : ''}`; peek(x.event.id, x.date)
         end = x.event.amount != null ? <Money value={-x.event.amount} currency={cur} /> : null
         break
       case 'price':
@@ -102,11 +103,13 @@ export function Now({ data, r, today, hasPlan, onLog, onEvent }: { data: AppData
     }
     return (
       <li key={`${x.type}${i}`} style={{ animationDelay: `${i * 40}ms` }}>
-        <div className="now-row" role="button" tabIndex={0} onClick={() => { tap(); go() }} onKeyDown={e => { if (e.key === 'Enter') { tap(); go() } }}>
+        <button type="button" className="now-row" onClick={() => { tap(); go() }}>
           {lead}
           <span className="now-main"><span>{title}</span>{detail && <small>{detail}</small>}</span>
           {end && <span className="now-end">{end}</span>}
-        </div>
+        </button>
+        {x.type === 'late' && <button type="button" className="now-act" aria-label={`${t('now.done')} · ${x.event.title}`}
+          onClick={() => { tap(); toggleDone(x.event.id, x.date); cheer() }}>{t('now.done')}</button>}
       </li>
     )
   }
@@ -117,7 +120,7 @@ export function Now({ data, r, today, hasPlan, onLog, onEvent }: { data: AppData
         <p className="now-eyebrow">{t('now.title')}</p>
         <QuadrinoPill hop={hop} worried={worried} />
       </div>
-      <h2 className="now-head">{todo ? (todo === 1 ? t('now.todoOne') : t('now.todo', { n: todo })) : items.length ? t('now.calm') : t('now.nothing')}</h2>
+      <h2 className="now-head">{t(nowHeading(items, uncovered), { n: todo })}</h2>
       {items.length > 0 && <ul className="now-list">{items.slice(0, SHOWN).map(row)}</ul>}
       {items.length > SHOWN && <>
         <div className={`now-more${open ? ' open' : ''}`}><ul className="now-list">{items.slice(SHOWN).map((x, i) => row(x, i + SHOWN))}</ul></div>

@@ -2,11 +2,12 @@ import { useMemo, useState } from 'react'
 import { navigate } from '../app/router'
 import { Icon } from './Icon'
 import {
-  computeYear, emptyInvestments, pacFutureValue, portfolioHistory, portfolioSummary, position, priceHistory, savingsOf,
+  computeYear, emptyInvestments, holdingMove, investmentsWithLive, pacFutureValue, portfolioHistory, portfolioMove, portfolioSummary, position, priceHistory, savingsOf,
   type Investments, type Settings, type Transaction,
 } from '../engine'
 import { useI18n } from '../i18n/core'
 import { useStore } from '../store/context'
+import { canWritePortfolioLedger } from '../sync/protocol'
 import { newId } from '../store/state'
 import { decimalText } from './kit/decimal'
 import { Money } from './kit/Money'
@@ -16,6 +17,7 @@ import { Sheet } from './kit/Sheet'
 import { tap } from './kit/motion'
 import { DepositDetail, HoldingDetail, PacDetail, PriceChart } from './HoldingSheet'
 import { InvestChart } from './InvestChart'
+import { useManualPriceHistory } from './livePrices'
 
 type Open = { kind: 'holding' | 'deposit'; id: string } | { kind: 'pac' } | null
 
@@ -26,15 +28,26 @@ type Open = { kind: 'holding' | 'deposit'; id: string } | { kind: 'pac' } | null
 export function InvestmentsView({ settings, transactions, today, year, onYear }: {
   settings: Settings; transactions: Transaction[]; today: string; year: number; onYear: (y: number) => void
 }) {
-  const { t, money, lang } = useI18n()
+  const { t, money, lang, date } = useI18n()
   const num = (v: number | null | undefined) => decimalText(v, lang)
-  const { state, dispatch } = useStore()
+  const { state, dispatch, storage, lease } = useStore()
+  const cloud = storage?.getSnapshot().cloud
+  const ledgerWritesAllowed = canWritePortfolioLedger(lease?.scope.kind ?? 'guest', cloud)
   const inv: Investments = state.data?.investments ?? emptyInvestments()
   const cur = settings.currency
   const pct = (n: number | null) => n == null ? '—' : new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' }).format(n)
-  const save = (fn: (x: Investments) => void) => { const next = structuredClone(inv); fn(next); dispatch({ type: 'setInvestments', investments: next }) }
+  const save = (fn: (x: Investments) => void) => {
+    const next = structuredClone(inv); fn(next)
+    if (next.holdings.some(h => h.tradeLedgerVersion === 1 || h.opening || !!Object.keys(h.deletedTrades ?? {}).length)) next.ledgerSchema = 1
+    dispatch({ type: 'setInvestments', investments: next })
+  }
 
-  const o = portfolioSummary(inv, settings, today)
+  // I prezzi correnti arrivano solo da manualPrice; resta la memoria locale dei prezzi manuali precedenti.
+  const prices = useManualPriceHistory(inv, today)
+  const o = portfolioSummary(investmentsWithLive(inv, prices.byHolding), settings, today)
+  const move = portfolioMove(inv, settings, prices.byHolding, prices.days)
+  const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${money(Math.abs(n), cur)}`
+  const day = (iso: string) => date(iso, { day: 'numeric', month: 'short' })
   const history = useMemo(() => portfolioHistory(inv, settings, today), [inv, settings, today])
   const months = useMemo(() => computeYear(year, transactions, settings, today).months, [year, transactions, settings, today])
   const fv = pacFutureValue(inv.pac.monthly, inv.pac.yearlyReturn, inv.pac.years)
@@ -62,7 +75,11 @@ export function InvestmentsView({ settings, transactions, today, year, onYear }:
       <div className="inv-top">{o.holdings.length || inv.deposits.length
         ? <Outcome value={o.value} currency={cur} label={t('inv.valueToday')} detail={o.value == null || o.invested == null ? t('inv.incomplete') : undefined}
             totals={[{ label: t('inv.invested'), value: o.invested }, { label: t('inv.gain'), value: o.gain },
-              ...(o.realized ? [{ label: t('inv.realized'), value: o.realized }] : []), { label: t('inv.return'), value: pct(o.return) }]} />
+              ...(o.realized ? [{ label: t('inv.realized'), value: o.realized }] : []), { label: t('inv.return'), value: pct(o.return) }]}>
+            {/* La variazione usa lo storico dei prezzi scritti a mano; non dipende da quotazioni automatiche. */}
+            {move && <p className={`inv-move${move.amount < 0 ? ' bad-text' : ''}`} data-testid="inv-move">
+              {t(move.since ? 'inv.moveSince' : 'inv.moveToday', { date: move.since ? day(move.since) : '', amount: signed(move.amount), pct: pct(move.pct) })}</p>}
+          </Outcome>
         : <Empty title={t('inv.emptyTitle')} text={t('inv.emptyText')} />}</div>
       {history.length > 1 && <InvestChart points={history} currency={cur} />}
 
@@ -76,10 +93,12 @@ export function InvestmentsView({ settings, transactions, today, year, onYear }:
 
         {o.holdings.map(({ holding: h, value, gain, return: r, missingValue, price }) => {
           const units = position(h).units
+          const m = holdingMove(h, settings, prices.byHolding[h.id], prices.days[h.id])
           return <li key={h.id}><button className="row" onClick={() => go({ kind: 'holding', id: h.id })}>
             <span className="row-main"><span>{h.name || t('inv.newHolding')}</span>
               <small>{t(`inv.t.${h.type ?? 'etf'}` as 'inv.t.etf')}{units ? ` · ${t(units === 1 ? 'inv.unitsOne' : 'inv.unitsShort', { n: num(units) })}` : ''}
-                {r != null ? <> · <span className={r < 0 ? 'bad-text' : ''}>{pct(r)}</span></> : ''}{missingValue && price == null ? ` · ${t('inv.noValue')}` : ''}</small></span>
+                {r != null ? <> · <span className={r < 0 ? 'bad-text' : ''}>{pct(r)}</span></> : ''}{missingValue && price == null ? ` · ${t('inv.noValue')}` : ''}
+                {m && <> · <span className={m.pct < 0 ? 'bad-text' : ''}>{t(m.since ? 'inv.rowSince' : 'inv.rowToday', { date: m.since ? day(m.since) : '', pct: pct(m.pct) })}</span></>}</small></span>
             <PriceChart points={priceHistory(h)} small />
             <span className={`row-value${(gain ?? 0) < 0 ? ' bad-text' : ''}`}>{value != null ? money(value, cur) : '—'}</span>
             <Icon name="chevron" size={18} className="row-chev" />
@@ -107,11 +126,13 @@ export function InvestmentsView({ settings, transactions, today, year, onYear }:
         <button className="link-btn" onClick={() => setAdding(false)}>{t('action.cancel')}</button>
       </div> : <button className="link-btn inv-add" onClick={() => { tap(); setAdding(true) }}>+ {t('inv.add')}</button>}
 
+      {inv.holdings.some(h => h.type === 'crypto') && <p className="group-foot" data-testid="inv-manual-quotes">{t('inv.manualQuotesOff')}</p>}
       <p className="group-foot">{t('inv.disclaimer')}</p>
       </div>
 
       <Sheet open={!!open && (hIdx >= 0 || dIdx >= 0 || open.kind === 'pac')} onClose={() => setOpen(null)} title={sheetTitle}>
         {hIdx >= 0 && <HoldingDetail holding={inv.holdings[hIdx]} settings={settings} today={today}
+          ledgerWritesAllowed={ledgerWritesAllowed}
           onChange={h => save(x => { x.holdings[hIdx] = h })}
           onDelete={() => { setOpen(null); save(x => { x.holdings.splice(hIdx, 1) }) }} />}
         {dIdx >= 0 && <DepositDetail deposit={inv.deposits[dIdx]} currency={cur} today={today}

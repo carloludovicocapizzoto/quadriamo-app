@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { useI18n } from '../../i18n/core'
 import { Icon } from '../Icon'
 import { tap } from './motion'
@@ -22,20 +22,27 @@ type RowProps = {
   value?: ReactNode                 // a destra, in grigio (es. "Automatico", "0.9-beta")
   detail?: ReactNode                // sotto l'etichetta, più piccolo
   danger?: boolean
+  morph?: string                    // la voce diventa il titolo della pagina che apre (kit/motion → morph)
 } & ({ onClick: () => void; href?: never; toggle?: never }
    | { href: string; onClick?: never; toggle?: never }
    | { toggle: { on: boolean; onChange: (on: boolean) => void; disabled?: boolean }; onClick?: never; href?: never }
    | { onClick?: never; href?: never; toggle?: never })
 
-export function Row({ label, value, detail, danger, ...kind }: RowProps) {
+/** L'ultima riga di un elenco: «+ Aggiungi…». Anche da sola, quando l'elenco è vuoto: la spiegazione va sopra. */
+export function AddRow({ label, onClick }: { label: string; onClick: () => void }) {
+  return <li><button className="row" onClick={() => { tap(); onClick() }}><span className="row-main"><span className="add-row">+ {label}</span></span></button></li>
+}
+
+export function Row({ label, value, detail, danger, morph, ...kind }: RowProps) {
+  const id = useId()
   const body = <>
-    <span className="row-main"><span className={danger ? 'bad-text' : undefined}>{label}</span>{detail && <small>{detail}</small>}</span>
+    <span className="row-main"><span id={id} className={danger ? 'bad-text' : undefined} data-morph={morph}>{label}</span>{detail && <small>{detail}</small>}</span>
     {value != null && <span className="row-value">{value}</span>}
   </>
   if ('toggle' in kind && kind.toggle) {
     const { on, onChange, disabled } = kind.toggle
     return <li><label className="row">{body}
-      <button type="button" role="switch" aria-checked={on} aria-label={typeof label === 'string' ? label : undefined} className={`switch${on ? ' on' : ''}`} disabled={disabled}
+      <button type="button" role="switch" aria-checked={on} aria-labelledby={id} className={`switch${on ? ' on' : ''}`} disabled={disabled}
               onClick={() => { tap(); onChange(!on) }}><i /></button></label></li>
   }
   if ('href' in kind && kind.href) return <li><a className="row" href={kind.href} target="_blank" rel="noopener">{body}<Icon name="external" size={16} className="row-chev" /></a></li>

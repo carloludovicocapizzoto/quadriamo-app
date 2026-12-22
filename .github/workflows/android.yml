@@ -25,19 +25,27 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm ci --prefix tools/android
+      - run: npm test --prefix tools/android
       - name: Android SDK
         # l'SDK dei server di GitHub ha sdkmanager in cmdline-tools/latest/bin; la libreria lo cerca in bin/
         run: |
           sudo ln -sfn "$ANDROID_HOME/cmdline-tools/latest/bin" "$ANDROID_HOME/bin"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.1.0" > /dev/null
       - name: Chiave di firma
-        run: echo "${{ secrets.ANDROID_KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/quadriamo.p12"
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          umask 077
+          printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/quadriamo.p12"
       - name: APK
         run: node tools/android/build.mjs
         env:
           ANDROID_KEYSTORE: ${{ runner.temp }}/quadriamo.p12
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           VERSION_CODE: ${{ github.run_number }}
+      - name: Rimuovi la copia temporanea della chiave
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/quadriamo.p12"
       - name: Pubblica nella Release
         env:
           GH_TOKEN: ${{ github.token }}

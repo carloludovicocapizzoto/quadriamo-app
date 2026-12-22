@@ -6,6 +6,7 @@ import { ENV } from '../env'
 import { useI18n } from '../i18n/core'
 import { Empty } from '../ui/kit/Empty'
 import { reportError } from './errors'
+import { canAutoReload } from './updates'
 
 // "Failed to fetch dynamically imported module" (Chrome), "Importing a module script failed" (Safari), "error loading dynamically imported module" (Firefox)
 const isOffline = (e: unknown) => !navigator.onLine || /dynamically imported module|module script failed/i.test(String((e as Error)?.message ?? e))
@@ -24,7 +25,11 @@ export function SectionBoundary({ children }: { children: ReactNode }) {
 
 function Offline() {
   const { t } = useI18n()
-  useEffect(() => { window.addEventListener('online', reload); return () => window.removeEventListener('online', reload) }, [])
+  useEffect(() => {
+    const retry = () => { if (canAutoReload()) reload() }
+    window.addEventListener('online', retry)
+    return () => window.removeEventListener('online', retry)
+  }, [])
   return <Empty title={t('err.offlineTitle')} text={t('err.offlineText')} quiet action={{ label: t('err.retry'), onClick: () => { if (navigator.onLine) reload() } }} />
 }
 

@@ -84,7 +84,7 @@ export function YearCost({ onAdd }: { onAdd: () => void }) {
         </ul>
       </section>}
 
-      <Sheet open={!!current} onClose={() => setSel(null)}>
+      <Sheet open={!!current} onClose={() => setSel(null)} label={current?.title}>
         {current && <div className="event-detail">
           <div className="yc-detail-head"><Monogram service={current.service} name={current.title} size={44} />
             <div><p className="eyebrow-small">{catLabel(current)}</p><h2>{current.title}</h2></div></div>

@@ -1,0 +1,86 @@
+{
+  "purpose": "Primo rilascio Notizie Alpha. Condizioni d'uso approvate il 02/11/2026 per BCE e ISTAT nel perimetro documentato (solo titoli originali e link, nessuna immagine). Eurostat: feed Atom ufficiale, host, percorso e CC BY 4.0 verificati localmente il 02/11/2026; resta hold perché l'uscita HTTPS dal backend Alpha non è stata provata e la fonte non è stata attivata. Il seed genera sempre active=false; l'attivazione resta separata e autorizzata.",
+  "reviewedAt": "2026-11-02",
+  "approvedBy": "Federico Santoro e Carlo Capizzoto, 02/11/2026 (condizioni BCE e ISTAT)",
+  "sources": [
+    {
+      "id": "ecb-press",
+      "name": "BCE",
+      "kind": "institution",
+      "feed": "https://www.ecb.europa.eu/rss/press.html",
+      "site": "https://www.ecb.europa.eu/",
+      "lang": "en",
+      "trust": 5,
+      "linkPrefixes": [
+        "/press/pr/",
+        "/press/govcdec/"
+      ],
+      "rights": {
+        "titleAllowed": true,
+        "reference": "https://www.ecb.europa.eu/services/disclaimer/html/index.en.html",
+        "attribution": "BCE",
+        "conditions": "Uso libero se accurato e con la BCE citata come fonte; dichiarare modifiche; nessun frame (link a finestra intera). Esclusi documenti firmati (Working/Occasional Papers): discorsi e interviste fuori dal perimetro. Se le Notizie entrano in un piano a pagamento, va indicato che le informazioni sono disponibili gratuitamente sul sito BCE."
+      }
+    },
+    {
+      "id": "ecb-stats",
+      "name": "BCE · Statistiche",
+      "kind": "institution",
+      "feed": "https://www.ecb.europa.eu/rss/statpress.html",
+      "site": "https://www.ecb.europa.eu/",
+      "lang": "en",
+      "trust": 5,
+      "linkPrefixes": [
+        "/press/stats/"
+      ],
+      "rights": {
+        "titleAllowed": true,
+        "reference": "https://www.ecb.europa.eu/services/disclaimer/html/index.en.html",
+        "attribution": "BCE",
+        "conditions": "Come ecb-press. Se le Notizie entrano in un piano a pagamento, va indicato che le informazioni sono disponibili gratuitamente sul sito BCE."
+      }
+    },
+    {
+      "id": "istat",
+      "name": "Istat",
+      "kind": "institution",
+      "feed": "https://www.istat.it/feed/",
+      "site": "https://www.istat.it/",
+      "lang": "it",
+      "trust": 5,
+      "linkPrefixes": [
+        "/comunicato-stampa/"
+      ],
+      "rights": {
+        "titleAllowed": true,
+        "reference": "https://www.istat.it/note-legali/",
+        "attribution": "Istat",
+        "licence": "https://creativecommons.org/licenses/by/4.0/deed.it",
+        "conditions": "CC BY 4.0 salvo diversa indicazione, anche commerciale; attribuzione, link alla licenza, indicare modifiche, nessuna approvazione implicita. Loghi e contenuti di terzi esclusi. Il feed generale mescola eventi e newsletter: solo comunicati stampa.",
+        "licenceName": "CC BY 4.0"
+      }
+    },
+    {
+      "id": "eurostat",
+      "name": "Eurostat",
+      "kind": "institution",
+      "hold": true,
+      "holdReason": "Richiede una prova di egress dal backend Alpha per ec.europa.eu e autorizzazione esplicita prima dell'attivazione; NEWS_ALLOWED_HOSTS cloud non include ancora ec.europa.eu.",
+      "feed": "https://ec.europa.eu/eurostat/en/search?p_p_id=estatsearchportlet_WAR_estatsearchportlet&p_p_lifecycle=2&p_p_state=maximized&p_p_mode=view&p_p_resource_id=atom&_estatsearchportlet_WAR_estatsearchportlet_collection=CAT_PREREL",
+      "site": "https://ec.europa.eu/eurostat/",
+      "lang": "en",
+      "trust": 5,
+      "linkPrefixes": [
+        "/eurostat/product"
+      ],
+      "rights": {
+        "titleAllowed": true,
+        "reference": "https://ec.europa.eu/eurostat/help/copyright-notice",
+        "attribution": "Eurostat",
+        "licence": "https://creativecommons.org/licenses/by/4.0/",
+        "conditions": "CC BY 4.0 per i contenuti editoriali UE (Decisione 2011/833/UE), anche commerciale; attribuire Eurostat, collegare licenza e articolo, indicare eventuali modifiche. Esclusi foto/illustrazioni di terzi e loghi. Perimetro osservato: /eurostat/product. Nessun estratto o immagine previsto.",
+        "licenceName": "CC BY 4.0"
+      }
+    }
+  ]
+}

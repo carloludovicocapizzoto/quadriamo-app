@@ -3,7 +3,7 @@
 // Investimenti, Movimenti, ognuna con il suo numero chiave. Sul computer il menu sta a destra; sul telefono sotto.
 // Dentro un'analisi: «‹ Analisi» per tornare qui e il menu a tendina per passare a un'altra (AnalysisPicker).
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { KIND_SIDE, addDays, agenda, daysBetween, emptyInvestments, portfolioSummary, upcomingPayments, type MonthResult } from '../../engine'
+import { KIND_SIDE, addDays, agenda, daysBetween, emptyInvestments, linkedOccurrences, portfolioSummary, upcomingPayments, type MonthResult } from '../../engine'
 import { usePlan } from '../../billing/plan'
 import { useI18n } from '../../i18n/core'
 import type { AppData } from '../../store/state'
@@ -24,7 +24,7 @@ export function AnalysisOverview({ data, r, today, onView }: { data: AppData; r:
   const go = (v: AnalysisView) => () => { tap(); onView(v) }
   const when = (d: string) => { const n = daysBetween(today, d); return n === 0 ? t('now.today') : n === 1 ? t('now.tomorrow') : t('now.inDays', { n }) }
 
-  const up = upcomingPayments(s, today)
+  const up = upcomingPayments(s, today, 30, linkedOccurrences(data.transactions, s))
   const toPay = up.reduce((a, x) => a + (x.event.amount ?? 0), 0)
   // in ritardo: come in «Adesso», i pagamenti da seguire finché non sono fatti, scaduti nell'ultima settimana
   const late = agenda(s.events.filter(e => e.active), addDays(today, -7), addDays(today, -1)).filter(x => x.event.nag && KIND_SIDE[x.event.kind] === 'out' && !x.done).length

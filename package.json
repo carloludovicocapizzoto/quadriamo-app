@@ -6,16 +6,26 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:alpha": "node tools/alpha/build.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "e2e": "VITE_SUPABASE_URL= VITE_SUPABASE_PUBLISHABLE_KEY= vite build --outDir dist-e2e && node tests/e2e.mjs"
+    "e2e": "VITE_SUPABASE_URL= VITE_SUPABASE_PUBLISHABLE_KEY= vite build --outDir dist-e2e && node tests/e2e.mjs",
+    "e2e:alpha": "node tests/e2e-alpha.mjs",
+    "e2e:storico": "node tests/e2e-storico.mjs",
+    "alpha:local": "node tests/fake-alpha.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.3",
     "idb-keyval": "^6.3.0",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.8",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "overrides": {
+    "workbox-build@7.4.1": {
+      "glob": "15.0.9"
+    }
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.16",
@@ -25,7 +35,7 @@
     "@vitejs/plugin-react": "^6.1.1",
     "oxlint": "^1.81.0",
     "typescript": "~6.0.2",
-    "vite": "^8.3.0",
+    "vite": "^8.3.7",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.0.3"
   }

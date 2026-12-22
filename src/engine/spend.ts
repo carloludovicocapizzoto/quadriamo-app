@@ -1,5 +1,6 @@
 // "Quanto posso spendere oggi" e piano del giorno di paga: le due funzioni che rispondono alla domanda vera.
 import { daysBetween } from './dates'
+import { minorDigits } from './bankNumbers'
 import type { MonthResult, Settings } from './types'
 
 export interface SafeToSpend {
@@ -27,14 +28,15 @@ export function safeToSpend(r: MonthResult, s: Settings, today: string): SafeToS
 
 /** Quanto spostare in ogni pocket con le entrate del mese (secondo la regola e le entrate assegnate a un bucket). */
 export function paydayPlan(r: MonthResult): { bucketId: string; amount: number }[] {
+  const scale = 10 ** minorDigits(r.currency)
   const rows = r.buckets.filter(b => b.fromIncome > 0).map((b, index) => {
-    const cents = b.fromIncome * 100
-    const whole = Math.floor(cents + 1e-8)
-    return { bucketId: b.bucket.id, index, cents, whole, fraction: Math.round((cents - whole) * 1e8) / 1e8 }
+    const units = b.fromIncome * scale
+    const whole = Math.floor(units + 1e-8)
+    return { bucketId: b.bucket.id, index, units, whole, fraction: Math.round((units - whole) * 1e8) / 1e8 }
   })
-  const extra = Math.round(rows.reduce((sum, b) => sum + b.cents, 0)) - rows.reduce((sum, b) => sum + b.whole, 0)
-  // I centesimi residui vanno alle frazioni più grandi, a parità nell'ordine delle parti.
+  const extra = Math.round(rows.reduce((sum, b) => sum + b.units, 0)) - rows.reduce((sum, b) => sum + b.whole, 0)
+  // Le unità residue vanno alle frazioni più grandi, a parità nell'ordine delle parti.
   const ranked = [...rows].sort((a, b) => b.fraction - a.fraction || a.index - b.index)
   for (let i = 0; i < extra; i++) ranked[i].whole++
-  return rows.filter(b => b.whole > 0).map(b => ({ bucketId: b.bucketId, amount: b.whole / 100 }))
+  return rows.filter(b => b.whole > 0).map(b => ({ bucketId: b.bucketId, amount: b.whole / scale }))
 }

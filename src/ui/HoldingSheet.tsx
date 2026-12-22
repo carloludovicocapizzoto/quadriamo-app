@@ -1,7 +1,7 @@
 // Le schede degli Investimenti (si aprono toccando una riga). Un titolo (ETF, azione, fondo…) nel dettaglio: quanto vale, come è andato il prezzo, gli acquisti e le vendite.
 // Il prezzo si aggiorna a mano (quando guardi il tuo broker): ogni aggiornamento diventa un punto del grafico.
 import { useState } from 'react'
-import { COMPOUNDS, depositInterest, pacFutureValue, pacProjection, pacTracker, position, priceHistory, valueHolding, withPrice,
+import { COMPOUNDS, deleteTrade, depositInterest, pacFutureValue, pacProjection, pacTracker, position, priceHistory, recordTrade, sortedTrades, valueHolding, withPrice,
   type Compound, type Deposit, type Holding, type Investments, type MonthResult, type PricePoint, type Settings } from '../engine'
 import { useI18n } from '../i18n/core'
 import { newId } from '../store/state'
@@ -12,13 +12,12 @@ import { Segmented } from './kit/Segmented'
 import { CURRENCIES } from './names'
 import { Outcome } from './Outcome'
 import { AmountInput } from './kit/AmountInput'
-import { parseAmount } from './kit/amount'
 import { YearNav } from './YearView'
 
 const TYPES = ['etf', 'stock', 'bond', 'fund', 'crypto', 'other'] as const
 
-export function HoldingDetail({ holding: h, settings, today, onChange, onDelete }: {
-  holding: Holding; settings: Settings; today: string; onChange: (h: Holding) => void; onDelete: () => void
+export function HoldingDetail({ holding: h, settings, today, onChange, onDelete, ledgerWritesAllowed = true }: {
+  holding: Holding; settings: Settings; today: string; onChange: (h: Holding) => void; onDelete: () => void; ledgerWritesAllowed?: boolean
 }) {
   const { t, lang, money, date } = useI18n()
   const cur = settings.currency
@@ -34,15 +33,15 @@ export function HoldingDetail({ holding: h, settings, today, onChange, onDelete 
   const [tUnits, setTUnits] = useState('')
   const [tPrice, setTPrice] = useState('')
   const [price, setPrice] = useState(decimalText(v.price, lang))
-  const trades = [...(h.trades ?? [])].sort((a, b) => b.date.localeCompare(a.date))
+  const trades = sortedTrades(h.trades ?? []).reverse()
   const units = parseDecimal(tUnits), unitPrice = parseDecimal(tPrice)
   const pos = position(h)
   const owned = pos.units ?? 0
   const canAdd = !!units && units > 0 && !!unitPrice && unitPrice > 0 && !!tDate && tDate <= today && (side === 'buy' || units <= owned)
   const add = () => {
-    if (!canAdd) return
+    if (!canAdd || !ledgerWritesAllowed) return
     tap()
-    onChange({ ...h, trades: [...(h.trades ?? []), { id: newId(), date: tDate, units: side === 'buy' ? units! : -units!, price: unitPrice! }] })
+    onChange(recordTrade(h, { id: newId(), date: tDate, units: side === 'buy' ? units! : -units!, price: unitPrice! }))
     setTUnits(''); setTPrice('')
   }
   const set = (patch: Partial<Holding>) => onChange({ ...h, ...patch })
@@ -65,6 +64,7 @@ export function HoldingDetail({ holding: h, settings, today, onChange, onDelete 
     <p className="group-foot">{t('inv.priceHint')}</p>
 
     <h3 className="sec-title">{t('inv.trades')}</h3>
+    {!ledgerWritesAllowed && <p className="small muted" role="note">{t('inv.tradeCapabilityHint')}</p>}
     {trades.length ? <ul className="group-list">
       {trades.map(x => (
         <li key={x.id}><div className="row">
@@ -72,7 +72,7 @@ export function HoldingDetail({ holding: h, settings, today, onChange, onDelete 
             <small>{date(x.date, { day: 'numeric', month: 'short', year: 'numeric' })} · {t(Math.abs(x.units) === 1 ? 'inv.tradeLineOne' : 'inv.tradeLine', { n: decimalText(Math.abs(x.units), lang), price: money(x.price, hcur) })}
               {pos.gains[x.id] != null && <> · <span className={pos.gains[x.id] < 0 ? 'bad-text' : 'good-text'}>{t(pos.gains[x.id] < 0 ? 'inv.saleLoss' : 'inv.saleGain', { amount: money(Math.abs(pos.gains[x.id]), hcur) })}</span></>}</small></span>
           <span className={`row-value${x.units < 0 ? ' good-text' : ''}`}>{x.units >= 0 ? '−' : '+'}<Money value={Math.abs(x.units) * x.price} currency={hcur} /></span>
-          <button className="icon-btn trade-del" aria-label={t('action.delete')} onClick={() => { tap(); set({ trades: (h.trades ?? []).filter(y => y.id !== x.id) }) }}>×</button>
+          <button className="icon-btn trade-del" data-testid="trade-delete" aria-label={t('action.delete')} disabled={!ledgerWritesAllowed} onClick={() => { if (!ledgerWritesAllowed) return; tap(); onChange(deleteTrade(h, x.id)) }}>×</button>
         </div></li>
       ))}
     </ul> : <p className="small muted">{t('inv.tradesEmpty')}</p>}
@@ -87,7 +87,7 @@ export function HoldingDetail({ holding: h, settings, today, onChange, onDelete 
           <span className="txs-unit"><input inputMode="decimal" placeholder="0" value={tPrice} onChange={e => setTPrice(e.target.value)} /><i>{sym}</i></span></label>
       </div>
       {side === 'sell' && units != null && units > owned && <p className="bad-text small">{t('inv.sellTooMany', { n: decimalText(owned, lang) })}</p>}
-      <button className="btn wide" disabled={!canAdd} onClick={add}>{side === 'buy' ? t('inv.addBuy') : t('inv.addSell')}</button>
+      <button className="btn wide" data-testid="trade-submit" disabled={!canAdd || !ledgerWritesAllowed} onClick={add}>{side === 'buy' ? t('inv.addBuy') : t('inv.addSell')}</button>
     </div>
 
     <details className="holding-more">
@@ -100,13 +100,13 @@ export function HoldingDetail({ holding: h, settings, today, onChange, onDelete 
             {TYPES.map(ty => <option key={ty} value={ty}>{t(`inv.t.${ty}`)}</option>)}
           </select></label>
         <label className="field"><span>{t('inv.ticker')}</span>
-          <input defaultValue={h.ticker ?? ''} onChange={e => set({ ticker: e.target.value })} /></label>
+          <input defaultValue={h.ticker ?? ''} placeholder={h.type === 'crypto' ? 'BTC' : undefined} onChange={e => set({ ticker: e.target.value })} /></label>
         <label className="field"><span>{t('inv.currency')}</span>
           <select value={hcur} onChange={e => set({ currency: e.target.value === cur ? null : e.target.value })}>
             {[...new Set([cur, ...CURRENCIES])].map(c => <option key={c}>{c}</option>)}
           </select></label>
         {/* senza acquisti segnati, quote e prezzo medio si scrivono a mano */}
-        {!h.trades?.length && <>
+        {!h.trades?.length && h.tradeLedgerVersion !== 1 && <>
           <label className="field"><span>{t('inv.units')}</span>
             <input inputMode="decimal" defaultValue={decimalText(h.units, lang)} onChange={e => set({ units: parseDecimal(e.target.value) })} /></label>
           <label className="field"><span>{t('inv.avgPrice')}</span>
@@ -152,7 +152,7 @@ export function DepositDetail({ deposit: d, currency, today, onChange, onDelete 
       <label className="txs-row"><span>{t('inv.amount')}</span><AmountInput defaultValue={d.amount} onValue={n => set({ amount: n ?? 0 })} /></label>
       <label className="txs-row"><span>{t('inv.rate')}</span>
         <span className="txs-unit"><input inputMode="decimal" defaultValue={decimalText(Math.round(d.yearlyRate * 10000) / 100, lang)}
-          onChange={e => set({ yearlyRate: Math.min(50, parseAmount(e.target.value) ?? 0) / 100 })} /><i>%</i></span></label>
+          onChange={e => set({ yearlyRate: Math.min(50, parseDecimal(e.target.value) ?? 0) / 100 })} /><i>%</i></span></label>
       <label className="txs-row"><span>{t('cap.compound')}</span>
         <select value={d.compound ?? ''} onChange={e => set({ compound: (e.target.value || null) as Compound | null })}>
           <option value="">{t('inv.compoundNone')}</option>
@@ -186,7 +186,7 @@ export function PacDetail({ inv, months, currency, year, onYear, onChange }: {
       <label className="txs-row"><span>{t('inv.monthly')}</span><AmountInput defaultValue={p.monthly} onValue={n => setPac({ monthly: n ?? 0 })} /></label>
       <label className="txs-row"><span>{t('inv.expected')}</span>
         <span className="txs-unit"><input inputMode="decimal" defaultValue={decimalText(Math.round(p.yearlyReturn * 10000) / 100, lang)}
-          onChange={e => setPac({ yearlyReturn: (parseAmount(e.target.value) ?? 0) / 100 })} /><i>%</i></span></label>
+          onChange={e => setPac({ yearlyReturn: (parseDecimal(e.target.value) ?? 0) / 100 })} /><i>%</i></span></label>
       <label className="txs-row"><span>{t('inv.years')}</span>
         <input inputMode="numeric" defaultValue={p.years} onChange={e => setPac({ years: Math.min(60, Math.max(0, Number(e.target.value) || 0)) })} /></label>
     </div>

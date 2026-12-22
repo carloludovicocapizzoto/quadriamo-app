@@ -27,6 +27,8 @@ export const REPEAT_PRESETS = {
 export type RepeatPreset = keyof typeof REPEAT_PRESETS
 
 export interface CalEvent {
+  planExclusions?: import('./planContract').PlanInterval[]
+  planOffFrom?: string | null // legacy #16 backups, read without rewriting history
   id: string
   kind: EventKind
   title: string
@@ -101,27 +103,35 @@ export function nth(e: Pick<CalEvent, 'date' | 'repeat'>, n: number): string {
   return makeDate(year, m, Math.min(day, last))
 }
 
+/** Quante volte sono cadute prima della data, senza generare la lista (anche per mutui di oltre 400 rate). */
+function countBefore(e: Pick<CalEvent, 'date' | 'repeat'>, date: string, inclusive = false): number {
+  if (date < e.date) return 0
+  if (!e.repeat) return date > e.date || inclusive ? 1 : 0
+  const { every, unit } = e.repeat
+  if (!Number.isInteger(every) || every < 1) return 0
+  const a = parseDate(e.date), b = parseDate(date)
+  const distance = unit === 'month' || unit === 'year'
+    ? (b.year - a.year) * 12 + b.month - a.month : daysBetween(e.date, date)
+  const step = every * (unit === 'year' ? 12 : unit === 'week' ? 7 : 1)
+  const n = Math.floor(distance / step)
+  const candidate = nth(e, n) // il 31 può cadere il 28 o il 29
+  return candidate < date || (inclusive && candidate === date) ? n + 1 : n
+}
+
 /** Le volte in cui l'evento cade tra `from` e `to` (comprese). */
 export function occurrences(e: Pick<CalEvent, 'date' | 'repeat' | 'until'>, from: string, to: string): string[] {
   const end = e.until && e.until < to ? e.until : to
-  if (e.date > end) return []
-  if (!e.repeat) return e.date >= from ? [e.date] : []
-  // si salta subito vicino a `from`, poi si va avanti una volta alla volta
-  const { every, unit } = e.repeat
-  if (!Number.isInteger(every) || every < 1) return []
-  const a = parseDate(e.date), b = parseDate(from)
-  const distance = unit === 'month' || unit === 'year'
-    ? (b.year - a.year) * 12 + b.month - a.month : daysBetween(e.date, from)
-  const step = every * (unit === 'year' ? 12 : unit === 'week' ? 7 : 1)
-  let n = Math.max(0, Math.floor(distance / step) - 1)
-  const out: string[] = []
-  for (let d = nth(e, n); d <= end && out.length < 400; d = nth(e, ++n)) if (d >= from) out.push(d)
-  return out
+  if (end < e.date || end < from) return []
+  const first = countBefore(e, from)
+  const length = Math.min(400, countBefore(e, end, true) - first)
+  return Array.from({ length }, (_, i) => nth(e, first + i))
 }
 
 /** La prossima volta da oggi compreso, o null se l'evento è finito. */
 export function nextOccurrence(e: CalEvent, today: string): string | null {
-  return occurrences(e, today, addDays(today, 366 * 5))[0] ?? null
+  if (e.repeat && (!Number.isInteger(e.repeat.every) || e.repeat.every < 1)) return null
+  const date = nth(e, countBefore(e, today))
+  return date >= today && (!e.until || date <= e.until) ? date : null
 }
 
 /** La data dell'ultima volta se l'evento si ripete `count` volte dalla prima (rate: "ne restano 12"). */
@@ -130,7 +140,8 @@ export const untilAfterCount = (e: Pick<CalEvent, 'date' | 'repeat'>, count: num
 /** Quante volte restano da `from` compreso fino alla fine; null se senza fine. */
 export function remainingCount(e: CalEvent, from: string): number | null {
   if (!e.until) return null
-  return occurrences(e, from, e.until).length
+  if (from > e.until) return 0
+  return countBefore(e, e.until, true) - countBefore(e, from)
 }
 
 /** Gli eventi che entrano nel budget come spese: attivi, in uscita, con importo e una categoria di spesa che esiste. */
@@ -139,20 +150,26 @@ export function budgetEvents(s: Settings): CalEvent[] {
     s.categories.some(c => c.id === e.category && c.type !== 'income'))
 }
 
-/** Le volte di ogni evento attivo in un intervallo, in ordine di data: quello che il calendario mostra. */
+/** La chiave di una volta di un evento: `id|data` (transaction.occurrence la usa per dire quale volta paga). */
+export const occurrenceKey = (eventId: string, date: string) => `${eventId}|${date}`
+
 /**
  * I pagamenti dei prossimi giorni (da oggi, 30 di default) non ancora fatti: affitto, bollette, rate, abbonamenti.
  * Quelli che entrano da soli nel budget, nel loro giorno sono già contati tra le spese: non sono più «prossimi».
  */
-export function upcomingPayments(s: Settings, today: string, days = 30) {
+export function upcomingPayments(s: Settings, today: string, days = 30, paid?: Set<string>) {
   const counted = new Set(budgetEvents(s).map(e => e.id))
-  return agenda(s.events, today, addDays(today, days - 1))
+  return agenda(s.events, today, addDays(today, days - 1), paid)
     .filter(x => KIND_SIDE[x.event.kind] === 'out' && !x.done && !(x.date <= today && counted.has(x.event.id)))
 }
 
-export function agenda(events: CalEvent[], from: string, to: string): { date: string; event: CalEvent; done: boolean }[] {
+/**
+ * Le volte di ogni evento attivo in un intervallo, in ordine di data. Una volta è fatta se è segnata come fatta o se un movimento
+ * registrato la paga (`paid`: le chiavi di month.linkedOccurrences): un pagamento documentato, non dedotto dalla data.
+ */
+export function agenda(events: CalEvent[], from: string, to: string, paid?: Set<string>): { date: string; event: CalEvent; done: boolean }[] {
   return events.filter(e => e.active)
-    .flatMap(e => occurrences(e, from, to).map(date => ({ date, event: e, done: e.done.includes(date) })))
+    .flatMap(e => occurrences(e, from, to).map(date => ({ date, event: e, done: e.done.includes(date) || !!paid?.has(occurrenceKey(e.id, date)) })))
     .sort((a, b) => a.date.localeCompare(b.date) || a.event.title.localeCompare(b.event.title))
 }
 
@@ -198,8 +215,9 @@ export const toneOf = (k: EventKind): Tone =>
 export interface PeriodSummary {
   income: number          // entrate previste
   out: number             // uscite previste (pagamenti, risparmi e investimenti)
-  paid: number            // uscite fatte: segnate, o con la data passata (come le conta il budget)
-  toPay: number           // uscite ancora da fare
+  paid: number            // uscite confermate: solo le volte segnate come fatte (mai dedotte dalla data)
+  toPay: number           // uscite non ancora confermate: future e scadute
+  toConfirm: number       // di cui con la data già arrivata (oggi compreso) ma non segnate come fatte
   overdue: number         // di cui scadute e da seguire "finché non è fatto" (nag) ma non ancora segnate
   load: Record<string, number>   // uscite per giorno
   heavy: string[]         // i giorni più pesanti (al massimo 3, ognuno almeno il 15% delle uscite)
@@ -208,7 +226,7 @@ export interface PeriodSummary {
 /** I conti di un intervallo del calendario (di solito un mese) a partire dalle voci di agenda(). */
 export function periodSummary(items: { date: string; event: CalEvent; done: boolean }[], today: string): PeriodSummary {
   const r2 = (n: number) => Math.round(n * 100) / 100
-  const s: PeriodSummary = { income: 0, out: 0, paid: 0, toPay: 0, overdue: 0, load: {}, heavy: [] }
+  const s: PeriodSummary = { income: 0, out: 0, paid: 0, toPay: 0, toConfirm: 0, overdue: 0, load: {}, heavy: [] }
   for (const x of items) {
     const a = x.event.amount ?? 0
     if (!a) continue
@@ -217,13 +235,15 @@ export function periodSummary(items: { date: string; event: CalEvent; done: bool
     if (side !== 'out') continue
     s.out += a
     s.load[x.date] = (s.load[x.date] ?? 0) + a
-    // come nel budget, un pagamento è fatto dal suo giorno; solo quelli da seguire "finché non è fatto" aspettano la conferma
-    const late = !x.done && x.date < today && !!x.event.nag
-    if (x.done || (x.date <= today && !late)) s.paid += a
-    else { s.toPay += a; if (late) s.overdue += a }
+    // «già pagato» è solo ciò che è stato confermato: il budget conta l'uscita dal suo giorno (per non sembrare più ricco),
+    // ma il calendario non deve far credere pagata una rata o una bolletta che nessuno ha segnato come fatta
+    if (x.done) { s.paid += a; continue }
+    s.toPay += a
+    if (x.date <= today) s.toConfirm += a
+    if (x.date < today && x.event.nag) s.overdue += a
   }
   s.heavy = Object.entries(s.load).filter(([, v]) => v >= s.out * 0.15).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([d]) => d)
-  for (const k of ['income', 'out', 'paid', 'toPay', 'overdue'] as const) s[k] = r2(s[k])
+  for (const k of ['income', 'out', 'paid', 'toPay', 'toConfirm', 'overdue'] as const) s[k] = r2(s[k])
   return s
 }
 

@@ -18,6 +18,8 @@ concurrency:
 
 jobs:
   build:
+    # Anche workflow_dispatch può avviare un deploy: consenti la release solo dal ref main.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

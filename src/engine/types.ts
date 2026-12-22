@@ -29,6 +29,12 @@ export interface Recurring {
 }
 
 export interface Settings {
+  planVersion?: 1
+  balanceDate?: string // opening snapshot date, first period only
+  openingIncomeReceived?: number // regular income already included in the first snapshot; not a ledger entry
+  incomePlans?: import('./planContract').IncomePlan[]
+  expectedIncome?: number | null // planning only; never credited to the financial balances
+  expectedFrom?: string | null // YYYY-MM; optional first planning period
   currency: string                  // valuta dell'utente, es. "EUR"
   monthStartDay: number             // 1..28: il periodo "maggio" va dal giorno X di aprile al giorno X-1 di maggio
   firstMonth: YearMonth             // primo mese tracciato: qui si applicano i saldi iniziali
@@ -68,7 +74,12 @@ export interface Transaction {
   split?: Record<string, number> | null   // quote per bucket quando paidFrom è CUSTOM (somma 1)
   updatedAt?: string                // ISO, ultima modifica: serve alla sincronizzazione tra dispositivi
   fxRate?: number | null            // cambio del giorno in cui è stato registrato (1 unità = fxRate della tua valuta)
+  fxHistory?: Record<string, number> // tassi del movimento conservati quando cambia la valuta di riferimento
+  occurrence?: Occurrence | null    // la volta di una spesa fissa che questo movimento paga: quella automatica non conta più
 }
+
+/** Una volta di un evento del calendario (la spesa fissa di un giorno). */
+export interface Occurrence { eventId: string; date: string }
 
 export interface YearMonth { year: number; month: number }   // month 1..12
 
@@ -79,10 +90,12 @@ export interface ClassifiedTx extends Transaction {
   type: TxType | null               // null = senza categoria
   bucket: string | null             // id bucket, SPLIT per le entrate divise, null se non determinabile
   amountIn: number | null           // importo nella valuta dell'utente; null se manca il cambio o l'importo
+  linkedDue?: string                // scadenza verificata per il budget, anche se il pagamento è di un altro periodo
   recurring?: boolean               // viene da un evento del calendario (affitto, bolletta, rata…)
   upcoming?: boolean                // non ancora arrivato al suo giorno: l'importo non conta ancora
   planned?: number                  // l'importo previsto dall'evento (anche quando è ancora in arrivo)
   eventId?: string                  // l'evento del calendario da cui viene
+  confirmed?: boolean               // la volta è segnata come fatta nel calendario: pagata davvero, non solo impegnata
 }
 
 export type CheckKind =
@@ -98,8 +111,12 @@ export interface BucketRow {
   available: number
 }
 
+/** Totali cumulati delle entrate divise: con la regola, e «a modo mio» per ogni combinazione di quote. */
+export interface Divided { ruled: number; custom: Record<string, number> }
+
 export interface MonthResult {
   ym: YearMonth
+  currency?: string                // valuta del budget per le viste derivate
   period: { start: string; end: string }
   transactions: ClassifiedTx[]      // ricorrenti generati + movimenti del periodo, in ordine di data
   income: number
@@ -107,6 +124,7 @@ export interface MonthResult {
   saved: number
   leftOver: number
   paidFirst: number                 // spese "prima delle parti" del mese (quelle in arrivo contano già): si tolgono dalle entrate da dividere
+  divided?: Divided                 // entrate divise dal primo mese fino a questo compreso (month.ts): ogni mese prende la differenza
   buckets: BucketRow[]
   byCategory: { category: Category; amount: number; share: number }[]
   checks: Record<CheckKind, number>

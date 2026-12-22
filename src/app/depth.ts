@@ -14,6 +14,7 @@ export function installDepth() {
     if (el !== last) reset()
     if (!el) return
     const r = el.getBoundingClientRect()
+    if (!r.width || !r.height) return   // nascosta o non ancora disegnata: niente inclinazione (mai «NaNdeg»)
     const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5
     el.style.setProperty('--ry', `${(x * MAX * 2).toFixed(2)}deg`)
     el.style.setProperty('--rx', `${(-y * MAX * 2).toFixed(2)}deg`)

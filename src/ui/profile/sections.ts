@@ -4,6 +4,8 @@
 import type { ProfilePage } from '../../profile/pages'
 import type { Dict } from '../../i18n/en'
 import type { Prefs } from '../../app/prefs'
+import { cloudFeature } from '../../features'
+import { ENV } from '../../env'
 
 export interface Ctx {
   signedIn: boolean
@@ -12,6 +14,7 @@ export interface Ctx {
   contactEmail: string
   version: string
   unread: number                    // notifiche non lette nel centro notifiche
+  notifyPaused: boolean             // notifiche personali sospese (Alpha)
   privacyUrl: string
   termsUrl: string
   t: (k: keyof Dict) => string
@@ -19,7 +22,7 @@ export interface Ctx {
   openAdmin: () => void
 }
 
-export type Item = { label: keyof Dict; when?: (c: Ctx) => boolean; danger?: boolean } & (
+export type Item = { label: keyof Dict; when?: (c: Ctx) => boolean; danger?: boolean; detail?: (c: Ctx) => string } & (
   | { page: ProfilePage; value?: (c: Ctx) => string | null }
   | { href: (c: Ctx) => string }
   | { toggle: (c: Ctx) => { on: boolean; onChange: (on: boolean) => void } }
@@ -30,6 +33,8 @@ export type Item = { label: keyof Dict; when?: (c: Ctx) => boolean; danger?: boo
 // Tre sezioni corte: il budget, l'account con le preferenze, i dati con l'aiuto. Le pagine che non stanno in elenco
 // (when: () => false) si aprono da dentro un'altra: Regole dal Budget, Notifiche dal Centro notifiche, Segnala dall'Aiuto,
 // Licenze, privacy e termini dalla riga in fondo al Profilo.
+// Le funzioni che usano un servizio del server compaiono solo dove l'ambiente lo serve (features.ts): nell'Alpha
+// niente Budget comune, inviti e pagamento.
 export const SECTIONS: { title: keyof Dict; items: Item[] }[] = [
   { title: 'prof.sec.budget', items: [
     { page: 'budget', label: 'prof.budget' },
@@ -39,18 +44,21 @@ export const SECTIONS: { title: keyof Dict; items: Item[] }[] = [
     { page: 'goals', label: 'prof.goalsPage' },
     { page: 'documents', label: 'prof.documents' },
     { page: 'rules', label: 'prof.rules', when: () => false },     // dentro Budget, regola e categorie
-    { page: 'shared', label: 'prof.shared' },
+    { page: 'shared', label: 'prof.shared', when: () => cloudFeature('shared') },
   ] },
   { title: 'prof.sec.app', items: [
     { page: 'personal', label: 'prof.personal' },
     { page: 'security', label: 'prof.security', when: c => c.signedIn },
-    { page: 'plan', label: 'prof.plan' },
+    // nell'Alpha il pagamento non c'è: il piano è una riga sola, senza pagina
+    { page: 'plan', label: 'prof.plan', when: () => ENV.name !== 'alpha' },
+    { info: () => 'Free', label: 'prof.plan', detail: c => c.t('pro.notReady'), when: () => ENV.name === 'alpha' },
     { page: 'appearance', label: 'prof.appearance', value: c => c.t(`theme.${c.prefs.theme}`) },
     { page: 'language', label: 'prof.language' },
-    { page: 'inbox', label: 'prof.notifications', value: c => c.unread ? String(c.unread) : null },
+    { page: 'inbox', label: 'prof.notifications', value: c => c.unread ? String(c.unread) : c.notifyPaused ? c.t('prof.notifPaused') : null },
     { page: 'notifications', label: 'prof.notifySettings', when: () => false },   // dal Centro notifiche
     { page: 'accessibility', label: 'prof.accessibility' },
     { page: 'motion', label: 'prof.motion', when: () => false },  // dentro Accessibilità
+    { page: 'legal', label: 'prof.legal', when: () => false },    // privacy e termini: dalla riga in fondo
   ] },
   { title: 'prof.sec.more', items: [
     { page: 'data', label: 'prof.exportImport' },
@@ -58,7 +66,7 @@ export const SECTIONS: { title: keyof Dict; items: Item[] }[] = [
     { page: 'help', label: 'prof.help', when: () => false },          // da Chiedi a Quadrino
     { page: 'feedback', label: 'prof.feedback', when: () => false },  // dal Centro assistenza
     { href: c => `mailto:${c.contactEmail}`, label: 'prof.contact', when: c => !!c.contactEmail },
-    { action: c => c.invite(), label: 'beta.invite' },
+    { action: c => c.invite(), label: 'beta.invite', when: () => cloudFeature('invite') },
     { page: 'licenses', label: 'prof.licenses', when: () => false },  // dalla riga in fondo
     { action: c => c.openAdmin(), label: 'admin.open', when: c => c.isAdmin },
     { page: 'delete', label: 'prof.delete', danger: true, when: c => c.signedIn },

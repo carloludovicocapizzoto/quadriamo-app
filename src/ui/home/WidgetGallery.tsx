@@ -98,7 +98,7 @@ export function WidgetGallery({ ids, ctx }: { ids: WidgetId[]; ctx: WidgetCtx })
       <ul className="wg-grid" onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         {order.map(id => (
           <li key={id} ref={flip.ref(id)} data-tile={id} className={`wg-tile size-${sizeOf(settings, id)}${lifted === id ? ' lifted' : ''}`} onPointerDown={down(id)}>
-            <div className="wg-preview" aria-hidden="true"><div className="wg-scale"><Widget id={id} c={ctx} /></div>
+            <div className="wg-preview" aria-hidden="true" inert><div className="wg-scale"><Widget id={id} c={ctx} /></div>
               <p className="wg-empty">{t(k(`hw.${id}D`))}</p></div>
             <div className="wg-foot">
               <button className={`wg-fav${isFav(settings, id) ? ' on' : ''}`} aria-pressed={isFav(settings, id)} aria-label={t('wg.fav')} title={t('wg.fav')}
@@ -117,7 +117,7 @@ export function WidgetGallery({ ids, ctx }: { ids: WidgetId[]; ctx: WidgetCtx })
         <ul className="wg-grid">
           {available.map(id => (
             <li key={id} ref={flip.ref(id)} className="wg-tile size-s off">
-              <div className="wg-preview" aria-hidden="true"><div className="wg-scale"><Widget id={id} c={ctx} /></div>
+              <div className="wg-preview" aria-hidden="true" inert><div className="wg-scale"><Widget id={id} c={ctx} /></div>
                 <p className="wg-empty">{t(k(`hw.${id}D`))}</p></div>
               <div className="wg-foot"><span className="wg-name">{t(k(`hw.${id}`))}</span></div>
               <button className="wg-btn add" onClick={() => add(id)} aria-label={t('wg.addOne', { name: t(k(`hw.${id}`)) })}><Icon name="plus" size={14} /></button>

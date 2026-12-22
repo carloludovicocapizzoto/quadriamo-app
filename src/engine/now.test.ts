@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalEvent } from './calendar'
-import { isActionable, nowItems } from './now'
+import { isActionable, nowHeading, nowItems } from './now'
 
 const ev = (over: Partial<CalEvent>): CalEvent => ({
   id: 'e', kind: 'bill', title: 'Luce', amount: 40, category: 'fixedCosts', date: '2026-10-17',
@@ -33,5 +33,19 @@ describe('Adesso', () => {
     expect(nowItems({ today, hour: 10, loggedToday: false, leftOver: 120, events: [] })).toEqual([])
     expect(nowItems({ today, hour: 21, loggedToday: false, leftOver: 120, events: [] })).toEqual([{ type: 'log' }])
     expect(nowItems({ today, hour: 21, loggedToday: true, leftOver: null, events: [] })).toEqual([])
+  })
+})
+
+describe('titolo di Adesso', () => {
+  it('«tutto sotto controllo» solo se il budget regge davvero', () => {
+    expect(nowHeading([], false)).toBe('now.nothing')
+    expect(nowHeading([], true)).toBe('now.short')   // niente in agenda, ma una parte è sotto zero o il piano non è coperto
+  })
+  it('le cose da fare e quelle in arrivo vengono prima', () => {
+    const late = nowItems({ today, hour: 10, loggedToday: true, leftOver: null, events: [ev({ date: '2026-10-10', nag: true })] })
+    expect(nowHeading(late, true)).toBe('now.todoOne')
+    const next = nowItems({ today, hour: 10, loggedToday: true, leftOver: null, events: [ev({ date: '2026-10-19' })] })
+    expect(next.length).toBeGreaterThan(0)
+    expect(nowHeading(next, true)).toBe('now.calm')
   })
 })

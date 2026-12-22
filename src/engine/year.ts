@@ -1,7 +1,7 @@
 // Riepilogo annuale (come il foglio Year Overview dell'Excel), senza limite di anni:
 // i saldi dei bucket continuano da un anno all'altro.
-import { computeMonth, monthCache } from './month'
-import { parseDate } from './dates'
+import { computeMonth, monthCache, validLink } from './month'
+import { monthOf } from './dates'
 import type { Bucket, Category, MonthResult, Settings, Transaction } from './types'
 
 export interface YearRow {
@@ -66,8 +66,11 @@ export function computeYear(year: number, all: Transaction[], s: Settings, today
 
 /** Anni da mostrare: dal primo mese tracciato all'anno più recente tra oggi e i movimenti. */
 export function yearsRange(all: Transaction[], s: Settings, today: string): number[] {
-  let last = parseDate(today).year
-  for (const t of all) if (t.date) last = Math.max(last, parseDate(t.date).year)
+  let last = monthOf(today, s.monthStartDay).year
+  for (const t of all) if (t.date) {
+    const date = validLink(t, s)?.date ?? t.date
+    last = Math.max(last, monthOf(date, s.monthStartDay).year)
+  }
   const first = Math.min(s.firstMonth.year, last)
   return Array.from({ length: last - first + 1 }, (_, i) => first + i)
 }

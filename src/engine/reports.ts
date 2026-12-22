@@ -1,7 +1,8 @@
 // Report: andamento degli ultimi mesi, categorie che crescono, previsione di fine mese.
 // Tutto calcolato sul dispositivo a partire dai movimenti, come il resto dell'app.
 import { daysBetween, prevMonth } from './dates'
-import { computeMonth, monthCache } from './month'
+import { budgetDate, computeMonth, monthCache } from './month'
+import { shownAmount } from './bankNumbers'
 import { SAVINGS, type Category, type MonthResult, type Settings, type Transaction, type YearMonth } from './types'
 
 export interface TrendPoint { ym: YearMonth; income: number; spent: number; saved: number; leftOver: number }
@@ -26,9 +27,10 @@ export interface CategoryChange { category: Category; now: number; before: numbe
 function byCategoryUpTo(r: MonthResult, cutoff: number | null, variableOnly = false): Map<string, number> {
   const m = new Map<string, number>()
   for (const t of r.transactions) {
-    if (t.type !== 'expense' || t.upcoming || !t.date || t.amountIn == null || !t.category) continue
-    if (variableOnly && (t.recurring || t.planned)) continue
-    if (cutoff != null && daysBetween(r.period.start, t.date) > cutoff) continue
+    if (t.type !== 'expense' || t.bucket === SAVINGS || t.upcoming || t.amountIn == null || !t.category) continue
+    if (variableOnly && (t.recurring || t.planned || t.linkedDue)) continue
+    const date = budgetDate(t, r.period)
+    if (!date || (cutoff != null && daysBetween(r.period.start, date) > cutoff)) continue
     m.set(t.category, (m.get(t.category) ?? 0) + t.amountIn)
   }
   return m
@@ -57,10 +59,10 @@ export function categoryChanges(ym: YearMonth, txs: Transaction[], s: Settings, 
   const out: CategoryChange[] = []
   for (const c of s.categories) {
     if (c.type !== 'expense') continue
-    const n = Math.round((nowBy.get(c.id) ?? 0) * 100) / 100
-    const b = Math.round((avg.get(c.id) ?? 0) * 100) / 100
+    const n = shownAmount(nowBy.get(c.id) ?? 0, s.currency)
+    const b = shownAmount(avg.get(c.id) ?? 0, s.currency)
     if (n === 0 && b === 0) continue
-    const diff = Math.round((n - b) * 100) / 100
+    const diff = shownAmount(n - b, s.currency)
     out.push({ category: c, now: n, before: b, diff, pct: b > 0 ? Math.round((diff / b) * 100) : null })
   }
   return out.sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff))
@@ -86,15 +88,20 @@ export function forecastMonth(r: MonthResult, today: string): Forecast | null {
     if (t.type !== 'expense' || t.bucket === SAVINGS) continue
     if (t.upcoming) { upcoming += t.amountIn ?? t.planned ?? 0; continue }
     if (t.amountIn == null) continue
-    if (!t.date || t.date > today) continue
+    const date = budgetDate(t, r.period)
+    if (!date) continue
+    if (date > today) {
+      if (t.linkedDue) upcoming += t.amountIn
+      continue
+    }
     spentSoFar += t.amountIn
-    if (!t.recurring) variable += t.amountIn
+    if (!t.recurring && !t.linkedDue) variable += t.amountIn
   }
   const variablePerDay = variable / elapsed
-  const projected = Math.round((spentSoFar + upcoming + variablePerDay * daysLeft) * 100) / 100
+  const round = (value: number) => shownAmount(value, r.currency)
+  const projected = round(spentSoFar + upcoming + variablePerDay * daysLeft)
   return {
-    spentSoFar: Math.round(spentSoFar * 100) / 100, upcoming: Math.round(upcoming * 100) / 100,
-    variablePerDay: Math.round(variablePerDay * 100) / 100, projected,
-    projectedLeftOver: Math.round((r.income - r.saved - projected) * 100) / 100, daysLeft,
+    spentSoFar: round(spentSoFar), upcoming: round(upcoming), variablePerDay: round(variablePerDay), projected,
+    projectedLeftOver: round(r.income - r.saved - projected), daysLeft,
   }
 }

@@ -1,11 +1,14 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { ENV } from '../../env'
+import { monthPlanning } from '../../engine/monthPlanning'
+import { amountChars } from './blockLayout'
 import { daysBetween, savingsOf, todayBudget, type BucketRow, type ClassifiedTx, type MonthResult, type Savings, type Streak } from '../../engine'
 import { navigate } from '../../app/router'
 import { Group, Row } from '../kit/List'
 import { useI18n } from '../../i18n/core'
 import type { AppData } from '../../store/state'
 import { Icon } from '../Icon'
-import { tap, useCountUp } from '../kit/motion'
+import { tap } from '../kit/motion'
 import { Money } from '../kit/Money'
 import { Meter } from '../kit/Meter'
 import { Empty } from '../kit/Empty'
@@ -22,6 +25,7 @@ import { EventPeek, type Peek } from '../calendar/EventPeek'
 import { useMedia } from '../kit/useMedia'
 import { useMasonry } from './masonry'
 import { QuadrinoTour } from '../quadrino/QuadrinoTour'
+import { HomeDailyMetric } from './HomeDailyMetric'
 
 /**
  * Home: prima la domanda "quanto posso spendere oggi?" (il numero del giorno è il protagonista),
@@ -31,7 +35,7 @@ export function HomeScreen({ data, r, today, streak, onAdd, onOpen, onAll }: {
   data: AppData; r: MonthResult; today: string; streak: Streak | null
   onAdd: (kind: 'expense' | 'income') => void; onOpen: (tx: ClassifiedTx) => void; onAll: () => void
 }) {
-  const { t, date, money } = useI18n()
+  const { t, date, money, lang } = useI18n()
   const s = data.settings, cur = s.currency
   const budget = useMemo(() => todayBudget(r, s, today), [r, s, today])
   const [part, setPart] = useState<BucketRow | null>(null)
@@ -60,12 +64,20 @@ export function HomeScreen({ data, r, today, streak, onAdd, onOpen, onAll }: {
   const essI = Math.max(0, r.buckets.findIndex(b => b.bucket.id === 'essentials'))
   const [heroI, setHeroI] = useState(essI)
   const ess = r.buckets[heroI] ?? r.buckets[essI]
-  const left = useCountUp(ess?.remaining ?? 0)
+  // Il valore deve corrispondere subito alla parte selezionata, anche durante una sincronizzazione.
+  const left = ess?.remaining ?? 0
   const swipe = useRef<{ x: number; done: boolean } | null>(null)
   const step = (d: number) => { tap(); setHeroI(i => (i + d + r.buckets.length) % r.buckets.length) }
   const [peek, setPeek] = useState<Peek>(null)
+  const calendarMonth = s.monthStartDay === 1   // chi parte da un altro giorno (stipendio) non finisce a «fine mese»
   const daysLeft = daysBetween(today, r.period.end) + 1
-  const hasPlan = budget.parts.length > 0 && r.income > 0
+  // il Piano del mese (Alpha, VITE_FLAGS=monthly-plan): sotto il numero grande, quanto è disponibile davvero e
+  // l'avviso se le entrate previste non bastano. Il numero grande resta quello delle parti (scelta di Carlo, 2/12).
+  const plan = useMemo(() => ENV.flags.monthlyPlan ? monthPlanning(r, s, today) : null, [r, s, today])
+  // Gli archivi precedenti al Piano e la demo hanno saldi reali anche senza reddito previsto.
+  const hasPlan = !!plan || (budget.parts.length > 0 && (
+    r.income > 0 || s.planVersion === 1 || r.buckets.some(b => b.carriedOver !== 0)
+  ))
   const grid = useRef<HTMLDivElement>(null)
   useMasonry(grid, hasPlan)
   const day = date(today, { weekday: 'long', day: 'numeric', month: 'long' })
@@ -75,7 +87,7 @@ export function HomeScreen({ data, r, today, streak, onAdd, onOpen, onAll }: {
 
   // i quattro blocchi: vivono qui perché aprono il dettaglio della parte
   const blocks = (
-    <div className="blocks" style={{ ['--n' as string]: r.buckets.length + (merged ? 0 : 1) }}>
+    <div className="blocks">
         {r.buckets.map((b, i) => {
           const withSav = merged && b.bucket.id === 'investments'
           const remaining = b.remaining + (withSav ? sav.balance : 0), available = b.available + (withSav ? sav.start : 0)
@@ -102,7 +114,9 @@ export function HomeScreen({ data, r, today, streak, onAdd, onOpen, onAll }: {
   // senza entrate niente da dividere: niente quattro parti a zero (come il numero del giorno)
   // le parti stanno fisse accanto al numero (scelta di Carlo, 3 dicembre 2026): non più tra i widget sotto «Adesso»
   const pinParts = hasPlan && ids.includes('parts')
-  const ctx = { data, r, today, streak, parts: hasPlan ? blocks : null, daily: 0, onOpen, onAll, onEvent: (id: string, date: string) => setPeek({ id, date }) }
+  // La Home mostra il residuo aggiornato. Il confronto con le spese di oggi usa il budget del mattino.
+  const ctx = { data, r, today, streak, parts: hasPlan ? blocks : null, daily: hasPlan ? budget.allowance : 0,
+    spentToday: budget.spent, onOpen, onAll, onEvent: (id: string, date: string) => setPeek({ id, date }) }
   // il posto del widget: porta la taglia e, sul computer, si trascina dalla maniglia per cambiare l'ordine
   const slot = (id: WidgetId) => (
     <div key={id} className={`w-slot size-${sizeOf(s, id)}${isFav(s, id) ? ' fav' : ''}${drag === id ? ' dragging' : ''}${over === id && drag !== id ? ' over' : ''}`}
@@ -119,7 +133,7 @@ export function HomeScreen({ data, r, today, streak, onAdd, onOpen, onAll }: {
       {/* la data e, accanto, il pulsante per scegliere e riordinare i widget: sempre a portata, non in fondo alla pagina */}
       <div className="home-head">
         <p className="home-date">{day.charAt(0).toUpperCase() + day.slice(1)}</p>
-        <button className="btn small-btn home-edit" aria-label={t('hw.edit')} onClick={() => { tap(); setEdit(true) }}>
+        <button className="btn small-btn home-edit" aria-label={`${t('hw.editBtn')} · ${t('hw.edit')}`} onClick={() => { tap(); setEdit(true) }}>
           <Icon name="edit" size={16} />{t('hw.editBtn')}</button>
       </div>
 
@@ -128,18 +142,24 @@ export function HomeScreen({ data, r, today, streak, onAdd, onOpen, onAll }: {
       <div className={`home-top${pinParts && wide ? ' band' : ''}`}>
       {/* senza entrate non c'è niente da dividere: solo il primo passo, niente blocchi vuoti e zeri */}
       {!hasPlan ? <Empty title={t('home.emptyTitle')} text={t('home.noSalary')} action={{ label: t('home.addSalary'), onClick: () => onAdd('income') }} />
-      : <section className={`hero${left < 0 ? ' over' : ''}`}>
+      // un numero lungo («73,520 KWD», testo grande) si rimpicciolisce invece di uscire dallo schermo
+      : <section className={`hero${left < 0 ? ' over' : ''}`} style={{ ['--amount-len' as string]: amountChars(left, cur, lang).full }}>
         <button type="button" className="hero-btn" aria-live="polite"
                 onClick={() => { if (swipe.current?.done) { swipe.current = null; return } step(1) }}
                 onPointerDown={e => { swipe.current = { x: e.clientX, done: false } }}
                 onPointerUp={e => { const sw = swipe.current; if (sw && Math.abs(e.clientX - sw.x) > 40) { sw.done = true; step(e.clientX < sw.x ? 1 : -1) } }}>
           <Money className="hero-amount" value={left} currency={cur} />
           <span className="hero-sub">{left < 0 ? t('home.heroOver', { name: bucketName(ess.bucket, t) })
-            : daysLeft > 1 ? t('home.heroSub', { name: bucketName(ess.bucket, t), n: daysLeft }) : t('home.heroLast', { name: bucketName(ess.bucket, t) })}</span>
+            : daysLeft > 1 ? t(calendarMonth ? 'home.heroSub' : 'home.heroSubPeriod', { name: bucketName(ess.bucket, t), n: daysLeft }) : t(calendarMonth ? 'home.heroLast' : 'home.heroLastPeriod', { name: bucketName(ess.bucket, t) })}</span>
           {r.buckets.length > 1 && <span className="sr-only">{t('home.heroNext')}</span>}
         </button>
         {/* quale parte si sta guardando: un trattino per parte, quello scelto più lungo e scuro (non solo il colore) */}
         <span className="hero-dots" aria-hidden="true">{r.buckets.map((b, i) => <i key={b.bucket.id} className={i === heroI ? 'on' : ''} />)}</span>
+        {hasPlan && <HomeDailyMetric value={budget.left} currency={cur} />}
+        {plan && <div className="plan-availability" data-testid="plan-availability">
+          <p className="plan-availability-line"><span>{t('plan.availableShort')}</span> <Money value={plan.actualAvailable} currency={cur} /></p>
+          {plan.shortfall > 0 && <p role="alert" data-testid="plan-alert" className="bad-text">{t('plan.shortfall')} <Money value={plan.shortfall} currency={cur} /></p>}
+        </div>}
       </section>}
       {pinParts && <div className="home-parts">{blocks}</div>}
       </div>
@@ -152,7 +172,7 @@ export function HomeScreen({ data, r, today, streak, onAdd, onOpen, onAll }: {
         <div className="home-main">
           {/* Adesso: cosa conta oggi, prima dei widget */}
           <QuadrinoTour />
-          <Now data={data} r={r} today={today} hasPlan={hasPlan} onLog={() => onAdd('expense')} onEvent={(id, date) => setPeek({ id, date })} />
+          <Now data={data} r={r} today={today} hasPlan={hasPlan} shortfall={!!plan && plan.shortfall > 0} onLog={() => onAdd('expense')} onEvent={(id, date) => setPeek({ id, date })} />
           <div className="home-grid" ref={grid}>{main.filter(id => id !== 'parts').map(slot)}</div>
         </div>
         {wide && side.length > 0 && <aside className="home-side">{side.map(slot)}</aside>}

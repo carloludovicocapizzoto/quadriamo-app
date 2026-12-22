@@ -6,21 +6,26 @@ import type { Dict } from '../../i18n/en'
 import { useStore } from '../../store/context'
 import { newId } from '../../store/state'
 import { parseAmount } from '../kit/amount'
+import { parseDecimal } from '../kit/decimal'
 import { useSync } from '../../sync/context'
-import { createBudget, createInvite, deleteExpense, joinBudget, leaveBudget, loadBudget, myBudgets, saveExpense, settle,
-  updateBudget, updateMember, type SBudget, type SFull } from '../../shared/api'
+import { sharedApi, type SBudget, type SFull } from '../../shared/api'
 import { Icon } from '../Icon'
 import { categoryName } from '../names'
 import { AmountInput } from '../kit/AmountInput'
 import { amountText } from '../kit/amount'
-import { local } from '../../storage'
+import { personalFor } from '../../storage'
 import { ENV } from '../../env'
+
+const useSharedApi = () => { const { lease } = useStore(); return useMemo(() => sharedApi(lease), [lease]) }
 
 const LAST = 'q.sharedBudget'
 
 /** Budget comune (di coppia o tra coinquilini): spese condivise, divisione scelta dagli utenti, chi deve quanto a chi. */
 /** Dentro la pagina del Profilo, che ha già Indietro e titolo. */
 export function SharedView({ onLogin }: { onLogin: () => void }) {
+  const { lease } = useStore()
+  const local = useMemo(() => personalFor(lease?.scope), [lease])
+  const { myBudgets } = useSharedApi()
   const { t } = useI18n()
   const sync = useSync()
   const [list, setList] = useState<SBudget[] | null>(null)
@@ -30,7 +35,7 @@ export function SharedView({ onLogin }: { onLogin: () => void }) {
   const refreshList = useCallback(async () => {
     try { const l = await myBudgets(); setList(l); if (!l.some(b => b.id === current)) setCurrent(l[0]?.id ?? null) }
     catch { setError(t('sh.errLoad')); setList([]) }
-  }, [current, t])
+  }, [current, t, myBudgets])
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- caricamento dal server
     if (sync.user) void refreshList()
@@ -56,6 +61,7 @@ export function SharedView({ onLogin }: { onLogin: () => void }) {
 
 /** Crea un budget comune o entra con il codice d'invito. */
 function StartCard({ first, onReady }: { first: boolean; onReady: (id: string) => void }) {
+  const { createBudget, joinBudget } = useSharedApi()
   const { t } = useI18n()
   const sync = useSync()
   const { state } = useStore()
@@ -97,12 +103,13 @@ function StartCard({ first, onReady }: { first: boolean; onReady: (id: string) =
 }
 
 function BudgetDetail({ id, onLeft }: { id: string; onLeft: () => void }) {
+  const { loadBudget, settle } = useSharedApi()
   const { t, money, date } = useI18n()
   const sync = useSync()
   const [d, setD] = useState<SFull | null>(null)
   const [form, setForm] = useState<SExpense | 'new' | null>(null)
   const [settings, setSettings] = useState(false)
-  const reload = useCallback(async () => { try { setD(await loadBudget(id)) } catch { /* resta l'ultimo caricato */ } }, [id])
+  const reload = useCallback(async () => { try { setD(await loadBudget(id)) } catch { /* resta l'ultimo caricato */ } }, [id, loadBudget])
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- caricamento dal server
     void reload()
@@ -170,6 +177,7 @@ function BudgetDetail({ id, onLeft }: { id: string; onLeft: () => void }) {
 }
 
 function ExpenseForm({ d, me, initial, onClose, onSaved }: { d: SFull; me: string; initial: SExpense | null; onClose: () => void; onSaved: () => void }) {
+  const { saveExpense, deleteExpense } = useSharedApi()
   const { t, money, lang } = useI18n()
   const { state, dispatch } = useStore()
   const settings = state.data?.settings
@@ -185,9 +193,9 @@ function ExpenseForm({ d, me, initial, onClose, onSaved }: { d: SFull; me: strin
   const [mine, setMine] = useState(!initial && !!settings)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
-  const n = parseAmount(amount) ?? 0
+  const n = parseAmount(amount, lang) ?? 0
   const split: SExpense['split'] = mode === 'default' ? null
-    : mode === 'custom' ? { mode, shares: Object.fromEntries(Object.entries(custom).map(([k, v]) => [k, parseAmount(v) ?? 0])) } : { mode }
+    : mode === 'custom' ? { mode, shares: Object.fromEntries(Object.entries(custom).map(([k, v]) => [k, parseAmount(v, lang) ?? 0])) } : { mode }
   const preview = n > 0 ? sharesFor({ id: '', paid_by: paidBy, date, description: '', amount: n, category: null, split }, d.members, d.budget.split_mode) : null
 
   async function submit(e: FormEvent) {
@@ -247,7 +255,8 @@ function ExpenseForm({ d, me, initial, onClose, onSaved }: { d: SFull; me: strin
 }
 
 function BudgetSettings({ d, me, onChange, onLeft }: { d: SFull; me: string; onChange: () => void; onLeft: () => void }) {
-  const { t } = useI18n()
+  const { updateBudget, updateMember, createInvite, leaveBudget } = useSharedApi()
+  const { t, lang } = useI18n()
   const [code, setCode] = useState('')
   const [copied, setCopied] = useState(false)
   const self = d.members.find(m => m.user_id === me)
@@ -266,14 +275,14 @@ function BudgetSettings({ d, me, onChange, onLeft }: { d: SFull; me: string; onC
       {self && d.budget.split_mode === 'income' && (
         <label className="field"><span>{t('sh.myIncome')}</span>
           <AmountInput defaultValue={self.income}
-            onBlur={async e => { await updateMember(d.budget.id, me, { income: parseAmount(e.target.value) }); onChange() }} />
+            onBlur={async e => { await updateMember(d.budget.id, me, { income: parseAmount(e.target.value, lang) }); onChange() }} />
           <small className="muted">{t('sh.incomeHint')}</small></label>
       )}
       {d.budget.split_mode === 'custom' && (
         <div className="share-grid">{d.members.map(m => (
           <label key={m.user_id} className="share-input"><span>{m.display_name}</span>
             <span className="pct-input"><input inputMode="decimal" defaultValue={m.share ?? ''}
-              onBlur={async e => { await updateMember(d.budget.id, m.user_id, { share: parseAmount(e.target.value) }); onChange() }} />%</span></label>))}</div>
+              onBlur={async e => { await updateMember(d.budget.id, m.user_id, { share: parseDecimal(e.target.value) }); onChange() }} />%</span></label>))}</div>
       )}
       <div className="sh-invite">
         <p><b>{t('sh.invite')}</b><br /><span className="small muted">{t('sh.inviteHint')}</span></p>

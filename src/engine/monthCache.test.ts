@@ -29,4 +29,11 @@ describe('cache dei mesi condivisa', () => {
     expect(custom).not.toBe(normal)
     expect(computeMonth(ym, txs, s, '2026-03-12')).toBe(normal)
   })
+  it('un archivio lontano mantiene i saldi senza una chiamata ricorsiva per mese', () => {
+    const old = defaultSettings({ firstMonth: { year: 1800, month: 1 } })
+    const entries = [{ ...txs[0], date: '1800-01-01' }, txs[1]]
+    const current = computeMonth(ym, entries, old, '2026-03-10')
+    expect(current.buckets.reduce((a, b) => a + b.remaining, 0)).toBeCloseTo(1440)
+    expect(computeMonth(ym, entries, old, '2026-03-10')).toBe(current)
+  })
 })

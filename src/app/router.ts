@@ -25,7 +25,7 @@ export function parse(hash: string): Route {
   if (a === 'news') return { tab: 'news' }
   if (a === 'analysis') {
     const view = ANALYSIS_VIEWS.includes(b as AnalysisView) ? b as AnalysisView : 'overview'
-    const month = /^\d{4}-\d{2}$/.test(q.get('m') ?? '') ? q.get('m')! : undefined
+    const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(q.get('m') ?? '') ? q.get('m')! : undefined
     const year = /^\d{4}$/.test(q.get('y') ?? '') ? Number(q.get('y')) : undefined
     return { tab: 'analysis', view, ...(month ? { month } : {}), ...(year ? { year } : {}) }
   }

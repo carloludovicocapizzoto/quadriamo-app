@@ -27,11 +27,6 @@
   })
 })()
 
-// Interfaccia ferma: niente zoom con due dita (iOS ignora user-scalable=no); il doppio tocco lo blocca il CSS
-;(function () {
-  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (ev) { document.addEventListener(ev, function (e) { e.preventDefault() }, { passive: false }) })
-})()
-
 // Pagina "Scarica": un pannello per dispositivo (iPhone, Android, Mac, Windows), scelto da solo e cambiabile a mano
 ;(function () {
   if (!document.querySelector('.dev-switch')) return
@@ -53,6 +48,8 @@
 
 // "Copia link" nella pagina Scarica
 ;(function () {
+  // In Alpha l'helper specifico mostra l'esito reale della copia negli appunti.
+  if (document.documentElement.hasAttribute('data-qa2g-alpha-guides')) return
   document.querySelectorAll('.copy-link').forEach(function (b) {
     var label = b.textContent
     b.addEventListener('click', function () {

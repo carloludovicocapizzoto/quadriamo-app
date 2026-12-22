@@ -5,13 +5,16 @@ import { supabase } from '../sync/client'
 import { useSync } from '../sync/context'
 import { navigate } from '../app/router'
 import { local } from '../storage'
+import { ENV } from '../env'
 
-export const BETA_ALL_PRO = true
+export const BETA_ALL_PRO = ENV.name !== 'alpha'
 export const PRICE = { month: 2.99, year: 24.99, currency: 'EUR' }
 export type ProFeature = 'reports' | 'investments' | 'shared'
 
 export interface Subscription { status: string; interval: 'month' | 'year' | null; current_period_end: string | null; cancel_at_period_end: boolean; livemode: boolean }
 export interface Plan { pro: boolean; beta: boolean; sub: Subscription | null; loading: boolean }
+/** Nel Profilo il badge Pro certifica un piano effettivo, non l'accesso beta condiviso. */
+export const hasProEntitlementBadge = (plan: Pick<Plan, 'pro' | 'beta'>) => plan.pro && !plan.beta
 
 const PREVIEW = 'q.planPreview'   // "free": mostra l'app come la vedrebbe chi non ha Pro (per provare la schermata di Pro)
 export const previewFree = () => local.get(PREVIEW) === 'free'
@@ -45,6 +48,7 @@ export function usePlan(): Plan {
 export const askUpgrade = () => navigate({ tab: 'profile', page: 'plan' })
 
 async function billing(body: Record<string, unknown>): Promise<{ url?: string; error?: string; configured?: boolean; test?: boolean }> {
+  if (ENV.name === 'alpha') throw new Error('not configured')
   if (!supabase) throw new Error('offline')
   const { data, error } = await supabase.functions.invoke('billing', { body })
   if (error) {

@@ -37,7 +37,7 @@ export function DocumentsPage({ today }: { today: string }) {
   const isNew = edit && !events.some(e => e.id === edit.id)
 
   const sheets = <>
-    <Sheet open={!!current} onClose={() => setOpen(null)}>
+    <Sheet open={!!current} onClose={() => setOpen(null)} label={current?.title}>
       {current && <DocDetail doc={current} status={status(current)} onEdit={() => { setEdit(current); setOpen(null) }}
         onRenew={d => { save(renewDoc(current, d)); setOpen(null) }} />}
     </Sheet>

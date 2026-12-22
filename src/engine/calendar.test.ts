@@ -28,6 +28,18 @@ describe('calendario: quando cade un evento', () => {
     expect(nextOccurrence(rata, '2026-12-11')).toBeNull()
     expect(remainingCount(ev({}), '2026-10-16')).toBeNull()
   })
+  it('conta tutte le 480 rate del mutuo anche oltre il limite di visualizzazione', () => {
+    const loan = ev({ kind: 'mortgage', until: '2065-12-31' })
+    expect(remainingCount(loan, loan.date)).toBe(480)
+    expect(remainingCount(loan, '2026-02-28')).toBe(479)
+    expect(remainingCount(loan, '2026-03-01')).toBe(478)
+    expect(remainingCount({ ...loan, until: '2065-12-30' }, loan.date)).toBe(479)
+  })
+  it('trova la prossima scadenza anche quando la frequenza supera cinque anni', () => {
+    const renewal = ev({ date: '2024-02-29', repeat: { every: 10, unit: 'year' } })
+    expect(nextOccurrence(renewal, '2025-01-01')).toBe('2034-02-28')
+    expect(nextOccurrence({ ...renewal, until: '2034-02-27' }, '2025-01-01')).toBeNull()
+  })
   it('una ripetizione partita anni fa resta veloce e precisa', () => {
     // l'8 maggio 2001 era un martedì: ogni martedì
     expect(occurrences(ev({ date: '2001-05-08', repeat: { every: 1, unit: 'week' } }), '2026-10-01', '2026-10-15')).toEqual(['2026-10-06', '2026-10-13'])
@@ -72,8 +84,9 @@ describe('riepilogo del mese nel calendario', () => {
     const pay = ev({ id: 's', kind: 'salary', title: 'Stipendio', amount: 1500, date: '2026-10-27' })
     const note = ev({ id: 'n', kind: 'reminder', title: 'Disdire', amount: null, date: '2026-10-05' })
     const s = periodSummary(agenda([rent, bill, gym, pac, pay, note], '2026-10-01', '2026-10-31'), '2026-10-15')
-    // la palestra è passata: pagata come nel budget; la luce va seguita finché non è fatta: in ritardo
-    expect(s).toMatchObject({ income: 1500, out: 590, paid: 430, toPay: 160, overdue: 60, heavy: ['2026-10-01', '2026-10-20'] })
+    // già pagato solo l'affitto segnato come fatto; palestra e luce hanno la data passata ma nessuna conferma (P2-003):
+    // restano da pagare, «da confermare»; la luce va seguita finché non è fatta: in ritardo
+    expect(s).toMatchObject({ income: 1500, out: 590, paid: 400, toPay: 190, toConfirm: 90, overdue: 60, heavy: ['2026-10-01', '2026-10-20'] })
     expect(s.load['2026-10-10']).toBe(60)
     expect([rent, pac, pay, note].map(e => toneOf(e.kind))).toEqual(['out', 'save', 'in', 'note'])
   })

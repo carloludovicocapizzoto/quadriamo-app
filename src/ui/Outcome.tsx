@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { Money } from './kit/Money'
 import { useI18n } from '../i18n/core'
+import { Money } from './kit/Money'
 
 /**
  * Il protagonista di Mese e Anno: un importo grande (rosso se è uno sforamento), una frase che dice cos'è,
