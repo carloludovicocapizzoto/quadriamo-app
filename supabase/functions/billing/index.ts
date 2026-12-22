@@ -1,6 +1,11 @@
 // Supabase Edge Function "billing": abbonamento Pro con Stripe (prima in modalità di prova).
 // - POST {action: "checkout", interval: "month" | "year"} con l'accesso dell'utente -> indirizzo della pagina di pagamento di Stripe
 // - POST {action: "portal"} con l'accesso dell'utente -> indirizzo della pagina Stripe per gestire o disdire l'abbonamento
+// - POST {action: "cancel"} con l'accesso dell'utente -> chiude subito l'abbonamento (prima di eliminare l'account:
+//   senza account non si potrebbe più disdire). Il cliente resta su Stripe per le ricevute che la legge fiscale chiede di tenere.
+// - POST {action: "withdrawInfo"} / {action: "withdraw"} con l'accesso dell'utente -> diritto di recesso (art. 52 Codice
+//   del consumo, pulsante di recesso della direttiva UE 2023/2673): entro 14 giorni dalla sottoscrizione l'abbonamento
+//   si chiude subito e ogni pagamento fatto in quei 14 giorni viene rimborsato per intero (nota di credito + rimborso).
 // - POST {action: "status"} -> dice se Stripe è configurato (per la pagina Configurazione e per l'app)
 // - POST da Stripe (intestazione stripe-signature) -> aggiorna la tabella subscriptions
 // Segreti (Edge Functions -> Secrets): STRIPE_SECRET_KEY (sk_test_...), STRIPE_WEBHOOK_SECRET (whsec_...),
@@ -10,6 +15,7 @@ import Stripe from 'npm:stripe@17.7.0'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const APP_URL = 'https://carloludovicocapizzoto.github.io/quadriamo-app/app/'
+const WITHDRAW_DAYS = 14
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, stripe-signature',
@@ -76,6 +82,34 @@ async function handle(req: Request): Promise<Response> {
       cancel_url: `${APP_URL}?pro=cancel`,
     })
     return json({ url: session.url })
+  }
+  if (action === 'withdrawInfo' || action === 'withdraw') {
+    const { data: row2 } = await admin.from('subscriptions').select('status, stripe_subscription_id').eq('user_id', user.id).maybeSingle()
+    if (!row2?.stripe_subscription_id || ['canceled', 'incomplete_expired'].includes(row2.status)) return json({ eligible: false })
+    const sub = await stripe.subscriptions.retrieve(row2.stripe_subscription_id)
+    // il giorno della sottoscrizione non si conta e il termine vale fino alla fine dell'ultimo giorno (ora italiana, +2h
+    // al massimo da UTC: nel dubbio il termine è più lungo di un'ora o due, mai più corto)
+    const until = ((Math.floor((sub.start_date + 7200) / 86400) + WITHDRAW_DAYS + 1) * 86400 - 1) * 1000
+    if (Date.now() > until) return json({ eligible: false, until: new Date(until).toISOString() })
+    if (action === 'withdrawInfo') return json({ eligible: true, until: new Date(until).toISOString() })
+    // prima il rimborso, poi la chiusura: se il rimborso non riesce l'abbonamento resta e si può riprovare
+    const invoices = await stripe.invoices.list({ subscription: sub.id, status: 'paid', created: { gte: sub.start_date }, limit: 20 })
+    let refunded = 0, currency = 'eur'
+    for (const inv of invoices.data) {
+      const left = inv.amount_paid - (inv.post_payment_credit_notes_amount ?? 0)
+      if (left <= 0) continue
+      await stripe.creditNotes.create({ invoice: inv.id, amount: left, refund_amount: left, reason: 'order_change', memo: 'Recesso (art. 52 Codice del consumo)' })
+      refunded += left; currency = inv.currency
+    }
+    await stripe.subscriptions.cancel(sub.id)
+    await admin.from('subscriptions').update({ status: 'canceled', cancel_at_period_end: false, updated_at: new Date().toISOString() }).eq('user_id', user.id)
+    return json({ ok: true, refunded: refunded / 100, currency: currency.toUpperCase() })
+  }
+  if (action === 'cancel') {
+    const { data: sub } = await admin.from('subscriptions').select('status, stripe_subscription_id').eq('user_id', user.id).maybeSingle()
+    if (!sub?.stripe_subscription_id || ['canceled', 'incomplete_expired'].includes(sub.status)) return json({ ok: true, none: true })
+    await stripe.subscriptions.cancel(sub.stripe_subscription_id)
+    return json({ ok: true })
   }
   if (action === 'portal') {
     if (!row?.stripe_customer_id) return json({ error: 'no subscription' }, 404)

@@ -14,6 +14,7 @@ import { saveNames } from './profile'
 import { scopeFor } from './scopeFor'
 import { leaveScope } from './leaveScope'
 import { authCommand, closeLocalSession } from './authCommand'
+import { closeSubscription } from './closeSubscription'
 import { observeSession } from './observeSession'
 import { cachedOfflineSession, storedAuthSession } from './offlineSession'
 import { useI18n } from '../i18n/core'
@@ -193,9 +194,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const { error } = await authCommand(lease, auth => auth.signOut({ scope: 'others' }))
       if (error) throw error
     },
+    // solo per chi ha già un account: si crea dalla registrazione, dove si accettano i termini e si dichiara l'età
     sendCode: async email => {
       lease.assert()
-      const { error } = await authCommand(lease, auth => auth.signInWithOtp({ email, options: { emailRedirectTo: appUrl, shouldCreateUser: ENV.name !== 'alpha' } }))
+      const { error } = await authCommand(lease, auth => auth.signInWithOtp({ email, options: { emailRedirectTo: appUrl, shouldCreateUser: false } }))
       if (error) throw error
     },
     verifyCode: async (email, code) => {
@@ -215,6 +217,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (ENV.name === 'alpha') throw new Error('alpha account deletion requires assisted recovery review')
       const sb = scopedClient(guard)
       if (!sb) throw Error('no account')
+      // un abbonamento ancora attivo si chiude prima: dopo, senza account, non si potrebbe più disdire
+      await closeSubscription(sb)
+      guard.assert()
       if (user) await removeAvatar(user.id)
       guard.assert()
       const { error } = await sb.rpc('delete_my_account')

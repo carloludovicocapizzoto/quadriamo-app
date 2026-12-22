@@ -2,6 +2,7 @@
 import { LANGS, useI18n, type Lang } from '../i18n/core'
 import { NewsScreen } from '../ui/screens/NewsScreen'
 import { ENV } from '../env'
+import { LegalLinks } from '../ui/LegalLinks'
 
 const BASE = ENV.base
 
@@ -18,6 +19,7 @@ export function NewsPage() {
       </header>
       {/* Il sito dell'Alpha offre i consigli. Solo l'app autenticata legge le notizie dal gateway. */}
       <NewsScreen isolatedPreview={ENV.name === 'alpha'} onAction={() => { location.href = `${BASE}app/` }} />
+      <footer className="site-news-foot"><LegalLinks /></footer>
     </div>
   )
 }

@@ -10,7 +10,7 @@ vi.mock('../features', () => ({ cloudFeature: state.feature }))
 vi.mock('../env', () => ({ ENV: { name: 'alpha', release: '0.21.0', supabase: { url: 'https://local.invalid', key: 'synthetic' } } }))
 vi.mock('../store/scope', () => ({ currentScope: () => state.lease, onScopeChange: () => () => undefined }))
 vi.mock('../app/diagnostics', () => ({ onNote: (fn: (entry: { kind: string; what: string }) => void) => state.notes.push(fn), route: () => '#/' }))
-vi.mock('./device', () => ({ deviceId: () => 'synthetic-device', isStandalone: () => false, platform: () => 'desktop', statsConsent: () => 'yes', uuid: () => 'synthetic-session' }))
+vi.mock('./device', () => ({ statsId: () => 'synthetic-stats', onStatsConsent: () => undefined, isStandalone: () => false, platform: () => 'desktop', statsConsent: () => 'yes', uuid: () => 'synthetic-session' }))
 
 import { watchSessions } from './sessions'
 

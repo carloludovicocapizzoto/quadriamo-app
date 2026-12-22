@@ -89,7 +89,7 @@ export function useReminderSync(settings: Settings, goals: Goal[] | undefined, g
   }, [events, goals, notify, currency, lang, demo])
 }
 
-/** Statistiche anonime (solo con consenso): una fotografia al giorno con soli conteggi. Restituisce l'invio manuale. */
+/** Statistiche d'uso (solo con consenso): una fotografia al giorno con soli conteggi. Restituisce l'invio manuale. */
 export function useDailyPing(data: AppData | null, loaded: boolean, signedIn: boolean, today: string, lang: string) {
   const ping = (yes = statsConsent() === 'yes') => {
     if (!yes || !data || data.demo || !firstOpenToday(today)) return

@@ -1,5 +1,17 @@
 # Handoff — integrazione Carlo 0.21.0 con Alpha
 
+## Integrazione con main del 22 dicembre 2026
+
+Ramo `claude/integrazione-alpha-main`: unisce `codex/alpha-finitura` (`144e37e`) e `main` (`9ce3af1`).
+
+**Non unire questo ramo in `main` finché il database storico non è pronto.** Ogni push su `main` pubblica GitHub Pages, che usa il database storico. Lì, il 22 dicembre 2026, non esiste nessuna funzione `qsync_*` (controllo in sola lettura), mentre questo client legge e scrive solo con `qsync_read` e `qsync_write_v2`: gli account esistenti non si sincronizzerebbero più. La 0032 non è la soluzione, perché rifiuta un database con account. Serve prima decidere se `main` passa al progetto Alpha o se si scrive una migrazione apposta per gli account storici.
+
+- **Migrazioni.** Resta `0030_privacy_retention.sql` di `main`. Le copie della sincronizzazione sono ora `0031_revisioned_sync.sql` e `0032_alpha_clean_start_sync_limits.sql`, identiche alle `20261020000200` e `20261020000300` già eseguite sull'Alpha, che non sono state toccate. Nel database storico mancano anche 0029 e 0030.
+- **Accesso.** Il codice via email vale solo per chi ha già un account, in ogni ambiente (`SessionProvider.tsx`).
+- **Eliminazione dell'account.** `closeSubscription.ts` chiude prima l'abbonamento Pro. Se la lettura o la chiusura falliscono, l'account non viene eliminato. Nell'Alpha l'eliminazione resta bloccata come prima.
+- **Cookie policy.** Aggiunte le chiavi dell'Alpha, i nomi composti (`q.v2/…`, `q.auth.v1/…`, `quadriamo.data.v2/…`) e `q.importColumns.v1`, che il test non intercettava. Il BroadcastChannel e il blocco tra schede sono esclusi perché non salvano niente.
+- **Prove.** Lint e TypeScript, 1.201 test, 100 passi web, 53 passi Alpha, piano mensile con Notizie e barra di navigazione. I passi web sono 100 anche su `144e37e` nello stesso Mac: il 101º è condizionale.
+
 ## Ripresa del 21 dicembre 2026
 
 Il riferimento da integrare è `origin/codex/alpha-finitura`. Comprende `7ccc0ff` di Carlo, il pacchetto Android Alpha di `b854316` e la correzione del passo 45 in [`601e271`](https://github.com/carloludovicocapizzoto/quadriamo-app/commit/601e2716e4ef70790d4fd2168c51094e68ae22f3). La correzione Sheet `176a62d` è già inclusa. Le note di consegna precedenti sono conservate in fondo come storico.

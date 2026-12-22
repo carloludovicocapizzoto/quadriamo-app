@@ -164,7 +164,7 @@ await step(A1, 'quando va tutto bene nessun pannello tecnico in cima, nessuna ri
 await step(A1, 'il pannello della sincronizzazione è in Profilo → Esporta e importa', () => A1.js(`location.hash = '#/profile/data'`),
   `/revisione cloud \\d+/.test(document.querySelector('[data-testid=cloud-status]')?.innerText ?? '')`)
 await step(A1, 'il Profilo non mostra Budget comune, statistiche d\'uso e invito', () => A1.js(`location.hash = '#/profile'`),
-  `/Esporta e importa/.test(document.body.innerText) && !/Budget comune|Statistiche d’uso anonime|Invita un amico/.test(document.body.innerText)`)
+  `/Esporta e importa/.test(document.body.innerText) && !/Budget comune|Statistiche d’uso|Invita un amico/.test(document.body.innerText)`)
 await step(A1, 'il Budget comune aperto da un vecchio link dice che non è ancora disponibile', () => A1.js(`location.hash = '#/profile/shared'`),
   `/Non ancora disponibile in questa Alpha/.test(document.body.innerText) && !/Scopri Pro/.test(document.body.innerText)`)
 await step(A1, 'Notizie: spiega che non sono attive e mostra i consigli', () => A1.js(`location.hash = '#/news'`),

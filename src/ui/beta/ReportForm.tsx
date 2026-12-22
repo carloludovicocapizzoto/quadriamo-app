@@ -6,6 +6,7 @@ import { useI18n } from '../../i18n/core'
 import { useSync } from '../../sync/context'
 import { Icon } from '../Icon'
 import { tap } from '../kit/motion'
+import { PrivacyNote } from '../LegalLinks'
 
 export function ReportForm() {
   const { t } = useI18n()
@@ -75,6 +76,7 @@ export function ReportForm() {
       {state === 'error' && <p className="small bad-text">{t('rep.error')}</p>}
       <button className="btn primary wide" disabled={state === 'sending' || message.trim().length < 3} onClick={() => void send()}>
         {state === 'sending' ? t('rep.sending') : t('rep.send')}</button>
+      <PrivacyNote />
     </section>
   )
 }

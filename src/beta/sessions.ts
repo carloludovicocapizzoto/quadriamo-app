@@ -1,4 +1,4 @@
-// Statistiche d'uso per sessione (tabella usage_sessions, migrazione 0025), SOLO con il consenso alle statistiche anonime.
+// Statistiche d'uso per sessione (tabella usage_sessions, migrazione 0025), SOLO con il consenso alle statistiche.
 // Si ricavano dal diario tecnico (app/diagnostics.ts): secondi per schermata, percorso tra le schermate, quante volte
 // ogni tipo di azione, rallentamenti, errori, l'ultima schermata prima di uscire. Mai importi, testi o nomi.
 // Una sola richiesta quando l'app va in secondo piano: niente traffico mentre la si usa. Dopo 30 minuti fuori
@@ -7,7 +7,7 @@ import { currentScope, onScopeChange } from '../store/scope'
 import { ENV } from '../env'
 import { cloudFeature } from '../features'
 import { onNote, route } from '../app/diagnostics'
-import { deviceId, isStandalone, platform, statsConsent, uuid } from './device'
+import { isStandalone, onStatsConsent, platform, statsConsent, statsId, uuid } from './device'
 
 const IDLE_MS = 30 * 60e3
 const MAX_PATH = 30
@@ -36,15 +36,16 @@ function flush() {
       method: 'POST', keepalive: true, signal: lease.signal,
       headers: { apikey: sb.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
       body: JSON.stringify({
-        session_id: session, device_id: deviceId(), seconds,
+        session_id: session, device_id: statsId(), seconds,
         screens: Object.fromEntries(Object.entries(screens).map(([k, v]) => [k, Math.round(v)])),
         path, actions, slow, errors, last_screen: here,
         env: ENV.name, version: ENV.release, platform: platform(), installed: isStandalone(),
       }),
     }).catch(() => undefined)
   }
-  screens = {}; path = [here]; actions = {}; slow = 0; errors = 0
+  reset()
 }
+function reset() { screens = {}; path = [here]; actions = {}; slow = 0; errors = 0 }
 
 /** Una volta, all'avvio. */
 export function watchSessions() {
@@ -55,6 +56,8 @@ export function watchSessions() {
     else if (e.kind === 'slow') slow++
     else if (e.kind === 'error') errors++
   })
+  // una risposta nuova = si riparte da zero: quello che è successo prima del sì non si manda
+  onStatsConsent(() => { reset(); session = uuid(); since = started = performance.now() })
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); flush(); return }
     if (Date.now() - hiddenAt > IDLE_MS) session = uuid()

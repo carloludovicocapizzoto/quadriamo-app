@@ -16,7 +16,7 @@ installDepth()
 applyPrefs()   // tema, movimento e testo prima del primo disegno: niente lampo di colore
 watchDiagnostics()  // diario tecnico in memoria: schermate, azioni, rallentamenti
 watchErrors()       // gli errori sui telefoni degli utenti arrivano all'area admin, con il diario
-watchSessions()     // come si usa l'app, solo con il consenso alle statistiche anonime
+watchSessions()     // come si usa l'app, solo con il consenso alle statistiche d'uso
 watchUpdates()      // versioni nuove appena l'app torna in primo piano
 watchInputMode()    // tastiera o tocco: il contorno del fuoco si vede con la tastiera, anche su iPad
 // la lingua prima del primo disegno: solo quella in uso, già in memoria dalla seconda apertura

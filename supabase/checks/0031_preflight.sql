@@ -1,4 +1,4 @@
--- Read-only inventory. Review the results before authorizing migration 0030.
+-- Read-only inventory. Review the results before authorizing migration 0031.
 -- This file does not establish that external services or dynamically generated SQL are safe.
 begin transaction read only;
 select current_user as operator, current_database() as database;

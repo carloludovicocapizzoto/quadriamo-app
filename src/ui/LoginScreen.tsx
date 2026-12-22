@@ -99,7 +99,7 @@ function SignInOrUp() {
   const sendLink = (e: FormEvent) => {
     e.preventDefault()
     if (!EMAIL.test(em)) { bad(t('sync.errEmail')); return }
-    void run(async () => { await sync.sendCode(em); setCodeSent(true) }, () => t('sync.errSend'))
+    void run(async () => { await sync.sendCode(em); setCodeSent(true) }, e => (e.code === 'otp_disabled' ? t('auth.errNoAccount') : t('sync.errSend')))
   }
   const verify = (e: FormEvent) => { e.preventDefault(); void run(() => sync.verifyCode(em, code.trim()), () => t('sync.errCode')) }
   // il cursore si sposta da solo solo dal secondo passaggio: all'apertura la pagina non scorre e la tastiera non si apre

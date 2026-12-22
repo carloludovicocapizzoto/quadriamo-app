@@ -1,17 +1,17 @@
--- Read-only preflight for a new Alpha project immediately before migration 0031.
--- Run after the reviewed 0030 revisioned-sync base and before creating/inviting users.
+-- Read-only preflight for a new Alpha project immediately before migration 0032.
+-- Run after the reviewed 0031 revisioned-sync base and before creating/inviting users.
 begin transaction read only;
 select current_user as operator,current_database() as database;
 do $$
 begin
  if current_user <> 'postgres' then
-  raise exception 'QSYNC_PREFLIGHT_FAILED: migration 0031 must run as postgres';
+  raise exception 'QSYNC_PREFLIGHT_FAILED: migration 0032 must run as postgres';
  end if;
  if to_regclass('public.user_data') is null or to_regclass('qsync_private.heads') is null
    or to_regclass('qsync_private.history') is null or to_regclass('qsync_private.receipts') is null
    or to_regprocedure('public.qsync_read()') is null
    or to_regprocedure('public.qsync_write(text,uuid,jsonb)') is null then
-  raise exception 'QSYNC_PREFLIGHT_FAILED: apply the reviewed 0030 revisioned-sync base first';
+  raise exception 'QSYNC_PREFLIGHT_FAILED: apply the reviewed 0031 revisioned-sync base first';
  end if;
  if exists(select 1 from auth.users) or exists(select 1 from public.user_data)
    or exists(select 1 from qsync_private.heads) or exists(select 1 from qsync_private.history)
@@ -23,7 +23,7 @@ begin
    or to_regprocedure('public.qsync_prune_expired(integer)') is not null
    or exists(select 1 from pg_trigger where tgrelid='auth.users'::regclass
       and tgname='qsync_alpha_provision_account' and not tgisinternal) then
-  raise exception 'QSYNC_PREFLIGHT_FAILED: migration 0031 is already present; inspect history';
+  raise exception 'QSYNC_PREFLIGHT_FAILED: migration 0032 is already present; inspect history';
  end if;
  if not exists(select 1 from pg_class c where c.oid='public.user_data'::regclass and c.relrowsecurity
    and pg_get_userbyid(c.relowner)='postgres') then

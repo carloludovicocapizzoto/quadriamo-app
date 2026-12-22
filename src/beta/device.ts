@@ -1,8 +1,9 @@
 // Identità anonima del dispositivo e preferenze della beta (solo nel browser; niente dati del budget).
 import { local } from '../storage'
-// stats: v2 dal 16/10/2026, quando le statistiche sono diventate per sessione (schermate, tempi, funzioni): il consenso
-// dato prima valeva solo per i conteggi, quindi si chiede di nuovo una volta
-const K = { device: 'quadriamo.device', stats: 'quadriamo.stats.v2', firstUse: 'quadriamo.firstUse',
+// stats: v3 dal 22/12/2026. Le statistiche hanno un codice tutto loro (statsId): quello del dispositivo sta anche nelle
+// notifiche e nelle segnalazioni, vicino all'account, e le renderebbe collegabili a una persona. Il testo della richiesta
+// è cambiato, quindi a chi aveva detto sì si chiede di nuovo una volta; chi aveva detto no resta no.
+const K = { device: 'quadriamo.device', stats: 'quadriamo.stats.v3', statsBefore: 'quadriamo.stats.v2', statsId: 'quadriamo.statsId', firstUse: 'quadriamo.firstUse',
             feedbackAt: 'quadriamo.feedbackAt', lastOpen: 'quadriamo.lastOpen' } as const
 
 /** Un codice casuale; anche sui browser che non hanno randomUUID (iOS prima della 15.4). */
@@ -15,9 +16,28 @@ export function deviceId(): string {
   return id
 }
 
-/** Consenso alle statistiche anonime: 'yes' | 'no' | null (non ancora chiesto). */
-export const statsConsent = () => local.get(K.stats) as 'yes' | 'no' | null
-export const setStatsConsent = (v: 'yes' | 'no') => local.set(K.stats, v)
+/** Consenso alle statistiche d'uso: 'yes' | 'no' | null (non ancora chiesto). */
+export function statsConsent(): 'yes' | 'no' | null {
+  const answer = local.json<{ answer?: unknown } | null>(K.stats, null)?.answer
+  if (answer === 'yes' || answer === 'no') return answer
+  return local.get(K.statsBefore) === 'no' ? 'no' : null
+}
+const consentListeners = new Set<() => void>()
+/** Avvisa quando la risposta cambia: quello che è successo prima di un sì non si invia. */
+export const onStatsConsent = (f: () => void) => { consentListeners.add(f) }
+/** Salva la risposta con data e ora. Un no cancella anche il codice delle statistiche. */
+export function setStatsConsent(answer: 'yes' | 'no') {
+  local.setJson(K.stats, { answer, at: new Date().toISOString() })
+  local.set(K.statsBefore, null)
+  if (answer === 'no') { local.set(K.statsId, null); local.set(K.lastOpen, null) }
+  consentListeners.forEach(f => f())
+}
+/** Il codice casuale delle sole statistiche: nasce al primo invio dopo il sì e non compare in nessun altro dato. */
+export function statsId(): string {
+  let id = local.get(K.statsId)
+  if (!id) { id = uuid(); local.set(K.statsId, id) }
+  return id
+}
 
 export function platform(): string {
   const ua = navigator.userAgent

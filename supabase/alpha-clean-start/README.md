@@ -7,8 +7,8 @@ The first five ordered migrations are the immutable Alpha bootstrap already appl
 | Migration | Purpose | Source |
 | --- | --- | --- |
 | `20261020000100_alpha_base.sql` | Read-only current document, personal profile trigger and read-only Free subscription view | New Alpha source |
-| `20261020000200_revisioned_sync.sql` | Revisioned CAS core | Byte-identical copy of `../migrations/0030_revisioned_sync.sql` |
-| `20261020000300_alpha_clean_start_sync_limits.sql` | Protected-from-birth accounts, document/quota checks, compact receipts and retention | Byte-identical copy of `../migrations/0031_alpha_clean_start_sync_limits.sql` |
+| `20261020000200_revisioned_sync.sql` | Revisioned CAS core | Byte-identical copy of `../migrations/0031_revisioned_sync.sql` |
+| `20261020000300_alpha_clean_start_sync_limits.sql` | Protected-from-birth accounts, document/quota checks, compact receipts and retention | Byte-identical copy of `../migrations/0032_alpha_clean_start_sync_limits.sql` |
 | `20261020000400_avatars.sql` | Private `avatars` bucket and per-account policies | Byte-identical copy of `../migrations/0017_avatars.sql` |
 | `20261020000500_alpha_data_api_gate.sql` | Signed direct-API admission, HTTP counters, hourly maintenance | New Alpha source |
 | `20261020000600_alpha_avatar_canonical_path.sql` | Incremental hardening: allow only `<authenticated-uid>/avatar.webp` in the existing private bucket; JPEG fallback remains supported by MIME type | Applied to Alpha on 2026-10-20 after explicit authorization |

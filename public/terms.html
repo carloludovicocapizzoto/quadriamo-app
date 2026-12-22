@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Termini d'uso · Quadriamo</title>
+  <title>Termini e condizioni · Quadriamo</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="ds/quadriamo.css">
   <link rel="stylesheet" href="pages.css">
@@ -15,150 +15,306 @@
     <nav class="langs" aria-label="Lingua / Language"><button data-set="it">Italiano</button><button data-set="en">English</button><button data-set="es">Español</button><button data-set="fr">Français</button></nav>
   </header>
 
+  <!-- BOZZA DA FAR RIVEDERE A UN PROFESSIONISTA (avvocato) prima dell'apertura al pubblico.
+       I dati del titolare tra [parentesi quadre] si compilano in public/owner.js; il foro in questa pagina. -->
   <!-- ===================== ITALIANO ===================== -->
   <section data-lang="it">
-    <h1>Termini d’uso</h1>
-    <p class="muted">Versione beta · ultimo aggiornamento: 16 ottobre 2026</p>
+    <h1>Termini e condizioni</h1>
+    <p class="draft"><b>Bozza da far rivedere a un professionista.</b> Questo testo descrive come funziona davvero il servizio, ma non è ancora stato controllato da un avvocato: i dati tra [parentesi quadre] vanno ancora compilati.</p>
+    <p class="muted">Versione 2.1 · ultimo aggiornamento: 22 dicembre 2026</p>
 
-    <h2>1. Il servizio</h2>
-    <p>Quadriamo è un’app per organizzare il budget personale con il metodo dei quattro bucket. È offerta da <span data-owner="name">[Nome e cognome]</span> (contatto: <span data-owner="email">[email di contatto]</span>). In questa fase è una <b>beta gratuita</b>: alcune funzioni possono cambiare, essere aggiunte o tolte.</p>
+    <h2>1. Chi offre il servizio</h2>
+    <p>Quadriamo è offerto da <span data-owner="name">[RAGIONE SOCIALE]</span>, sede: <span data-owner="address">[INDIRIZZO DELLA SEDE]</span>, P.IVA <span data-owner="vat">[PARTITA IVA]</span>, REA <span data-owner="rea">[NUMERO REA]</span>, PEC <span data-owner="pec">[PEC]</span>, email <span data-owner="email">[EMAIL DEL TITOLARE PER LA PRIVACY]</span> (di seguito «noi»). Usando Quadriamo accetti questi termini.</p>
 
-    <h2>2. Non è una consulenza finanziaria</h2>
-    <p>Quadriamo è uno strumento di calcolo e organizzazione. I suggerimenti (per esempio la regola 55-20-15-10, i cambi valuta, le proiezioni del PAC) sono indicativi e <b>non costituiscono consulenza finanziaria, fiscale o di investimento</b>. Le proiezioni non sono una promessa di risultati futuri. Le decisioni sui tuoi soldi restano tue.</p>
-
-    <h2>3. Il tuo account e i tuoi dati</h2>
+    <h2>2. Cosa offre Quadriamo</h2>
+    <p>Quadriamo è un’app per organizzare il budget personale: divide le entrate in quattro parti (regola 55/20/15/10, modificabile), mostra ogni giorno quanto puoi spendere, tiene calendario, abbonamenti, obiettivi, investimenti e budget comuni, e propone notizie da fonti esterne. Funziona nel browser e come app installata (PWA, Android, computer).</p>
     <ul>
-      <li>Per usare l’app serve un account gratuito (i dati di esempio si possono provare senza). Sei responsabile dell’accesso alla tua email.</li>
-      <li>I dati che inserisci sono tuoi. Puoi esportarli e cancellarli in qualsiasi momento.</li>
-      <li>Durante la beta <b>esporta ogni tanto un backup</b> (Profilo → Esporta e importa): anche se facciamo il possibile, non possiamo garantire l’assenza di errori o perdite di dati.</li>
+      <li><b>Free</b>: gratuito, senza limiti di tempo.</li>
+      <li><b>Pro</b>: a pagamento, aggiunge report e previsioni, investimenti e budget comune. <b>Durante la beta Pro è gratuito per tutti</b>: nessun addebito finché non attivi tu un abbonamento.</li>
+    </ul>
+    <p>Quadriamo è in beta: alcune funzioni possono cambiare, essere aggiunte o tolte. Se togliamo una funzione di Pro mentre hai un abbonamento attivo, vale il punto 9.</p>
+
+    <h2>3. Non è una consulenza finanziaria</h2>
+    <p>Quadriamo fa calcoli con regole fisse sui dati che inserisci tu. I numeri che mostra (quanto puoi spendere, previsioni, proiezioni dei piani di accumulo, cambi valuta) sono <b>indicativi</b> e non costituiscono consulenza finanziaria, fiscale, legale o di investimento. Le proiezioni non promettono risultati futuri. Le notizie vengono da fonti esterne: non le scriviamo noi e non ne rispondiamo. Le decisioni sui tuoi soldi restano tue.</p>
+
+    <h2>4. Account</h2>
+    <ul>
+      <li>Per usare l’app con i tuoi dati <b>serve un account</b>, gratuito. Senza account puoi guardare l’app con dati di esempio.</li>
+      <li>Per creare un account devi avere <b>almeno 14 anni</b> e dare dati veri. L’account è personale: custodisci la password e l’accesso alla tua email, e avvisaci se pensi che qualcuno li usi al posto tuo.</li>
+      <li>Puoi eliminare l’account in qualsiasi momento, gratis, da <b>Profilo → Elimina account e dati</b>. Cosa viene cancellato è scritto nella privacy policy.</li>
     </ul>
 
-    <h2>4. Uso corretto</h2>
-    <p>Non usare il servizio per attività illecite, per tentare di accedere a dati di altri o per sovraccaricarlo. Possiamo sospendere gli account che lo fanno.</p>
+    <h2>5. Prezzi e pagamento di Pro</h2>
+    <ul>
+      <li>Prezzi: <b>2,99 € al mese</b> oppure <b>24,99 € all’anno</b>, <b>IVA inclusa</b> ove dovuta. Il prezzo finale si vede sempre prima di pagare. Non ci sono costi di attivazione né costi nascosti.</li>
+      <li>Paghi con carta sulla pagina sicura di <b>Stripe</b>: noi non vediamo i dati della carta. Il contratto si conclude quando Stripe conferma il pagamento; la ricevuta arriva via email.</li>
+      <li>Puoi usare un codice promozionale, se ne hai uno, nella pagina di pagamento.</li>
+    </ul>
 
-    <h2>5. Disponibilità e responsabilità</h2>
-    <p>Il servizio è fornito "così com’è" e può avere interruzioni. Nei limiti consentiti dalla legge, non rispondiamo di danni indiretti derivanti dall’uso dell’app o dall’impossibilità di usarla. Restano salvi i diritti che la legge riconosce ai consumatori e la responsabilità per dolo o colpa grave.</p>
+    <h2>6. Rinnovo automatico e disdetta</h2>
+    <ul>
+      <li>L’abbonamento <b>si rinnova automaticamente</b> alla fine di ogni periodo (mese o anno), allo stesso prezzo, finché non lo disdici. La data del prossimo rinnovo è in <b>Profilo → Il tuo piano</b>.</li>
+      <li><b>Disdire è semplice</b>: <b>Profilo → Il tuo piano → Gestisci abbonamento</b>, poi «Annulla abbonamento». Pro resta attivo fino alla fine del periodo già pagato e poi non si rinnova. Nessuna penale.</li>
+      <li>Se cambiamo il prezzo, te lo diciamo almeno <b>30 giorni prima</b> del rinnovo in cui si applica: se non sei d’accordo puoi disdire prima, senza costi.</li>
+      <li>Se un pagamento non va a buon fine, Stripe può riprovare per qualche giorno; se non riesce, l’app torna a Free e i tuoi dati restano.</li>
+    </ul>
 
-    <h2>6. Proprietà intellettuale</h2>
-    <p>Il nome Quadriamo, la grafica e il software sono di <span data-owner="name">[Nome e cognome]</span>. Il codice è consultabile pubblicamente, ma salvo diversa indicazione <b>tutti i diritti sono riservati</b>: puoi usare l’app per te, non copiarla o rivenderla.</p>
+    <h2>7. Diritto di recesso</h2>
+    <p>Se sei un consumatore hai <b>14 giorni dalla sottoscrizione</b> per recedere dall’abbonamento senza dare motivi (art. 52 del Codice del consumo). Per farlo scrivi a <span data-owner="email">[EMAIL DEL TITOLARE PER LA PRIVACY]</span>; i dettagli, le eccezioni e il modulo tipo sono nella pagina <a href="recesso.html">Diritto di recesso</a>. Nell’app trovi anche il pulsante <b>Profilo → Il tuo piano → Recedi dal contratto</b>.</p>
 
-    <h2>7. Modifiche e chiusura</h2>
-    <p>Possiamo aggiornare questi termini; le modifiche importanti verranno segnalate nell’app. Puoi smettere di usare Quadriamo in qualsiasi momento ed eliminare l’account da Profilo → Elimina account e dati.</p>
+    <h2>8. Garanzia legale</h2>
+    <p>Per i servizi digitali hai la garanzia legale di conformità prevista dal Codice del consumo (artt. 135-octies e seguenti): se Pro non funziona come descritto, puoi chiederci di sistemarlo e, se non ci riusciamo in un tempo ragionevole, una riduzione del prezzo o il rimborso. Segnalacelo da <b>Profilo → Chiedi a Quadrino → Segnala un problema</b> o via email.</p>
 
-    <h2>8. Legge applicabile</h2>
-    <p>Si applica la legge italiana. Se sei un consumatore, è competente il foro del luogo in cui risiedi e restano valide le tutele inderogabili del tuo paese di residenza.</p>
+    <h2>9. Disponibilità, modifiche del servizio e chiusura</h2>
+    <ul>
+      <li>Facciamo il possibile perché Quadriamo funzioni sempre, ma possono esserci interruzioni (manutenzione, problemi dei fornitori, rete). Durante la beta esporta ogni tanto un backup (<b>Profilo → Esporta e importa</b>).</li>
+      <li>Se togliamo funzioni importanti di Pro, o chiudiamo il servizio, te lo diciamo almeno <b>30 giorni prima</b>: puoi esportare i tuoi dati, e ti rimborsiamo la parte già pagata e non goduta.</li>
+    </ul>
 
+    <h2>10. Uso corretto</h2>
+    <p>Non usare il servizio per attività illecite, per tentare di accedere a dati di altri, per sovraccaricarlo o per aggirarne le protezioni. In questi casi possiamo sospendere o chiudere l’account, dopo averti avvisato quando possibile. Se avevi Pro, ti rimborsiamo la parte non goduta, salvo abuso grave.</p>
+
+    <h2>11. Responsabilità</h2>
+    <p>Rispondiamo dei danni causati da dolo o colpa grave e di tutto ciò che la legge non permette di escludere. Negli altri casi non rispondiamo dei danni indiretti (per esempio decisioni prese sulla base dei calcoli dell’app) né dei dati persi su un dispositivo prima di essere sincronizzati. Restano sempre salvi i diritti che la legge riconosce ai consumatori.</p>
+
+    <h2>12. Proprietà intellettuale</h2>
+    <p>Il nome Quadriamo, Quadrino, la grafica e il software sono di <span data-owner="name">[RAGIONE SOCIALE]</span>. Il codice è consultabile pubblicamente, ma salvo diversa indicazione <b>tutti i diritti sono riservati</b>: puoi usare l’app per te, non copiarla né rivenderla. Le librerie di terze parti hanno le loro licenze, elencate in <b>Profilo → Licenze open source</b>.</p>
+
+    <h2>13. Modifiche di questi termini</h2>
+    <p>Possiamo aggiornare questi termini, per esempio per nuove funzioni o nuove leggi. In cima trovi sempre la versione e la data. Le modifiche importanti te le segnaliamo nell’app (e via email) almeno <b>30 giorni prima</b> che valgano. Se non sei d’accordo puoi disdire Pro ed eliminare l’account prima di quella data, senza costi. Le modifiche non toccano i periodi già pagati.</p>
+
+    <h2>14. Legge applicabile, reclami e foro</h2>
+    <ul>
+      <li>Si applica la <b>legge italiana</b>. Se sei un consumatore residente in un altro Paese dell’UE, restano valide le tutele inderogabili del tuo Paese.</li>
+      <li>Per un reclamo scrivi a <span data-owner="email">[EMAIL DEL TITOLARE PER LA PRIVACY]</span>: rispondiamo entro 14 giorni. Puoi anche rivolgerti a un organismo di risoluzione alternativa delle controversie (ADR) per i consumatori.</li>
+      <li>Se sei un consumatore, è competente il <b>foro del luogo in cui risiedi</b> (art. 66-bis del Codice del consumo). Negli altri casi è competente il foro di <b>[CITTÀ DEL FORO]</b>.</li>
+    </ul>
     <p class="muted small">Vedi anche la <a href="privacy.html">privacy policy</a>.</p>
   </section>
-
   <!-- ===================== ENGLISH ===================== -->
   <section data-lang="en">
-    <h1>Terms of use</h1>
-    <p class="muted">Beta version · last updated: 16 October 2026</p>
+    <h1>Terms and conditions</h1>
+    <p class="draft"><b>Draft to be reviewed by a professional.</b> This text describes how the service really works, but a lawyer has not checked it yet: the details in [square brackets] still have to be filled in.</p>
+    <p class="muted">Version 2.1 · last updated: 22 December 2026</p>
 
-    <h2>1. The service</h2>
-    <p>Quadriamo is an app to organise your personal budget with the four-bucket method. It is offered by <span data-owner="name">[Full name]</span> (contact: <span data-owner="email">[contact email]</span>). At this stage it is a <b>free beta</b>: features may change, be added or removed.</p>
+    <h2>1. Who provides the service</h2>
+    <p>Quadriamo is provided by <span data-owner="name">[COMPANY NAME]</span>, registered office: <span data-owner="address">[REGISTERED ADDRESS]</span>, VAT no. <span data-owner="vat">[VAT NUMBER]</span>, REA <span data-owner="rea">[REA NUMBER]</span>, PEC <span data-owner="pec">[PEC]</span>, email <span data-owner="email">[CONTROLLER’S PRIVACY EMAIL]</span> (“we”). By using Quadriamo you accept these terms.</p>
 
-    <h2>2. Not financial advice</h2>
-    <p>Quadriamo is a calculation and organisation tool. Its suggestions (for example the 55-20-15-10 rule, exchange rates, PAC projections) are indicative and <b>do not constitute financial, tax or investment advice</b>. Projections are not a promise of future results. Decisions about your money remain yours.</p>
-
-    <h2>3. Your account and your data</h2>
+    <h2>2. What Quadriamo offers</h2>
+    <p>Quadriamo is an app to organise your personal budget: it splits income into four parts (the 55/20/15/10 rule, adjustable), shows every day how much you can spend, keeps a calendar, subscriptions, goals, investments and shared budgets, and offers news from external sources. It works in the browser and as an installed app (PWA, Android, computer).</p>
     <ul>
-      <li>You need a free account to use the app (sample data can be tried without one). You are responsible for access to your email.</li>
-      <li>The data you enter is yours. You can export and delete it at any time.</li>
-      <li>During the beta <b>export a backup now and then</b> (Profile → Export and import): we do our best, but we cannot guarantee there will be no errors or data loss.</li>
+      <li><b>Free</b>: free of charge, with no time limit.</li>
+      <li><b>Pro</b>: paid, adds reports and forecasts, investments and shared budgets. <b>During the beta Pro is free for everyone</b>: nothing is charged until you start a subscription yourself.</li>
+    </ul>
+    <p>Quadriamo is in beta: some features may change, be added or removed. If we remove a Pro feature while you have an active subscription, section 9 applies.</p>
+
+    <h2>3. Not financial advice</h2>
+    <p>Quadriamo makes calculations with fixed rules on the data you enter. The numbers it shows (how much you can spend, forecasts, savings plan projections, exchange rates) are <b>indicative</b> and are not financial, tax, legal or investment advice. Projections do not promise future results. News comes from external sources: we don’t write it and are not responsible for it. Decisions about your money remain yours.</p>
+
+    <h2>4. Account</h2>
+    <ul>
+      <li>To use the app with your own data <b>you need an account</b>, which is free. Without an account you can look around with sample data.</li>
+      <li>To create an account you must be <b>at least 14 years old</b> and give true details. The account is personal: keep your password and access to your email safe, and tell us if you think someone else is using them.</li>
+      <li>You can delete the account at any time, free of charge, in <b>Profile → Delete account and data</b>. What gets deleted is described in the privacy policy.</li>
     </ul>
 
-    <h2>4. Fair use</h2>
-    <p>Do not use the service for unlawful purposes, to try to access other people’s data or to overload it. We may suspend accounts that do.</p>
+    <h2>5. Pro prices and payment</h2>
+    <ul>
+      <li>Prices: <b>€2.99 per month</b> or <b>€24.99 per year</b>, <b>VAT included</b> where due. The final price is always shown before you pay. There are no activation fees and no hidden costs.</li>
+      <li>You pay by card on <b>Stripe</b>’s secure page: we don’t see your card details. The contract is concluded when Stripe confirms the payment; the receipt arrives by email.</li>
+      <li>You can use a promotion code, if you have one, on the payment page.</li>
+    </ul>
 
-    <h2>5. Availability and liability</h2>
-    <p>The service is provided "as is" and may have interruptions. To the extent permitted by law, we are not liable for indirect damages arising from the use of, or inability to use, the app. Consumer rights granted by law and liability for wilful misconduct or gross negligence are not affected.</p>
+    <h2>6. Automatic renewal and cancellation</h2>
+    <ul>
+      <li>The subscription <b>renews automatically</b> at the end of each period (month or year), at the same price, until you cancel it. The next renewal date is in <b>Profile → Your plan</b>.</li>
+      <li><b>Cancelling is easy</b>: <b>Profile → Your plan → Manage subscription</b>, then “Cancel subscription”. Pro stays active until the end of the period already paid and then does not renew. No penalty.</li>
+      <li>If we change the price, we tell you at least <b>30 days before</b> the renewal it applies to: if you don’t agree you can cancel before then, at no cost.</li>
+      <li>If a payment fails, Stripe may retry for a few days; if it doesn’t succeed, the app goes back to Free and your data stays.</li>
+    </ul>
 
-    <h2>6. Intellectual property</h2>
-    <p>The Quadriamo name, design and software belong to <span data-owner="name">[Full name]</span>. The code is publicly viewable but, unless stated otherwise, <b>all rights are reserved</b>: you may use the app for yourself, not copy or resell it.</p>
+    <h2>7. Right of withdrawal</h2>
+    <p>If you are a consumer you have <b>14 days from subscribing</b> to withdraw from the subscription without giving a reason (Art. 52 of the Italian Consumer Code). To do so write to <span data-owner="email">[CONTROLLER’S PRIVACY EMAIL]</span>; details, exceptions and the model form are on the <a href="recesso.html">Right of withdrawal</a> page. In the app there is also a <b>Profile → Your plan → Withdraw from the contract</b> button.</p>
 
-    <h2>7. Changes and termination</h2>
-    <p>We may update these terms; important changes will be announced in the app. You can stop using Quadriamo at any time and delete your account in Profile → Delete account and data.</p>
+    <h2>8. Legal guarantee</h2>
+    <p>For digital services you have the legal guarantee of conformity under the Italian Consumer Code (Art. 135-octies and following): if Pro doesn’t work as described, you can ask us to fix it and, if we can’t within a reasonable time, a price reduction or a refund. Tell us in <b>Profile → Ask Quadrino → Report a problem</b> or by email.</p>
 
-    <h2>8. Governing law</h2>
-    <p>Italian law applies. If you are a consumer, the courts of your place of residence are competent and the mandatory protections of your country of residence still apply.</p>
+    <h2>9. Availability, changes to the service and closure</h2>
+    <ul>
+      <li>We do our best to keep Quadriamo always working, but there may be interruptions (maintenance, provider problems, network). During the beta, export a backup now and then (<b>Profile → Export and import</b>).</li>
+      <li>If we remove important Pro features, or close the service, we tell you at least <b>30 days before</b>: you can export your data, and we refund the part already paid and not used.</li>
+    </ul>
 
+    <h2>10. Fair use</h2>
+    <p>Don’t use the service for unlawful activities, to try to access other people’s data, to overload it or to get around its protections. In these cases we may suspend or close the account, after warning you where possible. If you had Pro, we refund the unused part, except in case of serious abuse.</p>
+
+    <h2>11. Liability</h2>
+    <p>We are liable for damage caused by wilful misconduct or gross negligence and for anything the law does not allow us to exclude. Otherwise we are not liable for indirect damage (for example decisions taken on the basis of the app’s calculations) or for data lost on a device before being synced. The rights the law grants consumers always remain.</p>
+
+    <h2>12. Intellectual property</h2>
+    <p>The Quadriamo name, Quadrino, the design and the software belong to <span data-owner="name">[COMPANY NAME]</span>. The code is publicly viewable but, unless stated otherwise, <b>all rights are reserved</b>: you may use the app for yourself, not copy or resell it. Third-party libraries have their own licences, listed in <b>Profile → Open source licences</b>.</p>
+
+    <h2>13. Changes to these terms</h2>
+    <p>We may update these terms, for example for new features or new laws. The version and date are always at the top. We announce important changes in the app (and by email) at least <b>30 days before</b> they take effect. If you don’t agree you can cancel Pro and delete the account before that date, at no cost. Changes do not affect periods already paid.</p>
+
+    <h2>14. Governing law, complaints and jurisdiction</h2>
+    <ul>
+      <li><b>Italian law</b> applies. If you are a consumer living in another EU country, the mandatory protections of your country still apply.</li>
+      <li>For a complaint write to <span data-owner="email">[CONTROLLER’S PRIVACY EMAIL]</span>: we reply within 14 days. You can also turn to an alternative dispute resolution (ADR) body for consumers.</li>
+      <li>If you are a consumer, the <b>courts of the place where you live</b> have jurisdiction (Art. 66-bis of the Italian Consumer Code). Otherwise the courts of <b>[COURT CITY]</b> have jurisdiction.</li>
+    </ul>
     <p class="muted small">See also the <a href="privacy.html">privacy policy</a>.</p>
   </section>
   <!-- ===================== FRANÇAIS ===================== -->
   <section data-lang="fr">
-    <h1>Conditions d’utilisation</h1>
-    <p class="muted">Version bêta · dernière mise à jour : 16 octobre 2026</p>
+    <h1>Conditions générales</h1>
+    <p class="draft"><b>Projet à faire relire par un professionnel.</b> Ce texte décrit le fonctionnement réel du service, mais aucun avocat ne l’a encore vérifié : les informations entre [crochets] restent à compléter.</p>
+    <p class="muted">Version 2.1 · dernière mise à jour : 22 décembre 2026</p>
 
-    <h2>1. Le service</h2>
-    <p>Quadriamo est une app pour organiser votre budget personnel avec la méthode des quatre parts. Elle est proposée par <span data-owner="name">[Prénom et nom]</span> (contact : <span data-owner="email">[e-mail de contact]</span>). À ce stade, c’est une <b>bêta gratuite</b> : certaines fonctions peuvent changer, être ajoutées ou retirées.</p>
+    <h2>1. Qui fournit le service</h2>
+    <p>Quadriamo est fourni par <span data-owner="name">[RAISON SOCIALE]</span>, siège : <span data-owner="address">[ADRESSE DU SIÈGE]</span>, n° de TVA <span data-owner="vat">[NUMÉRO DE TVA]</span>, REA <span data-owner="rea">[NUMÉRO REA]</span>, PEC <span data-owner="pec">[PEC]</span>, e-mail <span data-owner="email">[E-MAIL DU RESPONSABLE POUR LA CONFIDENTIALITÉ]</span> (« nous »). En utilisant Quadriamo, vous acceptez ces conditions.</p>
 
-    <h2>2. Ce n’est pas un conseil financier</h2>
-    <p>Quadriamo est un outil de calcul et d’organisation. Ses suggestions (par exemple la règle 55-20-15-10, les taux de change, les projections d’un plan d’investissement programmé) sont indicatives et <b>ne constituent pas un conseil financier, fiscal ou en investissement</b>. Les projections ne sont pas une promesse de résultats futurs. Les décisions sur votre argent restent les vôtres.</p>
-
-    <h2>3. Votre compte et vos données</h2>
+    <h2>2. Ce que propose Quadriamo</h2>
+    <p>Quadriamo est une app pour organiser votre budget personnel : elle répartit les revenus en quatre parts (règle 55/20/15/10, modifiable), montre chaque jour combien vous pouvez dépenser, gère calendrier, abonnements, objectifs, investissements et budgets communs, et propose des actualités de sources externes. Elle fonctionne dans le navigateur et comme app installée (PWA, Android, ordinateur).</p>
     <ul>
-      <li>Un compte gratuit est nécessaire pour utiliser l’app (les données d’exemple peuvent être essayées sans compte). Vous êtes responsable de l’accès à votre e-mail.</li>
-      <li>Les données que vous saisissez sont à vous. Vous pouvez les exporter et les supprimer à tout moment.</li>
-      <li>Pendant la bêta, <b>exportez une sauvegarde de temps en temps</b> (Profil → Exporter et importer) : nous faisons de notre mieux, mais nous ne pouvons pas garantir l’absence d’erreurs ou de pertes de données.</li>
+      <li><b>Free</b> : gratuit, sans limite de durée.</li>
+      <li><b>Pro</b> : payant, ajoute rapports et prévisions, investissements et budget commun. <b>Pendant la bêta, Pro est gratuit pour tous</b> : rien n’est prélevé tant que vous ne souscrivez pas vous-même un abonnement.</li>
+    </ul>
+    <p>Quadriamo est en bêta : certaines fonctions peuvent changer, être ajoutées ou retirées. Si nous retirons une fonction Pro pendant que vous avez un abonnement actif, le point 9 s’applique.</p>
+
+    <h2>3. Ce n’est pas un conseil financier</h2>
+    <p>Quadriamo fait des calculs avec des règles fixes sur les données que vous saisissez. Les chiffres affichés (combien vous pouvez dépenser, prévisions, projections des plans d’épargne, taux de change) sont <b>indicatifs</b> et ne constituent pas un conseil financier, fiscal, juridique ou en investissement. Les projections ne promettent pas de résultats futurs. Les actualités viennent de sources externes : nous ne les écrivons pas et n’en répondons pas. Les décisions sur votre argent restent les vôtres.</p>
+
+    <h2>4. Compte</h2>
+    <ul>
+      <li>Pour utiliser l’app avec vos données, <b>il faut un compte</b>, gratuit. Sans compte, vous pouvez découvrir l’app avec des données d’exemple.</li>
+      <li>Pour créer un compte vous devez avoir <b>au moins 14 ans</b> et donner des informations exactes. Le compte est personnel : protégez votre mot de passe et l’accès à votre e-mail, et prévenez-nous si vous pensez que quelqu’un les utilise à votre place.</li>
+      <li>Vous pouvez supprimer le compte à tout moment, gratuitement, dans <b>Profil → Supprimer le compte et les données</b>. Ce qui est effacé est décrit dans la politique de confidentialité.</li>
     </ul>
 
-    <h2>4. Usage correct</h2>
-    <p>N’utilisez pas le service à des fins illicites, pour tenter d’accéder aux données d’autres personnes ou pour le surcharger. Nous pouvons suspendre les comptes qui le font.</p>
+    <h2>5. Prix et paiement de Pro</h2>
+    <ul>
+      <li>Prix : <b>2,99 € par mois</b> ou <b>24,99 € par an</b>, <b>TVA comprise</b> lorsqu’elle est due. Le prix final est toujours affiché avant de payer. Pas de frais d’activation ni de frais cachés.</li>
+      <li>Vous payez par carte sur la page sécurisée de <b>Stripe</b> : nous ne voyons pas les données de la carte. Le contrat est conclu quand Stripe confirme le paiement ; le reçu arrive par e-mail.</li>
+      <li>Vous pouvez utiliser un code promotionnel, si vous en avez un, sur la page de paiement.</li>
+    </ul>
 
-    <h2>5. Disponibilité et responsabilité</h2>
-    <p>Le service est fourni « tel quel » et peut connaître des interruptions. Dans les limites permises par la loi, nous ne sommes pas responsables des dommages indirects liés à l’utilisation de l’app ou à l’impossibilité de l’utiliser. Les droits que la loi reconnaît aux consommateurs et la responsabilité en cas de faute intentionnelle ou de faute lourde ne sont pas concernés.</p>
+    <h2>6. Renouvellement automatique et résiliation</h2>
+    <ul>
+      <li>L’abonnement <b>se renouvelle automatiquement</b> à la fin de chaque période (mois ou année), au même prix, jusqu’à ce que vous le résiliiez. La date du prochain renouvellement est dans <b>Profil → Votre formule</b>.</li>
+      <li><b>Résilier est simple</b> : <b>Profil → Votre formule → Gérer l’abonnement</b>, puis « Annuler l’abonnement ». Pro reste actif jusqu’à la fin de la période déjà payée, puis ne se renouvelle pas. Aucune pénalité.</li>
+      <li>Si nous changeons le prix, nous vous prévenons au moins <b>30 jours avant</b> le renouvellement concerné : si vous n’êtes pas d’accord, vous pouvez résilier avant, sans frais.</li>
+      <li>Si un paiement échoue, Stripe peut réessayer pendant quelques jours ; en cas d’échec, l’app repasse en Free et vos données restent.</li>
+    </ul>
 
-    <h2>6. Propriété intellectuelle</h2>
-    <p>Le nom Quadriamo, le design et le logiciel appartiennent à <span data-owner="name">[Prénom et nom]</span>. Le code est consultable publiquement mais, sauf indication contraire, <b>tous les droits sont réservés</b> : vous pouvez utiliser l’app pour vous-même, pas la copier ni la revendre.</p>
+    <h2>7. Droit de rétractation</h2>
+    <p>Si vous êtes un consommateur, vous disposez de <b>14 jours à compter de la souscription</b> pour vous rétracter de l’abonnement sans donner de motif (art. 52 du Code italien de la consommation). Pour cela, écrivez à <span data-owner="email">[E-MAIL DU RESPONSABLE POUR LA CONFIDENTIALITÉ]</span> ; les détails, les exceptions et le formulaire type sont sur la page <a href="recesso.html">Droit de rétractation</a>. Dans l’app, il y a aussi le bouton <b>Profil → Votre formule → Se rétracter du contrat</b>.</p>
 
-    <h2>7. Modifications et fin du service</h2>
-    <p>Nous pouvons mettre à jour ces conditions ; les changements importants seront signalés dans l’app. Vous pouvez arrêter d’utiliser Quadriamo à tout moment et supprimer votre compte dans Profil → Supprimer le compte et les données.</p>
+    <h2>8. Garantie légale</h2>
+    <p>Pour les services numériques, vous bénéficiez de la garantie légale de conformité prévue par le Code italien de la consommation (art. 135-octies et suivants) : si Pro ne fonctionne pas comme décrit, vous pouvez nous demander de le corriger et, si nous n’y parvenons pas dans un délai raisonnable, une réduction du prix ou un remboursement. Signalez-le dans <b>Profil → Demander à Quadrino → Signaler un problème</b> ou par e-mail.</p>
 
-    <h2>8. Droit applicable</h2>
-    <p>Le droit italien s’applique. Si vous êtes un consommateur, le tribunal de votre lieu de résidence est compétent et les protections impératives de votre pays de résidence restent applicables.</p>
+    <h2>9. Disponibilité, modifications du service et fermeture</h2>
+    <ul>
+      <li>Nous faisons notre possible pour que Quadriamo fonctionne toujours, mais il peut y avoir des interruptions (maintenance, problèmes des prestataires, réseau). Pendant la bêta, exportez de temps en temps une sauvegarde (<b>Profil → Exporter et importer</b>).</li>
+      <li>Si nous retirons des fonctions importantes de Pro, ou fermons le service, nous vous prévenons au moins <b>30 jours avant</b> : vous pouvez exporter vos données, et nous remboursons la part déjà payée et non utilisée.</li>
+    </ul>
 
+    <h2>10. Usage correct</h2>
+    <p>N’utilisez pas le service pour des activités illicites, pour tenter d’accéder aux données d’autrui, pour le surcharger ou contourner ses protections. Dans ces cas nous pouvons suspendre ou fermer le compte, après vous avoir prévenu lorsque c’est possible. Si vous aviez Pro, nous remboursons la part non utilisée, sauf abus grave.</p>
+
+    <h2>11. Responsabilité</h2>
+    <p>Nous répondons des dommages causés par une faute intentionnelle ou une faute lourde et de tout ce que la loi ne permet pas d’exclure. Dans les autres cas, nous ne répondons pas des dommages indirects (par exemple des décisions prises sur la base des calculs de l’app) ni des données perdues sur un appareil avant d’être synchronisées. Les droits que la loi reconnaît aux consommateurs restent toujours garantis.</p>
+
+    <h2>12. Propriété intellectuelle</h2>
+    <p>Le nom Quadriamo, Quadrino, le design et le logiciel appartiennent à <span data-owner="name">[RAISON SOCIALE]</span>. Le code est consultable publiquement mais, sauf indication contraire, <b>tous les droits sont réservés</b> : vous pouvez utiliser l’app pour vous, pas la copier ni la revendre. Les bibliothèques tierces ont leurs propres licences, listées dans <b>Profil → Licences open source</b>.</p>
+
+    <h2>13. Modifications de ces conditions</h2>
+    <p>Nous pouvons mettre à jour ces conditions, par exemple pour de nouvelles fonctions ou de nouvelles lois. La version et la date figurent toujours en haut. Nous signalons les modifications importantes dans l’app (et par e-mail) au moins <b>30 jours avant</b> qu’elles s’appliquent. Si vous n’êtes pas d’accord, vous pouvez résilier Pro et supprimer le compte avant cette date, sans frais. Les modifications ne touchent pas les périodes déjà payées.</p>
+
+    <h2>14. Loi applicable, réclamations et tribunal compétent</h2>
+    <ul>
+      <li>La <b>loi italienne</b> s’applique. Si vous êtes un consommateur résidant dans un autre pays de l’UE, les protections impératives de votre pays restent valables.</li>
+      <li>Pour une réclamation, écrivez à <span data-owner="email">[E-MAIL DU RESPONSABLE POUR LA CONFIDENTIALITÉ]</span> : nous répondons sous 14 jours. Vous pouvez aussi vous adresser à un organisme de règlement extrajudiciaire des litiges (ADR) pour les consommateurs.</li>
+      <li>Si vous êtes un consommateur, le <b>tribunal du lieu où vous résidez</b> est compétent (art. 66-bis du Code italien de la consommation). Dans les autres cas, le tribunal de <b>[VILLE DU TRIBUNAL]</b> est compétent.</li>
+    </ul>
     <p class="muted small">Voir aussi la <a href="privacy.html">politique de confidentialité</a>.</p>
   </section>
-
   <!-- ===================== ESPAÑOL ===================== -->
   <section data-lang="es">
-    <h1>Términos de uso</h1>
-    <p class="muted">Versión beta · última actualización: 16 de octubre de 2026</p>
+    <h1>Términos y condiciones</h1>
+    <p class="draft"><b>Borrador para que lo revise un profesional.</b> Este texto describe cómo funciona realmente el servicio, pero ningún abogado lo ha revisado todavía: los datos entre [corchetes] aún hay que completarlos.</p>
+    <p class="muted">Versión 2.1 · última actualización: 22 de diciembre de 2026</p>
 
-    <h2>1. El servicio</h2>
-    <p>Quadriamo es una app para organizar tu presupuesto personal con el método de las cuatro partes. La ofrece <span data-owner="name">[Nombre y apellidos]</span> (contacto: <span data-owner="email">[correo de contacto]</span>). En esta fase es una <b>beta gratuita</b>: algunas funciones pueden cambiar, añadirse o quitarse.</p>
+    <h2>1. Quién ofrece el servicio</h2>
+    <p>Quadriamo lo ofrece <span data-owner="name">[RAZÓN SOCIAL]</span>, domicilio: <span data-owner="address">[DIRECCIÓN DE LA SEDE]</span>, NIF-IVA <span data-owner="vat">[NÚMERO DE IVA]</span>, REA <span data-owner="rea">[NÚMERO REA]</span>, PEC <span data-owner="pec">[PEC]</span>, correo <span data-owner="email">[CORREO DEL RESPONSABLE PARA LA PRIVACIDAD]</span> («nosotros»). Al usar Quadriamo aceptas estos términos.</p>
 
-    <h2>2. No es asesoramiento financiero</h2>
-    <p>Quadriamo es una herramienta de cálculo y organización. Sus sugerencias (por ejemplo la regla 55-20-15-10, los tipos de cambio, las proyecciones de un plan de inversión periódico) son orientativas y <b>no constituyen asesoramiento financiero, fiscal ni de inversión</b>. Las proyecciones no son una promesa de resultados futuros. Las decisiones sobre tu dinero siguen siendo tuyas.</p>
-
-    <h2>3. Tu cuenta y tus datos</h2>
+    <h2>2. Qué ofrece Quadriamo</h2>
+    <p>Quadriamo es una app para organizar tu presupuesto personal: divide los ingresos en cuatro partes (regla 55/20/15/10, modificable), muestra cada día cuánto puedes gastar, lleva calendario, suscripciones, objetivos, inversiones y presupuestos compartidos, y ofrece noticias de fuentes externas. Funciona en el navegador y como app instalada (PWA, Android, ordenador).</p>
     <ul>
-      <li>Para usar la app necesitas una cuenta gratuita (los datos de ejemplo se pueden probar sin ella). Eres responsable del acceso a tu correo.</li>
-      <li>Los datos que introduces son tuyos. Puedes exportarlos y borrarlos en cualquier momento.</li>
-      <li>Durante la beta, <b>exporta de vez en cuando una copia de seguridad</b> (Perfil → Exportar e importar): hacemos todo lo posible, pero no podemos garantizar que no haya errores o pérdidas de datos.</li>
+      <li><b>Free</b>: gratuito, sin límite de tiempo.</li>
+      <li><b>Pro</b>: de pago, añade informes y previsiones, inversiones y presupuesto compartido. <b>Durante la beta Pro es gratuito para todos</b>: no se cobra nada hasta que tú actives una suscripción.</li>
+    </ul>
+    <p>Quadriamo está en beta: algunas funciones pueden cambiar, añadirse o quitarse. Si quitamos una función de Pro mientras tienes una suscripción activa, se aplica el punto 9.</p>
+
+    <h2>3. No es asesoramiento financiero</h2>
+    <p>Quadriamo hace cálculos con reglas fijas sobre los datos que introduces. Las cifras que muestra (cuánto puedes gastar, previsiones, proyecciones de planes de ahorro, tipos de cambio) son <b>orientativas</b> y no constituyen asesoramiento financiero, fiscal, jurídico ni de inversión. Las proyecciones no prometen resultados futuros. Las noticias proceden de fuentes externas: no las escribimos nosotros ni respondemos de ellas. Las decisiones sobre tu dinero son tuyas.</p>
+
+    <h2>4. Cuenta</h2>
+    <ul>
+      <li>Para usar la app con tus datos <b>hace falta una cuenta</b>, gratuita. Sin cuenta puedes ver la app con datos de ejemplo.</li>
+      <li>Para crear una cuenta debes tener <b>al menos 14 años</b> y dar datos verdaderos. La cuenta es personal: protege tu contraseña y el acceso a tu correo, y avísanos si crees que alguien los usa en tu lugar.</li>
+      <li>Puedes eliminar la cuenta en cualquier momento, gratis, en <b>Perfil → Eliminar cuenta y datos</b>. Qué se borra está descrito en la política de privacidad.</li>
     </ul>
 
-    <h2>4. Uso correcto</h2>
-    <p>No uses el servicio para actividades ilícitas, para intentar acceder a datos de otras personas o para sobrecargarlo. Podemos suspender las cuentas que lo hagan.</p>
+    <h2>5. Precios y pago de Pro</h2>
+    <ul>
+      <li>Precios: <b>2,99 € al mes</b> o <b>24,99 € al año</b>, <b>IVA incluido</b> cuando corresponda. El precio final se ve siempre antes de pagar. No hay costes de activación ni costes ocultos.</li>
+      <li>Pagas con tarjeta en la página segura de <b>Stripe</b>: no vemos los datos de la tarjeta. El contrato se celebra cuando Stripe confirma el pago; el recibo llega por correo.</li>
+      <li>Puedes usar un código promocional, si tienes uno, en la página de pago.</li>
+    </ul>
 
-    <h2>5. Disponibilidad y responsabilidad</h2>
-    <p>El servicio se ofrece «tal cual» y puede tener interrupciones. En la medida en que lo permita la ley, no respondemos de los daños indirectos derivados del uso de la app o de la imposibilidad de usarla. Quedan a salvo los derechos que la ley reconoce a los consumidores y la responsabilidad por dolo o culpa grave.</p>
+    <h2>6. Renovación automática y cancelación</h2>
+    <ul>
+      <li>La suscripción <b>se renueva automáticamente</b> al final de cada periodo (mes o año), al mismo precio, hasta que la canceles. La fecha de la próxima renovación está en <b>Perfil → Tu plan</b>.</li>
+      <li><b>Cancelar es sencillo</b>: <b>Perfil → Tu plan → Gestionar suscripción</b>, y después «Cancelar suscripción». Pro sigue activo hasta el final del periodo ya pagado y después no se renueva. Sin penalización.</li>
+      <li>Si cambiamos el precio, te avisamos al menos <b>30 días antes</b> de la renovación en la que se aplique: si no estás de acuerdo puedes cancelar antes, sin coste.</li>
+      <li>Si un pago falla, Stripe puede reintentarlo durante unos días; si no lo consigue, la app vuelve a Free y tus datos se conservan.</li>
+    </ul>
 
-    <h2>6. Propiedad intelectual</h2>
-    <p>El nombre Quadriamo, el diseño y el software pertenecen a <span data-owner="name">[Nombre y apellidos]</span>. El código se puede consultar públicamente, pero salvo indicación en contrario <b>todos los derechos están reservados</b>: puedes usar la app para ti, no copiarla ni revenderla.</p>
+    <h2>7. Derecho de desistimiento</h2>
+    <p>Si eres consumidor tienes <b>14 días desde la suscripción</b> para desistir de ella sin dar motivos (art. 52 del Código italiano de consumo). Para hacerlo escribe a <span data-owner="email">[CORREO DEL RESPONSABLE PARA LA PRIVACIDAD]</span>; los detalles, las excepciones y el formulario tipo están en la página <a href="recesso.html">Derecho de desistimiento</a>. En la app también está el botón <b>Perfil → Tu plan → Desistir del contrato</b>.</p>
 
-    <h2>7. Cambios y cierre</h2>
-    <p>Podemos actualizar estos términos; los cambios importantes se avisarán en la app. Puedes dejar de usar Quadriamo en cualquier momento y eliminar tu cuenta en Perfil → Eliminar cuenta y datos.</p>
+    <h2>8. Garantía legal</h2>
+    <p>Para los servicios digitales tienes la garantía legal de conformidad prevista por el Código italiano de consumo (arts. 135-octies y siguientes): si Pro no funciona como se describe, puedes pedirnos que lo arreglemos y, si no lo conseguimos en un plazo razonable, una rebaja del precio o el reembolso. Avísanos en <b>Perfil → Pregunta a Quadrino → Informar de un problema</b> o por correo.</p>
 
-    <h2>8. Ley aplicable</h2>
-    <p>Se aplica la ley italiana. Si eres consumidor, son competentes los tribunales de tu lugar de residencia y siguen siendo válidas las protecciones irrenunciables de tu país de residencia.</p>
+    <h2>9. Disponibilidad, cambios del servicio y cierre</h2>
+    <ul>
+      <li>Hacemos lo posible para que Quadriamo funcione siempre, pero puede haber interrupciones (mantenimiento, problemas de los proveedores, red). Durante la beta exporta de vez en cuando una copia (<b>Perfil → Exportar e importar</b>).</li>
+      <li>Si quitamos funciones importantes de Pro, o cerramos el servicio, te avisamos al menos <b>30 días antes</b>: puedes exportar tus datos, y te reembolsamos la parte ya pagada y no disfrutada.</li>
+    </ul>
 
+    <h2>10. Uso correcto</h2>
+    <p>No uses el servicio para actividades ilícitas, para intentar acceder a datos de otros, para sobrecargarlo o para eludir sus protecciones. En estos casos podemos suspender o cerrar la cuenta, avisándote antes cuando sea posible. Si tenías Pro, te reembolsamos la parte no disfrutada, salvo abuso grave.</p>
+
+    <h2>11. Responsabilidad</h2>
+    <p>Respondemos de los daños causados por dolo o culpa grave y de todo lo que la ley no permite excluir. En los demás casos no respondemos de los daños indirectos (por ejemplo, decisiones tomadas a partir de los cálculos de la app) ni de los datos perdidos en un dispositivo antes de sincronizarse. Se mantienen siempre los derechos que la ley reconoce a los consumidores.</p>
+
+    <h2>12. Propiedad intelectual</h2>
+    <p>El nombre Quadriamo, Quadrino, el diseño y el software pertenecen a <span data-owner="name">[RAZÓN SOCIAL]</span>. El código se puede consultar públicamente pero, salvo indicación en contrario, <b>todos los derechos están reservados</b>: puedes usar la app para ti, no copiarla ni revenderla. Las bibliotecas de terceros tienen sus propias licencias, indicadas en <b>Perfil → Licencias de código abierto</b>.</p>
+
+    <h2>13. Cambios de estos términos</h2>
+    <p>Podemos actualizar estos términos, por ejemplo por nuevas funciones o nuevas leyes. La versión y la fecha están siempre arriba. Los cambios importantes te los avisamos en la app (y por correo) al menos <b>30 días antes</b> de que se apliquen. Si no estás de acuerdo puedes cancelar Pro y eliminar la cuenta antes de esa fecha, sin coste. Los cambios no afectan a los periodos ya pagados.</p>
+
+    <h2>14. Ley aplicable, reclamaciones y tribunales</h2>
+    <ul>
+      <li>Se aplica la <b>ley italiana</b>. Si eres consumidor y resides en otro país de la UE, se mantienen las protecciones imperativas de tu país.</li>
+      <li>Para una reclamación escribe a <span data-owner="email">[CORREO DEL RESPONSABLE PARA LA PRIVACIDAD]</span>: respondemos en 14 días. También puedes acudir a una entidad de resolución alternativa de litigios (ADR) para consumidores.</li>
+      <li>Si eres consumidor, son competentes los <b>tribunales del lugar donde resides</b> (art. 66-bis del Código italiano de consumo). En los demás casos son competentes los tribunales de <b>[CIUDAD DEL TRIBUNAL]</b>.</li>
+    </ul>
     <p class="muted small">Consulta también la <a href="privacy.html">política de privacidad</a>.</p>
   </section>
 
-  <footer><a href="./">Quadriamo</a> · <a href="privacy.html">Privacy</a> · <a href="install.html">Installa / Install</a> · <a href="help.html">Assistenza / Help</a> · <a href="notizie/">Notizie / News</a> · <a href="blog.html">Blog</a> · <a href="roadmap.html">Roadmap</a></footer>
+  <footer><a href="./">Quadriamo</a> · <a href="privacy.html">Privacy</a> · <a href="cookie.html">Cookie</a> · <a href="recesso.html">Recesso / Withdrawal</a> · <a href="install.html">Installa / Install</a> · <a href="help.html">Assistenza / Help</a> · <a href="notizie/">Notizie / News</a> · <a href="blog.html">Blog</a> · <a href="roadmap.html">Roadmap</a></footer>
 </div>
 <script src="owner.js"></script>
 <script src="pages.js"></script>

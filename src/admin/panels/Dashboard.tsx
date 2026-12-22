@@ -82,7 +82,7 @@ export function DashboardPanel({ stats, days, setDays, cohorts = [] }: { stats: 
           <Bars items={sorted(stats.platforms).map(([k, n]) => [label(k), n])} />
         </div>
       </div>
-      <p className="az-hint">I numeri sui dispositivi contano solo chi ha acconsentito alle statistiche anonime; gli account sono il totale degli iscritti.</p>
+      <p className="az-hint">I numeri sui dispositivi contano solo chi ha acconsentito alle statistiche d'uso; gli account sono il totale degli iscritti.</p>
     </>
   )
 }

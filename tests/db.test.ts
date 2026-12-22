@@ -34,7 +34,7 @@ async function install(target: PGlite, through?: string) {
   await target.exec(readFileSync('tests/db/supabase.sql', 'utf8'))
   for (const f of readdirSync(DIR).filter(f => f.endsWith('.sql')).sort()) {
     // Il protocollo deve revocare anche grant ereditati dai default ACL del progetto ospitante.
-    if (f.startsWith('0030_')) await target.exec('alter default privileges for role postgres in schema public grant execute on functions to service_role')
+    if (f.startsWith('0031_')) await target.exec('alter default privileges for role postgres in schema public grant execute on functions to service_role')
     try { await target.exec(readFileSync(`${DIR}/${f}`, 'utf8')) } catch (e) { throw new Error(`${f}: ${(e as Error).message}`) }
     if (through && f === through) break
   }
@@ -44,7 +44,7 @@ beforeAll(async () => {
   db = new PGlite({ extensions: { pgcrypto } })
   await install(db)
   legacy = new PGlite({ extensions: { pgcrypto } })
-  await install(legacy, '0030_revisioned_sync.sql')
+  await install(legacy, '0031_revisioned_sync.sql')
   await db.exec(`
     create or replace function public.is_admin() returns boolean language sql stable as $$ select current_setting('test.admin', true) = 'on' $$;
     grant usage on schema public, auth, storage to anon, authenticated;
@@ -66,7 +66,7 @@ describe('database: migrazioni e regole di accesso', () => {
     expect(r.rows.map(x => x.relname)).toEqual([])
   })
 
-  it('0030: il pilota richiede ammissione dell’operatore e consenso dell’utente', async () => {
+  it('0031: il pilota richiede ammissione dell’operatore e consenso dell’utente', async () => {
     const user = '30000000-0000-4000-8000-00000000000d'
     await legacy.exec(`insert into auth.users(id,email) values ('${user}','pilot@synthetic.invalid')`)
     expect(await asLegacy('authenticated', user, 'select public.qsync_activate()')).toMatch(/QSYNC_ACTIVATION_NOT_ENABLED/)
@@ -78,7 +78,7 @@ describe('database: migrazioni e regole di accesso', () => {
     expect((await legacy.query<{ protected: boolean }>(`select protected from qsync_private.heads where user_id='${user}'`)).rows[0].protected).toBe(true)
   })
 
-  it('0030: creazione CAS, risposta persa e vecchio writer non duplicano o sostituiscono il documento', async () => {
+  it('0031: creazione CAS, risposta persa e vecchio writer non duplicano o sostituiscono il documento', async () => {
     const user = '30000000-0000-4000-8000-00000000000e'
     const document = { version: 1, settings: { schema: 5, buckets: [], categories: [], events: [] }, transactions: [] }
     const operation = '50000000-0000-4000-8000-000000000001'
@@ -95,7 +95,7 @@ describe('database: migrazioni e regole di accesso', () => {
     expect((await legacy.query<{ data: unknown }>(`select data from public.user_data where user_id='${user}'`)).rows[0].data).toEqual(document)
   })
 
-  it('0030: anon non può chiamare RPC e i metadati privati hanno RLS senza privilegi client', async () => {
+  it('0031: anon non può chiamare RPC e i metadati privati hanno RLS senza privilegi client', async () => {
     expect(await asLegacy('anon', null, 'select public.qsync_read()')).toMatch(/permission denied/)
     const r = await legacy.query<{ n: number }>(`select count(*)::int n from pg_class c join pg_namespace n on n.oid=c.relnamespace
       where n.nspname='qsync_private' and c.relkind='r' and c.relrowsecurity`)
@@ -104,14 +104,14 @@ describe('database: migrazioni e regole di accesso', () => {
     expect((await legacy.query<{ allowed: boolean }>(`select has_function_privilege('service_role','public.qsync_write(text,uuid,jsonb)','execute') as allowed`)).rows[0].allowed).toBe(false)
   })
 
-  it('0031: rifiuta in modo atomico un database storico invece di compattare account esistenti', async () => {
+  it('0032: rifiuta in modo atomico un database storico invece di compattare account esistenti', async () => {
     await legacy.exec(`insert into auth.users(id,email) values ('30000000-0000-4000-8000-00000000001c','legacy@synthetic.invalid')`)
-    await expect(legacy.exec(readFileSync(`${DIR}/0031_alpha_clean_start_sync_limits.sql`, 'utf8'))).rejects.toThrow(/QSYNC_ALPHA_NOT_EMPTY/)
+    await expect(legacy.exec(readFileSync(`${DIR}/0032_alpha_clean_start_sync_limits.sql`, 'utf8'))).rejects.toThrow(/QSYNC_ALPHA_NOT_EMPTY/)
     await legacy.exec('rollback')
     expect((await legacy.query(`select to_regprocedure('public.qsync_write_v2(text,uuid,text)') as fn`)).rows[0].fn).toBeNull()
   })
 
-  it('0031: i nuovi account nascono protetti sul protocollo 2 e solo la RPC revisionata scrive', async () => {
+  it('0032: i nuovi account nascono protetti sul protocollo 2 e solo la RPC revisionata scrive', async () => {
     const user = '30000000-0000-4000-8000-00000000001d', other = '30000000-0000-4000-8000-00000000001e'
     const document = { version: 1, settings: { schema: 5, buckets: [], categories: [], events: [] }, transactions: [] }
     await db.exec(`insert into auth.users(id,email) values ('${user}','alpha-a@synthetic.invalid'),('${other}','alpha-b@synthetic.invalid')`)
@@ -141,7 +141,7 @@ describe('database: migrazioni e regole di accesso', () => {
       .toEqual(expect.arrayContaining(['fillfactor=70', 'autovacuum_vacuum_threshold=50', 'autovacuum_vacuum_scale_factor=0.05']))
   })
 
-  it('0031: dimensioni e struttura vengono validate prima di qualsiasi revisione', async () => {
+  it('0032: dimensioni e struttura vengono validate prima di qualsiasi revisione', async () => {
     const user = '30000000-0000-4000-8000-00000000001f'
     const document = { version: 1, settings: { schema: 5, buckets: [], categories: [], events: [] }, transactions: [] }
     await db.exec(`insert into auth.users(id,email) values ('${user}','shape@synthetic.invalid')`)
@@ -160,7 +160,7 @@ describe('database: migrazioni e regole di accesso', () => {
     expect((await db.query<{ n: number }>(`select count(*)::int n from qsync_private.receipts where user_id='${user}' and operation='${oversizedOperation}'`)).rows[0].n).toBe(0)
   })
 
-  it('0031: replay idempotenti non consumano quota e il blocco atomico non crea ricevute', async () => {
+  it('0032: replay idempotenti non consumano quota e il blocco atomico non crea ricevute', async () => {
     const user = '30000000-0000-4000-8000-000000000020'
     const document = { version: 1, settings: { schema: 5, buckets: [], categories: [], events: [] }, transactions: [] }
     await db.exec(`insert into auth.users(id,email) values ('${user}','quota@synthetic.invalid')`)
@@ -178,7 +178,7 @@ describe('database: migrazioni e regole di accesso', () => {
     expect((await db.query<{ n: number }>(`select new_operations n from qsync_private.daily_usage where user_id='${user}'`)).rows[0].n).toBe(200)
   })
 
-  it('0031: i rifiuti precoci avviano la pulizia dei bucket giornalieri scaduti', async () => {
+  it('0032: i rifiuti precoci avviano la pulizia dei bucket giornalieri scaduti', async () => {
     const user = '30000000-0000-4000-8000-000000000023'
     const document = { version: 1, settings: { schema: 5, buckets: [], categories: [], events: [] }, transactions: [], padding: 'x'.repeat(1_048_577) }
     await db.exec(`insert into auth.users(id,email) values ('${user}','early-prune@synthetic.invalid');
@@ -192,7 +192,7 @@ describe('database: migrazioni e regole di accesso', () => {
     expect((await db.query<{ at: string }>(`select last_pruned_at::text at from qsync_private.heads where user_id='${user}'`)).rows[0].at).toBeTruthy()
   })
 
-  it('0031: il rifiuto temporaneo per byte conserva l’outbox e consente lo stesso UUID nel bucket UTC successivo', async () => {
+  it('0032: il rifiuto temporaneo per byte conserva l’outbox e consente lo stesso UUID nel bucket UTC successivo', async () => {
     const user = '30000000-0000-4000-8000-000000000022'
     const document = { version: 1, settings: { schema: 5, buckets: [], categories: [], events: [] }, transactions: [] }
     const operation = createOperationId(), payload = JSON.stringify(document)
@@ -217,7 +217,7 @@ describe('database: migrazioni e regole di accesso', () => {
     expect((await db.query<{ revision: string }>(`select revision::text from qsync_private.heads where user_id='${user}'`)).rows[0].revision).toBe('1')
   })
 
-  it('0031: la pulizia mantiene almeno 90 giorni o le ultime 1000 revisioni e rifiuta i replay ormai scaduti', async () => {
+  it('0032: la pulizia mantiene almeno 90 giorni o le ultime 1000 revisioni e rifiuta i replay ormai scaduti', async () => {
     const user = '30000000-0000-4000-8000-000000000021', retained = createOperationId(Date.now() - 100 * 86_400_000)
     const expired = createOperationId(Date.now() - 101 * 86_400_000)
     const document = { version: 1, settings: { schema: 5, buckets: [], categories: [], events: [] }, transactions: [] }
@@ -250,7 +250,7 @@ describe('database: migrazioni e regole di accesso', () => {
     expect((await db.query<{ revision: string }>(`select revision::text from qsync_private.heads where user_id='${user}'`)).rows[0].revision).toBe('1001')
   })
 
-  it('0031: il margine di clock conserva ACK al confine dei 90 giorni e poi rifiuta il replay potato', async () => {
+  it('0032: il margine di clock conserva ACK al confine dei 90 giorni e poi rifiuta il replay potato', async () => {
     const user = '30000000-0000-4000-8000-000000000024'
     const retained = createOperationId(Date.now() - 90 * 86_400_000 + 120_000)
     const expired = createOperationId(Date.now() - 90 * 86_400_000 - 60_000)
@@ -346,5 +346,23 @@ describe('database: migrazioni e regole di accesso', () => {
     expect(await count('authenticated', A, 'public.push_reminders')).toBe(1)          // sostituiti, non aggiunti
     expect(await count('authenticated', B, 'public.push_reminders')).toBe(0)          // quelli di Anna non li vede Bruno
     expect(await call(null, [rows(['x'], 30)])).toMatch(/permission denied|not signed in/)
+  })
+
+  it('eliminare l\'account toglie tutto quello che è legato all\'account, file compresi (0030)', async () => {
+    await db.exec(`
+      insert into public.feedback (user_id, rating, message) values ('${C}', 4, 'bello'), ('${A}', 5, 'di Anna');
+      insert into public.tester_reports (id, user_id, kind, message, attachments) values (gen_random_uuid(), '${C}', 'bug', 'con foto', '{"${C}/r1/1.webp"}');
+      insert into public.push_subscriptions (endpoint, p256dh, auth_key, user_id) values ('https://push/c', 'k', 'a', '${C}');`)
+    expect(await as('anon', null, 'select public.delete_my_account()')).toMatch(/permission denied|not signed in/)
+    expect(await as('authenticated', C, 'select public.delete_my_account()')).toBe(1)
+    const n = async (sql: string) => (await db.query<{ n: number }>(`select count(*)::int n from ${sql}`)).rows[0].n
+    expect(await n(`auth.users where id = '${C}'`)).toBe(0)
+    expect(await n(`public.feedback where user_id = '${C}'`)).toBe(0)
+    expect(await n(`public.tester_reports where user_id = '${C}'`)).toBe(0)
+    expect(await n(`public.push_subscriptions where user_id = '${C}'`)).toBe(0)
+    expect(await n(`public.shared_budgets where id = '${OTHER}'`)).toBe(0)
+    expect(await n(`public.feedback where user_id = '${A}'`)).toBe(1)                // quelli degli altri restano
+    expect(await n(`public.storage_trash where path in ('${C}/r1/1.webp', '${C}/avatar.webp')`)).toBe(2)
+    expect(await count('authenticated', A, 'public.storage_trash')).toMatch(/permission denied/)   // il cestino lo legge solo il server
   })
 })

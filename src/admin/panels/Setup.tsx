@@ -42,6 +42,7 @@ import reportEmailCode from '../../../supabase/functions/report-email/index.ts?r
 import sql0027 from '../../../supabase/migrations/0027_report_email.sql?raw'
 import sql0028 from '../../../supabase/migrations/0028_shared_budgets_hardening.sql?raw'
 import sql0029 from '../../../supabase/migrations/0029_reminders.sql?raw'
+import sql0030 from '../../../supabase/migrations/0030_privacy_retention.sql?raw'
 import { local } from '../../storage'
 
 // l'indirizzo del sito (in sviluppo quello della produzione)
@@ -345,13 +346,28 @@ export function SetupPanel({ setup, email, adminKey, onRecheck }: { setup: Setup
             <a className="az-btn" href={`${dash}/functions/send-push/code`} target="_blank" rel="noreferrer">↗ Apri send-push → Code</a></div>
           <p className="az-hint">Da allora la notifica del mattino rispetta anche il suo interruttore nel Profilo.</p>
         </Step>
+        <Step n={22} ok={null} manual={{ done: manual.includes(22), toggle: toggle(22) }} title="Privacy: tempi di conservazione ed eliminazione completa dell'account">
+          <p>Fa diventare vere le regole della privacy policy: ogni notte si cancellano le statistiche oltre 180 giorni, feedback e
+            segnalazioni oltre 24 mesi, gli allegati delle segnalazioni oltre 90 giorni. Chi elimina l'account cancella anche feedback,
+            segnalazioni con gli allegati e notifiche, e un abbonamento Pro attivo si chiude subito.</p>
+          <ol>
+            <li>Copia lo script, incollalo in SQL Editor e premi <b>Run</b> (serve il passo 19 già fatto: usa lo stesso segreto).</li>
+            <li>Aggiorna la funzione <code>report-email</code>: pulsante qui sotto → report-email → Code → <b>Cmd+A</b>, <b>Cmd+V</b> → <b>Deploy</b>.</li>
+            <li>Aggiorna la funzione <code>billing</code> allo stesso modo: serve anche al pulsante «Recedi dal contratto» (14 giorni, rimborso intero).</li>
+          </ol>
+          <div className="az-u-row"><Copy text={sql0030} label="1 · Copia lo script" /><Copy text={reportEmailCode} label="2 · Copia report-email" />
+            <Copy text={billingCode} label="3 · Copia billing" />
+            <a className="az-btn" href={`${dash}/sql/new`} target="_blank" rel="noreferrer">↗ Apri SQL Editor</a>
+            <a className="az-btn" href={`${dash}/functions`} target="_blank" rel="noreferrer">↗ Apri Edge Functions</a></div>
+          <p className="az-hint">Senza le funzioni aggiornate lo script non rompe niente: i file restano finché non le aggiorni.</p>
+        </Step>
       </div>
       <div className="az-card">
         <h3>Altri controlli</h3>
         <ul className="az-checks">
           <li className={setup.connected ? 'ok' : 'bad'}>App collegata a Supabase</li>
           <li className={setup.vapidInApp ? 'ok' : 'bad'}>Chiave pubblica delle notifiche presente nell'app</li>
-          <li className="ok">Privacy policy aggiornata con statistiche, feedback e notifiche</li>
+          <li className="ok">Privacy policy 2.0 (21/12/2026): bozza da far rivedere a un professionista; dati del titolare in public/owner.js</li>
         </ul>
       </div>
       <button className="az-btn primary" onClick={onRecheck}>↻ Ricontrolla</button>

@@ -1,6 +1,8 @@
 # Revisioned synchronization: Clean Start Alpha
 
-The current client requires protocol 2 and `qsync_write_v2(text, uuid, text)`. Migration `0031_alpha_clean_start_sync_limits.sql` is a candidate for a **new, empty Alpha backend**, after the reviewed `0030` base. It refuses existing Auth users, documents, heads, history or receipts, rechecks emptiness under locks, and refuses reapplication. Never delete data to make its preflight pass.
+> Numbering: `main` already had `0030_privacy_retention.sql`, so the repository copies of the sync scripts are now `0031_revisioned_sync.sql` and `0032_alpha_clean_start_sync_limits.sql` (they were 0030 and 0031, content unchanged). The Alpha database keeps its own history, `20261020000200` and `20261020000300`; some messages inside those applied files still use the old numbers.
+
+The current client requires protocol 2 and `qsync_write_v2(text, uuid, text)`. Migration `0032_alpha_clean_start_sync_limits.sql` is a candidate for a **new, empty Alpha backend**, after the reviewed `0031` base. It refuses existing Auth users, documents, heads, history or receipts, rechecks emptiness under locks, and refuses reapplication. Never delete data to make its preflight pass.
 
 The target is a separate frontend/PWA origin and new invited accounts. Preserve the previous environment and backups for recovery: there is no automatic account or financial-data migration. SQL does not create infrastructure, configure invitations, publish the frontend or authorize release. The historical protocol-1 procedure below remains for comparison and must not be applied as the current client release plan.
 
@@ -10,7 +12,7 @@ The target is a separate frontend/PWA origin and new invited accounts. Preserve 
 
 1. Approve the new backend/origin, invitation-only Auth configuration, platform support, capacity parameters and operational responsibility. Inspect the actual baseline: historical migrations can configure external services/jobs and must not be replayed blindly on a remote project.
 2. Preserve old environments, backups, Storage bytes, configuration and local drafts. Rehearse restore into another database, including explicit reviewed ACL restoration and post-restore verification; restored rows alone do not prove safe function grants.
-3. On the authorized empty target, install the reviewed base, run `supabase/checks/0031_alpha_preflight.sql`, apply `0031` once as `postgres`, then run `0031_alpha_verify.sql`. Investigate any failed precondition instead of removing existing state.
+3. On the authorized empty target, install the reviewed base, run `supabase/checks/0032_alpha_preflight.sql`, apply `0032` once as `postgres`, then run `0032_alpha_verify.sql`. Investigate any failed precondition instead of removing existing state.
 4. Test real Auth/JWTs, RLS, provisioning, RPCs, concurrent CAS, quotas, replay, pruning and backup/restore. New Auth users receive protected protocol-2 heads in the Auth insert transaction; manual admission/activation is not needed. Invitation restrictions are a separate Auth configuration gate.
 5. Configure and test an ingress request-body limit and throttling before opening invitations. SQL rejects oversized input before JSONB parsing/hashing but cannot prevent the HTTP server from receiving it. Returned-row limits are not request-body limits.
 6. Publish the compatible build on the approved separate origin only after backend verification. Test offline startup, logout/isolation, rejection/export UI, cooldown and old-PWA coexistence. Keep the stable frontend on its preserved backend.
@@ -41,15 +43,15 @@ Operations use UUIDv7 timestamps. A retained receipt wins over its age. The addi
 
 The client then rereads the authenticated remote document, archives the old pending candidate and any newer local draft, and reconciles both conservatively. A paused/incompatible backend preserves the outbox. Incompatible changes or a rolled-back revision require an explicit whole-document choice. A compatible new candidate uses a fresh UUID and verified current revision; the expired UUID is not resent blindly. Remote convergence is displayed separately from a new write acknowledgment.
 
-Pruning requires both age and minimum-count conditions. Writes and nonmutating rejection paths trigger bounded-frequency account pruning. `qsync_prune_expired` is a service-role-only RPC for maintenance of inactive accounts; an approved schedule must be configured separately. Table autovacuum settings support space reuse. `0031_alpha_monitor.sql` reports aggregate logical/physical growth without financial payloads or account identifiers. Laboratory storage, WAL, billing and latency do not predict production consumption.
+Pruning requires both age and minimum-count conditions. Writes and nonmutating rejection paths trigger bounded-frequency account pruning. `qsync_prune_expired` is a service-role-only RPC for maintenance of inactive accounts; an approved schedule must be configured separately. Table autovacuum settings support space reuse. `0032_alpha_monitor.sql` reports aggregate logical/physical growth without financial payloads or account identifiers. Laboratory storage, WAL, billing and latency do not predict production consumption.
 
 On incidents, keep protection enabled, pause affected writes and preserve reads/export. Restore into a separate database and reconcile changes after the backup. Never reopen blind writes, downgrade envelopes, clear device storage, restore old auth tokens or overwrite newer documents with an old dump. Personal push, full cloud reset/purge and physical-device certification remain separate work; financial rules, recurring events and Pro entitlements are unchanged.
 
-## Historical 0030 pilot procedure — protocol 1, preserved reference
+## Historical 0031 pilot procedure — protocol 1, preserved reference
 
-The following describes the previous client and preserved environments. `0031` must not be applied to their historical accounts. The current client does not downgrade to protocol 1.
+The following describes the previous client and preserved environments. `0032` must not be applied to their historical accounts. The current client does not downgrade to protocol 1.
 
-Migration `supabase/migrations/0030_revisioned_sync.sql` and the client must be released in a coordinated sequence. The migration has no external HTTP calls, scheduled jobs, billing changes or financial-document conversion. Applying it is an operator action; merging code does not apply SQL.
+Migration `supabase/migrations/0031_revisioned_sync.sql` and the client must be released in a coordinated sequence. The migration has no external HTTP calls, scheduled jobs, billing changes or financial-document conversion. Applying it is an operator action; merging code does not apply SQL.
 
 ## Before merging the client
 
@@ -57,10 +59,10 @@ The existing `Deploy` workflow publishes every push to `main`. A merge therefore
 
 Use an independent staging backend with synthetic users. Development configuration may point at the existing backend: inspect and override it explicitly before running tests. Do not run every historical migration against a live project as a deployment shortcut; some configure external services and jobs.
 
-1. Inventory the actual database roles, policies, triggers, privileged routines, Edge Functions and other writers. `supabase/checks/0030_preflight.sql` provides a read-only starting point, not a complete external-writer audit. Confirm that `qsync_private` is not an exposed API schema and that the existing owner policies remain restrictive.
+1. Inventory the actual database roles, policies, triggers, privileged routines, Edge Functions and other writers. `supabase/checks/0031_preflight.sql` provides a read-only starting point, not a complete external-writer audit. Confirm that `qsync_private` is not an exposed API schema and that the existing owner policies remain restrictive.
 2. Record a consistent backup and verify its checksum and restore in another database. Preserve local drafts before updating devices. SQL backups cover object metadata, not avatar or attachment bytes; back up those files and the required configuration separately.
-3. Review and apply `0030_revisioned_sync.sql` once as the approved `postgres` owner. It refuses unexpected ownership, disabled RLS or existing protocol objects. It runs in one transaction, waits at most five seconds for a lock, and leaves all owners unprotected and not admitted. If it fails, inspect and retry the entire transaction; do not delete objects to force a rerun.
-4. Run `supabase/checks/0030_verify.sql` and real authenticated staging tests. Compare existing documents with the backup. Verify both an unchanged legacy client and the new build.
+3. Review and apply `0031_revisioned_sync.sql` once as the approved `postgres` owner. It refuses unexpected ownership, disabled RLS or existing protocol objects. It runs in one transaction, waits at most five seconds for a lock, and leaves all owners unprotected and not admitted. If it fails, inspect and retry the entire transaction; do not delete objects to force a rerun.
+4. Run `supabase/checks/0031_verify.sql` and real authenticated staging tests. Compare existing documents with the backup. Verify both an unchanged legacy client and the new build.
 5. Deploy the pilot client separately while the stable frontend remains available. On the shared frontend, users not admitted to the pilot can read and export, but the new client will not synchronize writes. Do not distribute it globally without an agreed transition for these users.
 6. Admit only the agreed accounts, then let each user explicitly activate from the compatible client. Admission alone does not protect the account or block old clients. After activation, old unconditional writes fail even if the request claims to be a new client.
 7. Expand only after reviewing conflicts, pending writes, recovery, storage growth and installed-PWA updates. Give users a clear update/export path. Accounts still in legacy mode remain subject to the old write protocol.

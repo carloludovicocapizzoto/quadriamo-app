@@ -1,5 +1,5 @@
 -- Read-only post-migration checks for a fresh Alpha project.
--- Run as postgres after migration 0031. Results contain counts only, no account ids or payloads.
+-- Run as postgres after migration 0032. Results contain counts only, no account ids or payloads.
 begin transaction read only;
 do $$
 begin

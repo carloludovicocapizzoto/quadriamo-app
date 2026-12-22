@@ -46,7 +46,7 @@ export function Progress({ data, streak, today }: { data: AppData; streak: Strea
   </>
 }
 
-/** Esporta e importa, con il consenso alle statistiche anonime (prima stava da solo nel Profilo). */
+/** Esporta e importa, con il consenso alle statistiche d'uso (prima stava da solo nel Profilo). */
 export function DataPage() {
   const { t } = useI18n()
   const [stats, setStats] = useState(statsConsent() === 'yes')

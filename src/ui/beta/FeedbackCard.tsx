@@ -4,6 +4,7 @@ import { sendFeedback, type Alternative } from '../../beta/feedback'
 import { useI18n } from '../../i18n/core'
 import { Icon } from '../Icon'
 import { PushToggle } from './PushToggle'
+import { PrivacyNote } from '../LegalLinks'
 
 /** Richiesta di feedback: voto da 1 a 5 e un commento. Compare ogni 10 giorni, o dal link della notifica. */
 export function FeedbackCard({ onClose }: { onClose: () => void }) {
@@ -51,6 +52,7 @@ export function FeedbackCard({ onClose }: { onClose: () => void }) {
           {t('fb.send')}</button>
         <button className="btn small-btn" onClick={() => { markFeedbackAsked(); onClose() }}>{t('fb.later')}</button>
       </div>
+      <PrivacyNote />
     </section>
   )
 }
