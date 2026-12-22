@@ -58,7 +58,7 @@ Configurazioni per l'anteprima: `.claude/launch.json` (`quadriamo-app` porta 517
 - `src/app/` — avvio, shell, router a hash (`#/profile/recurring`), effetti, diagnostica, scorciatoie.
 - `src/admin/` — area admin (anche app desktop privata in `desktop-admin/`).
 - `src/i18n/` — dizionari con le stesse chiavi (controllate da TypeScript e dai test).
-- `supabase/migrations/` — 0001…0032, una per modifica, rieseguibili; `supabase/functions/` — send-push, news-ingest,
+- `supabase/migrations/` — 0001…0033, una per modifica, rieseguibili (0031–0033 no: la 0032 è solo per l’Alpha vuota, la 0033 solo per il database storico); `supabase/functions/` — send-push, news-ingest,
   news, billing, report-email.
 - `marketing/` — campagna: `BRIEF.md` è la fonte di verità (cosa non dire: §12), script per immagini e video
   (`make_reels.py` + `voice.py`, voce sintetica Kokoro, versioni italiana e inglese con sottotitoli).

@@ -47,6 +47,23 @@ Pruning requires both age and minimum-count conditions. Writes and nonmutating r
 
 On incidents, keep protection enabled, pause affected writes and preserve reads/export. Restore into a separate database and reconcile changes after the backup. Never reopen blind writes, downgrade envelopes, clear device storage, restore old auth tokens or overwrite newer documents with an old dump. Personal push, full cloud reset/purge and physical-device certification remain separate work; financial rules, recurring events and Pro entitlements are unchanged.
 
+## Historical database — migration 0033 (protocol 2, existing accounts)
+
+`supabase/migrations/0033_historical_accounts_sync.sql` brings the populated historical project to protocol 2. It runs after `0031` and **instead of** `0032`; each refuses a database where the other is installed. Tested locally only; not applied to any remote project.
+
+- **No document changes.** History keeps hashes only. The migration validates every existing document with the protocol-2 rules and rolls back entirely if one fails.
+- **Per-account switch at first save.** `qsync_read` reports every account as writable by the new client, but `heads.protected` stays false until its first applied `qsync_write_v2`. Until then the old client reads and writes as before, and its writes advance the revision, so the new client gets a conflict and merges. Reading with the new client locks nobody out.
+- **At the switch**, in the same transaction, the previous document goes to `qsync_private.legacy_copies` (90 days). From then on the old client can read but gets `QSYNC_UPGRADE_REQUIRED` on save; its local data stays on the device.
+- **Differences from Alpha:** no Auth trigger, no HTTP gateway, portfolio ledger open to every account (no allowlist), nightly pruning by `pg_cron` (`qsync-prune`). Shared functions are copied verbatim; a test compares them.
+
+Order: backup and restore check → `0031` → `0033_historical_preflight.sql` → `0033` → `0033_historical_verify.sql` → old app still saves → release the new frontend. Database first: the new client cannot work without it, while the old one works with it.
+
+Edits an old client never uploaded are not merged automatically: the new client archives the old local cache and offers it as a recovery copy. Ask people to open the old app online once before the release.
+
+If the old frontend must return, run `supabase/checks/0033_historical_reopen.sql`. Accounts with portfolio-ledger data stay read-only there, because the old client would damage them. It does not restore old documents.
+
+Tests: `tests/historical-sync-db.test.ts` (PGlite with the real client code) and `tools/db/historical-sync-rehearsal.sh` (native PostgreSQL 17, simultaneous old/new writers). Not covered: Supabase's own API layer, real devices, a restored copy of real data.
+
 ## Historical 0031 pilot procedure — protocol 1, preserved reference
 
 The following describes the previous client and preserved environments. `0032` must not be applied to their historical accounts. The current client does not downgrade to protocol 1.

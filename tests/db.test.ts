@@ -33,6 +33,8 @@ async function rowsAs(target: PGlite, role: 'anon' | 'authenticated' | 'service_
 async function install(target: PGlite, through?: string) {
   await target.exec(readFileSync('tests/db/supabase.sql', 'utf8'))
   for (const f of readdirSync(DIR).filter(f => f.endsWith('.sql')).sort()) {
+    // La 0033 sostituisce la 0032 sul database storico: le due non convivono (tests/historical-sync-db.test.ts).
+    if (f.startsWith('0033_')) continue
     // Il protocollo deve revocare anche grant ereditati dai default ACL del progetto ospitante.
     if (f.startsWith('0031_')) await target.exec('alter default privileges for role postgres in schema public grant execute on functions to service_role')
     try { await target.exec(readFileSync(`${DIR}/${f}`, 'utf8')) } catch (e) { throw new Error(`${f}: ${(e as Error).message}`) }
