@@ -49,7 +49,7 @@ On incidents, keep protection enabled, pause affected writes and preserve reads/
 
 ## Historical database — migration 0033 (protocol 2, existing accounts)
 
-`supabase/migrations/0033_historical_accounts_sync.sql` brings the populated historical project to protocol 2. It runs after `0031` and **instead of** `0032`; each refuses a database where the other is installed. Tested locally only; not applied to any remote project.
+`supabase/migrations/0033_historical_accounts_sync.sql` brings the populated historical project to protocol 2. Applied there on 23 December 2026. It runs after `0031` and **instead of** `0032`; each refuses a database where the other is installed. Tested locally only; not applied to any remote project.
 
 - **No document changes.** History keeps hashes only. The migration validates every existing document with the protocol-2 rules and rolls back entirely if one fails.
 - **Per-account switch at first save.** `qsync_read` reports every account as writable by the new client, but `heads.protected` stays false until its first applied `qsync_write_v2`. Until then the old client reads and writes as before, and its writes advance the revision, so the new client gets a conflict and merges. Reading with the new client locks nobody out, except where the document is still in an old format (settings schema below 5): the new client upgrades it and saves it right after opening, so that account switches at once, without an edit.
