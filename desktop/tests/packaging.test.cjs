@@ -56,3 +56,17 @@ test('ASAR crea e rilegge un archivio con file annidati e nascosti', async t => 
   assert.equal(asar.extractFile(archive, '.versione').toString(), '1')
   assert.ok(!asar.listPackage(archive).some(file => file.endsWith('escluso.log')))
 })
+
+test('plist usa la versione corretta (GHSA-rwwr-mcmf-whxp) e legge e scrive i file dei programmi', () => {
+  // la falla sta nel lettore binario, arrivato con la 5.0.0: la 3.1.0 non l'aveva, ma l'avviso la comprende
+  const fromBuilder = createRequire(project.resolve('app-builder-lib'))
+  for (const name of ['app-builder-lib', '@electron/osx-sign', '@electron/universal']) {
+    const used = createRequire(name === 'app-builder-lib' ? project.resolve(name) : fromBuilder.resolve(name)).resolve('plist')
+    const { version } = JSON.parse(fs.readFileSync(path.join(used.slice(0, used.lastIndexOf('plist') + 5), 'package.json'), 'utf8'))
+    const [major, minor, patch] = version.split('.').map(Number)
+    assert.ok(major > 5 || (major === 5 && (minor > 0 || patch >= 1)), `${name}: plist ${version}`)
+  }
+  const plist = fromBuilder('plist')
+  const data = { CFBundleName: 'Quadriamo', LSUIElement: false, Lista: ['à & <b>', 1] }
+  assert.deepEqual(JSON.parse(JSON.stringify(plist.parse(plist.build(data)))), data)
+})
