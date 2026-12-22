@@ -52,7 +52,7 @@ On incidents, keep protection enabled, pause affected writes and preserve reads/
 `supabase/migrations/0033_historical_accounts_sync.sql` brings the populated historical project to protocol 2. It runs after `0031` and **instead of** `0032`; each refuses a database where the other is installed. Tested locally only; not applied to any remote project.
 
 - **No document changes.** History keeps hashes only. The migration validates every existing document with the protocol-2 rules and rolls back entirely if one fails.
-- **Per-account switch at first save.** `qsync_read` reports every account as writable by the new client, but `heads.protected` stays false until its first applied `qsync_write_v2`. Until then the old client reads and writes as before, and its writes advance the revision, so the new client gets a conflict and merges. Reading with the new client locks nobody out.
+- **Per-account switch at first save.** `qsync_read` reports every account as writable by the new client, but `heads.protected` stays false until its first applied `qsync_write_v2`. Until then the old client reads and writes as before, and its writes advance the revision, so the new client gets a conflict and merges. Reading with the new client locks nobody out, except where the document is still in an old format (settings schema below 5): the new client upgrades it and saves it right after opening, so that account switches at once, without an edit.
 - **At the switch**, in the same transaction, the previous document goes to `qsync_private.legacy_copies` (90 days). From then on the old client can read but gets `QSYNC_UPGRADE_REQUIRED` on save; its local data stays on the device.
 - **Differences from Alpha:** no Auth trigger, no HTTP gateway, portfolio ledger open to every account (no allowlist), nightly pruning by `pg_cron` (`qsync-prune`). Shared functions are copied verbatim; a test compares them.
 
@@ -62,7 +62,13 @@ Edits an old client never uploaded are not merged automatically: the new client 
 
 If the old frontend must return, run `supabase/checks/0033_historical_reopen.sql`. Accounts with portfolio-ledger data stay read-only there, because the old client would damage them. It does not restore old documents.
 
-Tests: `tests/historical-sync-db.test.ts` (PGlite with the real client code) and `tools/db/historical-sync-rehearsal.sh` (native PostgreSQL 17, simultaneous old/new writers). Not covered: Supabase's own API layer, real devices, a restored copy of real data.
+To put one account back to its preserved copy, use `supabase/checks/0033_historical_restore_one.sql`: it loses what that person wrote afterwards, so warn them first.
+
+### Backup and rehearsal on a copy of the real data
+
+`bash tools/storico/prova.sh`, run by the owner, who types the database password. It takes an `age`-encrypted backup (read-only, TLS verify-full, public key only) into `~/QuadriamoBackup`, restores it into a throwaway PostgreSQL without network where `postgres` is not a superuser and `cron`/`net` are fakes, then runs `0029 → 0030 → 0031 → preflight → 0033 → verify`. It compares every table and document before and after, drives the code online today (`OLD_REF`) and the new client over each account (offline, unsent edits, portfolio, retries) and rehearses every way back: reopening the old app, one account, a failed migration, full restore. The report has counts and outcomes only. The backup excludes passwords, sessions and tokens (people would sign in with an email code or reset the password), Storage bytes, cron jobs and secrets. `tools/storico/prova-generale.sh` runs the same scripts on invented accounts; with `guasto` it damages one document and must fail.
+
+Tests: `tests/historical-sync-db.test.ts` (PGlite with the real client code), `tools/db/historical-sync-rehearsal.sh` (native PostgreSQL 17, simultaneous old/new writers), `tools/storico/` (above). Not covered: Supabase's own API layer and physical devices.
 
 ## Historical 0031 pilot procedure — protocol 1, preserved reference
 

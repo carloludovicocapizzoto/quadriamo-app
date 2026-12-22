@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prova di ripristino isolata di un backup Alpha (HANDOFF_CARLO.md, «Backup e ripristino»).
+# Prova di ripristino isolata di un backup (Alpha o storico) (HANDOFF_CARLO.md, «Backup e ripristino»).
 #
 #   tools/alpha/backup/restore-test.sh <cartella-del-backup> <file-chiave-privata-age>
 #

@@ -9,7 +9,8 @@
 # - Il dump va direttamente in age (cifrato con la sola chiave PUBBLICA): mai un file in chiaro su disco.
 # - Perimetro: schemi public, qsync_private, alpha_http (struttura e dati); di Auth e Storage solo colonne
 #   in elenco (niente password, token, sessioni, OTP, MFA; di Storage i metadati, non i file).
-# - Si rifiuta di partire sul progetto di produzione.
+# - Si rifiuta di partire sul progetto di produzione, a meno di --storico (sola lettura come sempre; vale solo per
+#   quel progetto): lo usa tools/storico/prova.sh per la copia degli account storici.
 # Per la prova con dati finti: --local <cartella-socket> --port <porta> (niente password né TLS).
 set -euo pipefail
 umask 077
@@ -17,19 +18,21 @@ export LC_ALL=en_US.UTF-8   # macOS: PostgreSQL non parte senza una lingua valid
 PG=${PG_BIN:-/usr/local/opt/postgresql@17/bin}
 PROD_REF=gnwwopzmyfjmbdwkvics
 HERE=$(cd "$(dirname "$0")" && pwd)
-REF= HOST= PORT=5432 USER_= CA= KEYPUB= OUT= LOCAL=
+REF= HOST= PORT=5432 USER_= CA= KEYPUB= OUT= LOCAL= NAME=alpha
 while [ $# -gt 0 ]; do case $1 in
   --ref) REF=$2; shift 2;; --host) HOST=$2; shift 2;; --port) PORT=$2; shift 2;; --user) USER_=$2; shift 2;;
   --ca) CA=$2; shift 2;; --key-pub) KEYPUB=$2; shift 2;; --out) OUT=$2; shift 2;; --local) LOCAL=$2; shift 2;;
+  --storico) NAME=storico; shift;;
   *) echo "Opzione sconosciuta: $1" >&2; exit 2;; esac; done
 die() { echo "STOP: $*" >&2; exit 1; }
 [ -n "$REF" ] && [ -n "$KEYPUB" ] && [ -n "$OUT" ] || die "servono --ref, --key-pub e --out"
-[ "$REF" != "$PROD_REF" ] || die "questo è il progetto di PRODUZIONE: il backup Alpha non parte qui"
+if [ $NAME = storico ]; then [ "$REF" = "$PROD_REF" ] || die "--storico vale solo per il progetto storico"
+else [ "$REF" != "$PROD_REF" ] || die "questo è il progetto di PRODUZIONE: il backup Alpha non parte qui"; fi
 [[ "$REF" =~ ^[a-z0-9]{20}$ ]] || die "ref del progetto non valido"
 # age ≥1.3 crea chiavi post-quantistiche «age1pq1…» (lunghe ~2000 caratteri); le classiche sono «age1…» da 62
 RECIPIENT=$(grep -m1 -E '^age1(pq1[02-9ac-hj-np-z]+|[02-9ac-hj-np-z]{58})$' "$KEYPUB") || die "nel file della chiave pubblica non c'è una chiave age valida"
 
-export PGDATABASE=postgres PGAPPNAME=quadriamo-alpha-backup PGCONNECT_TIMEOUT=15
+export PGDATABASE=postgres PGAPPNAME=quadriamo-$NAME-backup PGCONNECT_TIMEOUT=15
 if [ -n "$LOCAL" ]; then
   export PGHOST=$LOCAL PGPORT=$PORT PGUSER=${USER_:-postgres}
 else
@@ -37,14 +40,14 @@ else
   [ -f "$CA" ] || die "certificato radice non trovato: $CA"
   [[ "$HOST" == *"$REF"* || "$USER_" == *".$REF" ]] || die "host e utente non appartengono al progetto $REF"
   export PGHOST=$HOST PGPORT=$PORT PGUSER=$USER_ PGSSLMODE=verify-full PGSSLROOTCERT=$CA
-  printf 'Password del database Alpha (non viene mostrata): ' >&2
+  printf 'Password del database %s (non viene mostrata): ' "$NAME" >&2
   IFS= read -rs PGPASSWORD; echo >&2
   [ -n "$PGPASSWORD" ] || die "password vuota"
   export PGPASSWORD
 fi
 trap 'unset PGPASSWORD' EXIT
 
-DIR="$OUT/alpha-$(date -u +%Y%m%dT%H%M%SZ)"
+DIR="$OUT/$NAME-$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$OUT"; chmod 700 "$OUT"; mkdir -m 700 "$DIR"
 DONE=
 trap 'unset PGPASSWORD; [ -n "$DONE" ] || rm -rf "$DIR"' EXIT   # un tentativo fallito non lascia cartelle a metà
@@ -56,8 +59,11 @@ echo "1/4 Controlli in sola lettura…" >&2
   echo "begin isolation level repeatable read read only;"
   echo "select 'server_version='||current_setting('server_version');"
   echo "select 'database='||current_database();"
-  echo "select 'migrations='||coalesce((select string_agg(version, ',' order by version) from supabase_migrations.schema_migrations), 'n/d')
-          where to_regclass('supabase_migrations.schema_migrations') is not null;"
+  # il progetto storico non ha questa tabella: le sue migrazioni sono state eseguite a mano dall'SQL Editor
+  echo "select to_regclass('supabase_migrations.schema_migrations') is not null as storia \\gset"
+  echo "\\if :storia"
+  echo "select 'migrations='||coalesce((select string_agg(version, ',' order by version) from supabase_migrations.schema_migrations), 'n/d');"
+  echo "\\endif"
   cat "$HERE/catalog.sql"
   echo "commit;"
 } | psql_ro -f - > "$DIR/source-catalog.txt"
@@ -92,8 +98,8 @@ echo "3/4 Dump degli schemi applicativi, cifrato…" >&2
 echo "4/4 Impronte e manifest…" >&2
 (cd "$DIR" && shasum -a 256 ./*.age > SHA256SUMS)
 {
-  echo "# Backup Alpha — nessun dato personale in questo file"
-  echo "created_utc=$(basename "$DIR" | sed 's/^alpha-//')"
+  echo "# Backup $NAME — nessun dato personale in questo file"
+  echo "created_utc=$(basename "$DIR" | sed "s/^$NAME-//")"
   echo "project_ref=$REF"
   echo "keep_until=$(date -u -v+30d +%Y-%m-%d 2>/dev/null || date -u -d '+30 days' +%Y-%m-%d) (30 giorni dopo il collaudo, nessuna cancellazione automatica)"
   echo "pg_dump=$("$PG/pg_dump" --version)"
