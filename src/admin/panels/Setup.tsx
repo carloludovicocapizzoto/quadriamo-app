@@ -353,7 +353,7 @@ export function SetupPanel({ setup, email, adminKey, onRecheck }: { setup: Setup
           <ol>
             <li>Copia lo script, incollalo in SQL Editor e premi <b>Run</b> (serve il passo 19 già fatto: usa lo stesso segreto).</li>
             <li>Aggiorna la funzione <code>report-email</code>: pulsante qui sotto → report-email → Code → <b>Cmd+A</b>, <b>Cmd+V</b> → <b>Deploy</b>.</li>
-            <li>Aggiorna la funzione <code>billing</code> allo stesso modo.</li>
+            <li>Aggiorna la funzione <code>billing</code> allo stesso modo: serve anche al pulsante «Recedi dal contratto» (14 giorni, rimborso intero).</li>
           </ol>
           <div className="az-u-row"><Copy text={sql0030} label="1 · Copia lo script" /><Copy text={reportEmailCode} label="2 · Copia report-email" />
             <Copy text={billingCode} label="3 · Copia billing" />

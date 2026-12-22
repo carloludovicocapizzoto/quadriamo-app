@@ -4,4 +4,5 @@ export const PAGES = {
   install: `${ENV.base}install.html`,
   privacy: `${ENV.base}privacy.html`,
   terms: `${ENV.base}terms.html`,
+  withdrawal: `${ENV.base}recesso.html`,
 }

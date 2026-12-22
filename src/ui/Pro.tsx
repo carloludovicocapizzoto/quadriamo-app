@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { BETA_ALL_PRO, PRICE, askUpgrade, billingStatus, openPortal, previewFree, refreshPlan, setPreviewFree, startCheckout, usePlan, type ProFeature } from '../billing/plan'
+import { BETA_ALL_PRO, PRICE, askUpgrade, billingStatus, openPortal, previewFree, refreshPlan, setPreviewFree, startCheckout, usePlan, withdraw, withdrawInfo, type ProFeature } from '../billing/plan'
+import { PAGES } from '../config'
 import { useI18n } from '../i18n/core'
 import type { Dict } from '../i18n/en'
 import { useSync } from '../sync/context'
@@ -60,6 +61,7 @@ export function PlanCard({ onLogin }: { onLogin: () => void }) {
         {!plan.sub.livemode && <p className="small muted">{t('pro.testMode')}</p>}
         <button className="btn" disabled={busy} onClick={() => void go(openPortal)}><Icon name="settings" size={16} />{t('pro.manage')}</button>
       </>}
+      <Withdrawal active={paid} />
 
       {!paid && <>
         {plan.beta && <p className="good-text small"><Icon name="check" size={15} />{t('pro.betaFree')}</p>}
@@ -87,4 +89,36 @@ export function PlanCard({ onLogin }: { onLogin: () => void }) {
         </label>)}
     </section>
   )
+}
+
+/** Pulsante di recesso (art. 52 Codice del consumo, direttiva UE 2023/2673): nei 14 giorni dalla sottoscrizione,
+ *  in due passi (il pulsante, poi la conferma). Il risultato resta scritto sullo schermo; Stripe manda la ricevuta del rimborso. */
+function Withdrawal({ active }: { active: boolean }) {
+  const { t, lang, money, date } = useI18n()
+  const [info, setInfo] = useState<{ eligible: boolean; until?: string } | null>(null)
+  const [step, setStep] = useState<'idle' | 'confirm' | 'busy' | 'error'>('idle')
+  const [done, setDone] = useState<{ refunded: number; currency: string } | null>(null)
+  useEffect(() => { if (active) void withdrawInfo().then(setInfo) }, [active])
+  if (done) return <p className="good-text small" role="status"><Icon name="check" size={15} />
+    {t('pro.wdDone', { amount: money(done.refunded, done.currency) })}</p>
+  if (!active || !info?.eligible) return null
+  const until = info.until ? date(info.until.slice(0, 10)) : '—'
+  return <div className="withdrawal top-gap">
+    {step === 'idle' && <>
+      <p className="small muted">{t('pro.wdHint', { date: until })}{' '}
+        <a href={`${PAGES.withdrawal}?lang=${lang}`} target="_blank" rel="noopener">{t('pro.wdMore')}</a></p>
+      <button className="btn" onClick={() => setStep('confirm')}>{t('pro.wdButton')}</button>
+    </>}
+    {(step === 'confirm' || step === 'busy' || step === 'error') && <>
+      <p className="small">{t('pro.wdConfirmText')}</p>
+      <div className="stack-row">
+        <button className="btn danger-fill" disabled={step === 'busy'} onClick={() => {
+          setStep('busy')
+          void withdraw().then(setDone, () => setStep('error'))
+        }}>{step === 'busy' ? t('pro.wdBusy') : t('pro.wdConfirm')}</button>
+        <button className="btn" disabled={step === 'busy'} onClick={() => setStep('idle')}>{t('step.back')}</button>
+      </div>
+      {step === 'error' && <p className="small bad-text">{t('pro.wdError')}</p>}
+    </>}
+  </div>
 }

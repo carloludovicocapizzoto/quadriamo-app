@@ -69,3 +69,16 @@ export async function openPortal() {
 export async function billingStatus() {
   try { return await billing({ action: 'status' }) } catch { return { configured: false } }
 }
+
+/** Diritto di recesso: entro 14 giorni dalla sottoscrizione (null se la funzione billing non lo sa ancora fare). */
+export async function withdrawInfo(): Promise<{ eligible: boolean; until?: string } | null> {
+  try { const r = await billing({ action: 'withdrawInfo' }) as { eligible?: boolean; until?: string }; return typeof r.eligible === 'boolean' ? { eligible: r.eligible, until: r.until } : null }
+  catch { return null }
+}
+/** Recede: chiude subito l'abbonamento e rimborsa per intero quanto pagato nei 14 giorni. */
+export async function withdraw(): Promise<{ refunded: number; currency: string }> {
+  const r = await billing({ action: 'withdraw' }) as { ok?: boolean; refunded?: number; currency?: string; error?: string }
+  if (!r.ok) throw new Error(r.error ?? 'withdraw')
+  refreshPlan()
+  return { refunded: r.refunded ?? 0, currency: r.currency ?? 'EUR' }
+}

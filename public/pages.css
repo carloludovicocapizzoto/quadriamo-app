@@ -62,6 +62,7 @@ input, select, textarea { font-size: max(16px, 1em); }
 .post p { max-width: 62ch; }
 
 /* Testi legali: l'avviso «bozza da far rivedere» in cima e le tabelle (dati, fornitori, tempi) */
+.form-box { border: 1px dashed var(--line); border-radius: 12px; padding: 4px 16px; margin: 12px 0 20px; }
 .draft { border: 1px solid var(--warn); background: var(--warn-bg); border-radius: 12px; padding: 10px 14px; margin: 12px 0 20px; }
 .legal-table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 15px; }
 .legal-table th, .legal-table td { text-align: left; vertical-align: top; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); }
