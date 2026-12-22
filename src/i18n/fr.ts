@@ -297,8 +297,9 @@ const fr: Dict = {
 
   'imp.dupsOne': '1 est peut-être déjà dans vos opérations : vérifiez avant de confirmer.',
 
-  'beta.consentTitle': 'Aidez-nous à améliorer la bêta',
-  'beta.consentText': 'Envoyer des statistiques d’utilisation anonymes : les écrans ouverts, combien de temps et les fonctions utilisées, ainsi que les éventuels ralentissements. Jamais de descriptions, montants ou catégories. Modifiable dans Profil → Exporter et importer.',
+  'beta.consentTitle': 'Pouvons-nous recueillir des statistiques d’utilisation ?',
+  'beta.consentText': 'Elles nous disent quels écrans vous ouvrez, combien de temps, quelles fonctions vous utilisez, combien d’opérations vous avez et si l’app ralentit. Jamais de descriptions, montants ou catégories. Elles utilisent un code aléatoire, séparé de votre compte. L’app fonctionne de la même façon si vous dites non. Vous pouvez changer d’avis dans Profil → Exporter et importer.',
+  'beta.consentMore': 'Ce que nous enregistrons',
   'beta.yes': 'Oui, d’accord',
   'beta.no': 'Non merci',
   'fb.title': 'Comment se passe Quadriamo ?',
@@ -317,7 +318,7 @@ const fr: Dict = {
   'beta.invite': 'Inviter un ami',
   'beta.inviteText': 'J’essaie Quadriamo, une app qui répartit le salaire en 4 parts et dit ce qu’on peut encore dépenser. Gratuite pendant la bêta :',
   'beta.copied': 'Lien copié',
-  'beta.stats': 'Statistiques d’utilisation anonymes',
+  'beta.stats': 'Statistiques d’utilisation',
   'admin.open': 'Tableau de bord admin',
   'sh.needAccount': "Le budget commun concerne plusieurs personnes : chacun doit avoir un compte. Connectez-vous ou créez-en un.",
   'sh.errLoad': "Un problème est survenu. Vérifiez la connexion et réessayez.",

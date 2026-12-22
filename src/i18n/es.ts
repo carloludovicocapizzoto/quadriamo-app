@@ -297,8 +297,9 @@ const es: Dict = {
 
   'imp.dupsOne': '1 podría estar ya en tus movimientos: revísalo antes de confirmar.',
 
-  'beta.consentTitle': 'Ayúdanos a mejorar la beta',
-  'beta.consentText': 'Enviar estadísticas de uso anónimas: qué pantallas abres, durante cuánto tiempo y qué funciones usas, además de posibles ralentizaciones. Nunca descripciones, importes ni categorías. Puedes cambiarlo en Perfil → Exportar e importar.',
+  'beta.consentTitle': '¿Podemos recoger estadísticas de uso?',
+  'beta.consentText': 'Nos dicen qué pantallas abres, durante cuánto tiempo, qué funciones usas, cuántos movimientos tienes y si la app va lenta. Nunca descripciones, importes ni categorías. Usan un código aleatorio, separado de tu cuenta. La app funciona igual si dices que no. Puedes cambiar de idea en Perfil → Exportar e importar.',
+  'beta.consentMore': 'Qué guardamos',
   'beta.yes': 'Sí, vale',
   'beta.no': 'No, gracias',
   'fb.title': '¿Qué tal te va con Quadriamo?',
@@ -317,7 +318,7 @@ const es: Dict = {
   'beta.invite': 'Invitar a un amigo',
   'beta.inviteText': 'Estoy probando Quadriamo, una app que reparte el sueldo en 4 partes y te dice cuánto puedes gastar todavía. Es gratis durante la beta:',
   'beta.copied': 'Enlace copiado',
-  'beta.stats': 'Estadísticas de uso anónimas',
+  'beta.stats': 'Estadísticas de uso',
   'admin.open': 'Panel de administración',
   'sh.needAccount': "El presupuesto común es entre varias personas, así que cada una necesita una cuenta. Entra o crea una.",
   'sh.errLoad': "Algo ha fallado. Revisa la conexión e inténtalo de nuevo.",

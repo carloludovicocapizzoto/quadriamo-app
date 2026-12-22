@@ -297,8 +297,9 @@ const en = {
 
   'imp.dupsOne': '1 may already be in your transactions: check it before confirming.',
 
-  'beta.consentTitle': 'Help us improve the beta',
-  'beta.consentText': 'Send anonymous usage statistics: which screens you open, for how long and which features you use, plus any slowdowns. Never descriptions, amounts or categories. You can change this in Profile → Export and import.',
+  'beta.consentTitle': 'May we collect usage statistics?',
+  'beta.consentText': 'They tell us which screens you open, for how long, which features you use, how many entries you have and whether the app slows down. Never descriptions, amounts or categories. They use a random code, separate from your account. The app works just the same if you say no. You can change your mind in Profile → Export and import.',
+  'beta.consentMore': 'What we store',
   'beta.yes': 'Yes, sure',
   'beta.no': 'No thanks',
   'fb.title': 'How is Quadriamo working for you?',
@@ -317,7 +318,7 @@ const en = {
   'beta.invite': 'Invite a friend',
   'beta.inviteText': 'I’m trying Quadriamo, an app that splits your salary into 4 parts and tells you what you can still spend. It’s free during the beta:',
   'beta.copied': 'Link copied',
-  'beta.stats': 'Anonymous usage statistics',
+  'beta.stats': 'Usage statistics',
   'admin.open': 'Admin dashboard',
   'sh.needAccount': "A shared budget involves several people, so everyone needs an account. Sign in or create one.",
   'sh.errLoad': "Something went wrong. Check your connection and try again.",

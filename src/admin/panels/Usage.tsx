@@ -1,5 +1,5 @@
 // Uso dell'app (0025): schermate, tempi, percorsi, dove si esce, funzioni più e meno usate, rallentamenti ed errori.
-// Solo totali e solo per le voci usate da almeno 5 dispositivi; arrivano solo da chi ha accettato le statistiche anonime.
+// Solo totali e solo per le voci usate da almeno 5 dispositivi; arrivano solo da chi ha accettato le statistiche d'uso.
 import { useEffect, useState } from 'react'
 import { loadUsage, type UsageStats } from '../data'
 import { sampleUsage } from '../sample'
@@ -18,7 +18,7 @@ export function UsagePanel({ demo }: { demo: boolean }) {
 
   if (err) return <div className="az-card"><p className="az-hint">Non riesco a leggere l'uso dell'app: {err}. Hai eseguito lo script del passo 18 in Configurazione?</p></div>
   if (!u) return <div className="az-card"><p className="az-hint">Carico…</p></div>
-  const note = <p className="az-hint">Arriva solo da chi ha accettato le statistiche anonime: secondi per schermata, percorsi, tipi di azione. Mai importi, testi o nomi. Ogni voce compare da {u.min} dispositivi in su.</p>
+  const note = <p className="az-hint">Arriva solo da chi ha accettato le statistiche d'uso: secondi per schermata, percorsi, tipi di azione. Mai importi, testi o nomi. Ogni voce compare da {u.min} dispositivi in su.</p>
   if (u.devices < u.min) return <>
     <div className="az-card az-locked-info"><h3>Servono almeno {u.min} dispositivi</h3>
       <p>Finora ne sono arrivati <b>{u.devices}</b> in questo periodo. Con meno dati una persona potrebbe essere riconosciuta.</p></div>
