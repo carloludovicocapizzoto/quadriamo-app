@@ -22,6 +22,8 @@
     if (/^(email|pec)$/.test(el.getAttribute('data-owner')) && v.charAt(0) !== '[') { el.innerHTML = ''; var a = document.createElement('a'); a.href = 'mailto:' + v; a.textContent = v; el.appendChild(a) }
     else el.textContent = v
   })
+  // chi è una persona non ha partita IVA, REA o PEC: il campo lasciato vuoto sparisce con la sua etichetta
+  document.querySelectorAll('[data-if-owner]').forEach(function (el) { el.hidden = owner[el.getAttribute('data-if-owner')] === '' })
   document.querySelectorAll('[data-set]').forEach(function (b) {
     b.addEventListener('click', function () { show(b.getAttribute('data-set')) })
   })
