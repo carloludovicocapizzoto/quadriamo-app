@@ -9,13 +9,13 @@ function worker(file: string) {
   const client = { focus: vi.fn(), navigate }
   runInNewContext(readFileSync('public/' + file, 'utf8'), {
     self: { addEventListener: (kind: string, fn: (e: unknown) => void) => handlers.set(kind, fn),
-      registration: { showNotification }, location: { origin: 'https://synthetic.invalid' },
+      registration: { showNotification, scope: 'https://synthetic.invalid/' }, location: { origin: 'https://synthetic.invalid' },
       clients: { matchAll: async () => [client], openWindow: vi.fn() } },
     URL, console,
   })
   return { handlers, showNotification, navigate }
 }
-describe.each(['push-sw.js', 'push-account-v2.js'])('push ownership boundary: %s', file => {
+describe.each(['push-sw.js', 'push-account-v3.js'])('push ownership boundary: %s', file => {
   it.each(['reminder', 'morning', 'nudge', 'message'])('never displays an unbound legacy %s payload', async kind => {
     const w = worker(file)
     let pending: Promise<unknown> = Promise.resolve()

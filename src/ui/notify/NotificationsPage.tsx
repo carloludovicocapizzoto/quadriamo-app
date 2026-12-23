@@ -3,7 +3,7 @@
 // Finché le notifiche personali sono sospese, le scelte restano visibili ma spente.
 // Le preferenze stanno nelle impostazioni (settings.notify): valgono su tutti i dispositivi dell'account.
 import { platform } from '../../beta/device'
-import { PERSONAL_PUSH_PAUSED, pushSupported } from '../../beta/push'
+import { pushPaused, pushSupported } from '../../beta/push'
 import { notifyPrefs } from '../../beta/reminders'
 import { type NotifyPrefs } from '../../engine'
 import { ENV } from '../../env'
@@ -25,7 +25,7 @@ export function NotificationsPage() {
   const set = (patch: Partial<NotifyPrefs>) => dispatch({ type: 'setSettings', settings: { ...settings, notify: { ...p, ...patch } } })
   const blocked = pushSupported() && Notification.permission === 'denied'
   // notifiche personali sospese (vedi PushToggle): le scelte si vedono, attenuate, ma non si toccano finché non tornano
-  const paused = PERSONAL_PUSH_PAUSED && !!ENV.supabase
+  const paused = pushPaused() && !!ENV.supabase
   const weekdays = Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(lang, { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 9, 5 + i))))
   return <>
     <section className="notif-page"><PushToggle /></section>

@@ -1,4 +1,4 @@
-// Snapshot proprietario: il worker non lo usa finché i push non hanno un binding verificabile.
+// Riepilogo per la notifica del mattino, nell'archivio dell'account: il worker legge solo quello dell'account collegato.
 import { set } from 'idb-keyval'
 import { currentScope, personalKey } from '../store/scope'
 

@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import { safeToSpend, type MonthResult, type Streak } from '../engine'
 import { ENTRY } from '../entry'
 import { saveMorningSnapshot } from '../beta/morning'
-import { syncPush, touchPush } from '../beta/push'
+import { syncPush, touchPush, usePushChanges } from '../beta/push'
 import { firstOpenToday, statsConsent } from '../beta/device'
 import { track } from '../beta/telemetry'
 import { refreshPlan } from '../billing/plan'
@@ -67,14 +67,15 @@ export function useMorningSnapshot(data: AppData | null, month: MonthResult | nu
 
 /** Iscrizione alle notifiche riallineata all'apertura; "oggi ho aggiornato" al server (solo la data). */
 export function usePushSync(lang: string, doneToday: boolean, today: string, demo: boolean) {
+  const pushChanges = usePushChanges()
   useEffect(() => { void syncPush(lang) }, [lang])
-  useEffect(() => { if (doneToday && !demo) void touchPush(today) }, [doneToday, today, demo])
+  useEffect(() => { if (doneToday && !demo) void touchPush(today) }, [doneToday, today, demo, pushChanges])
 }
 
 /** Promemoria del calendario e categorie delle notifiche sul server: dopo ogni modifica (un attimo dopo l'ultima) e all'apertura.
  *  Mai con i dati di esempio. */
 export function useReminderSync(settings: Settings, goals: Goal[] | undefined, goalTitle: (name: string) => string, lang: string, demo: boolean) {
-  const { events, notify, currency } = settings
+  const { events, notify, currency } = settings, pushChanges = usePushChanges()
   useEffect(() => {
     if (demo) return
     const id = setTimeout(() => {
@@ -86,7 +87,7 @@ export function useReminderSync(settings: Settings, goals: Goal[] | undefined, g
     }, 1500)
     return () => clearTimeout(id)
   // eslint-disable-next-line react-hooks/exhaustive-deps -- goalTitle cambia solo con la lingua
-  }, [events, goals, notify, currency, lang, demo])
+  }, [events, goals, notify, currency, lang, demo, pushChanges])
 }
 
 /** Statistiche d'uso (solo con consenso): una fotografia al giorno con soli conteggi. Restituisce l'invio manuale. */

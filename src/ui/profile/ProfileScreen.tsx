@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useInbox } from '../../beta/inbox'
 import type { Streak } from '../../engine'
 import { useI18n } from '../../i18n/core'
-import { PERSONAL_PUSH_PAUSED } from '../../beta/push'
+import { pushPaused } from '../../beta/push'
 import { PAGES as LEGAL } from '../../config'
 import { usePrefs } from '../../app/prefs'
 import { track } from '../../beta/telemetry'
@@ -58,7 +58,7 @@ export function ProfileScreen({ page, onPage, data, streak, today, onLogin, onAd
 
   const ctx: Ctx = {
     signedIn: !!sync.user, isAdmin, prefs, contactEmail: help?.contact ?? '', version: ENV.label, unread,
-    notifyPaused: PERSONAL_PUSH_PAUSED && !!ENV.supabase,
+    notifyPaused: pushPaused() && !!ENV.supabase,
     privacyUrl: `${LEGAL.privacy}?lang=${lang}`, termsUrl: `${LEGAL.terms}?lang=${lang}`, t,
     invite: async () => {
       const url = `${SITE}?lang=${lang}`

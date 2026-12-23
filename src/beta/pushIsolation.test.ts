@@ -6,7 +6,7 @@ import { syncReminders } from './reminders'
 const ORIGIN = 'http://synthetic.invalid'
 const SCOPE = `${ORIGIN}/`
 const db = vi.hoisted(() => ({ set: vi.fn(async () => {}) }))
-vi.mock('idb-keyval', () => ({ set: (...args: unknown[]) => db.set(...args as []) }))
+vi.mock('idb-keyval', () => ({ set: (...args: unknown[]) => db.set(...args as []), get: async () => undefined, del: async () => {} }))
 
 function registration(overrides: Record<string, unknown> = {}) {
   return {
@@ -169,6 +169,7 @@ it('coalesces simultaneous cleanup calls within one browser realm', async () => 
   const { quarantinePersonalPush, pushIsolationSnapshot } = await import('./push')
   const first = quarantinePersonalPush(), second = quarantinePersonalPush()
   expect(second).toBe(first)
+  await vi.waitFor(() => expect(getRegistrations).toHaveBeenCalled())
   resolve([registration()])
   await first
   expect(getRegistrations).toHaveBeenCalledOnce()

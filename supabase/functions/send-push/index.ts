@@ -2,7 +2,7 @@
 // - mode "manual": la chiama l'amministratore dalla dashboard (serve il suo accesso) -> a tutti gli iscritti
 // - mode "check": solo per l'amministratore, dice se i segreti sono impostati (pagina Configurazione della dashboard)
 // - mode "morning": ogni mattina (serve CRON_SECRET) -> a chi ha attivato "Oggi puoi spendere". Il server manda solo la
-//   "sveglia": il numero lo calcola il telefono con i suoi dati (push-sw.js), così nessun importo passa da qui
+//   "sveglia": il numero lo calcola il telefono con i suoi dati (push-account-v3.js), così nessun importo passa da qui
 // - mode "nudge": ogni ora dalle 9 alle 23 (serve CRON_SECRET) -> a chi oggi non ha ancora aggiornato Quadriamo (l'app comunica
 //   solo la data): uno a un'ora a caso entro le 21, poi, finché non lo fa, alle 21 e alle 23 (al massimo 3 al giorno).
 //   Il testo, con i giorni di "slancio", lo scrive il telefono; quello delle 23 dice che a mezzanotte la giornata si chiude
@@ -12,6 +12,7 @@
 //   calcolati dal telefono: solo ora e nomi, mai importi) a ogni dispositivo dell'utente con i promemoria accesi (0029)
 // - mode "scheduled": la chiama il promemoria automatico giornaliero (serve CRON_SECRET) -> a chi non riceve
 //   un promemoria da almeno 10 giorni
+// Ogni notifica porta `u`, l'account a cui è destinata: il telefono la mostra solo se è quello collegato (public/push-account-v3.js).
 // Segreti da impostare in Supabase (Edge Functions -> Secrets): VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, CRON_SECRET.
 // SUPABASE_URL, SUPABASE_ANON_KEY e SUPABASE_SERVICE_ROLE_KEY sono già disponibili nelle funzioni.
 import webpush from 'npm:web-push@3.6.7'
@@ -67,7 +68,7 @@ async function handle(req: Request): Promise<Response> {
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
   if (mode === 'news') return json(await sendNews(admin, url))
   if (mode === 'reminders') return json(await sendReminders(admin))
-  let q = admin.from('push_subscriptions').select('endpoint, p256dh, auth_key, lang, created_at, last_prompt_at, last_active, last_nudge_at')
+  let q = admin.from('push_subscriptions').select('endpoint, p256dh, auth_key, user_id, lang, created_at, last_prompt_at, last_active, last_nudge_at')
   if (mode === 'scheduled') {
     const cutoff = new Date(Date.now() - DAYS * 864e5).toISOString()
     q = q.lt('created_at', cutoff).or(`last_prompt_at.is.null,last_prompt_at.lt.${cutoff}`)
@@ -89,9 +90,9 @@ async function handle(req: Request): Promise<Response> {
   for (const s of subs ?? []) {
     const t = TEXT[s.lang ?? ''] ?? TEXT.en
     const payload = mode === 'morning' || mode === 'nudge'
-      ? JSON.stringify({ kind: mode, lang: s.lang ?? 'en', url: APP_URL.replace('?feedback=1', mode === 'nudge' ? '?add=1' : ''),
+      ? JSON.stringify({ kind: mode, u: s.user_id, lang: s.lang ?? 'en', url: APP_URL.replace('?feedback=1', mode === 'nudge' ? '?add=1' : ''),
                          ...(mode === 'nudge' && HOUR(new Date()) >= LATE ? { late: true } : {}) })
-      : JSON.stringify({ title: title || t.title, body: body || t.body, url: APP_URL })
+      : JSON.stringify({ u: s.user_id, title: title || t.title, body: body || t.body, url: APP_URL })
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth_key } }, payload, { TTL: mode === 'nudge' ? untilMidnight() : 86400 })
       sent++
@@ -123,7 +124,7 @@ async function sendReminders(admin: any) {
   for (const r of due ?? []) {
     const { data: subs } = await admin.from('push_subscriptions').select('endpoint, p256dh, auth_key, lang').eq('user_id', r.user_id).eq('reminders', true)
     for (const s of subs ?? []) {
-      const payload = JSON.stringify({ kind: 'reminder', lang: s.lang ?? 'en', day: r.day, titles: r.titles, url: REMINDER_APP_URL })
+      const payload = JSON.stringify({ kind: 'reminder', u: r.user_id, lang: s.lang ?? 'en', day: r.day, titles: r.titles, url: REMINDER_APP_URL })
       try {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth_key } }, payload, { TTL: 6 * 3600 })
         sent++
@@ -188,7 +189,7 @@ interface News { title: string; link: string; source: string; date: string | nul
 async function sendNews(admin: any, url: string) {
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', hour: '2-digit', hourCycle: 'h23' }).format(new Date()))
   if (hour < 9 || hour > 21) return { mode: 'news', skipped: 'night' }
-  const { data: subs, error } = await admin.from('push_subscriptions').select('endpoint, p256dh, auth_key, lang').eq('news', true)
+  const { data: subs, error } = await admin.from('push_subscriptions').select('endpoint, p256dh, auth_key, user_id, lang').eq('news', true)
   if (error) return { mode: 'news', error: error.message }
   webpush.setVapidDetails('https://carloludovicocapizzoto.github.io/quadriamo-app/', env('VAPID_PUBLIC_KEY'), env('VAPID_PRIVATE_KEY'))
   const langs = [...new Set((subs ?? []).map((s: { lang: string | null }) => NEWS_TITLE[s.lang ?? ''] ? s.lang! : 'en'))] as string[]
@@ -212,7 +213,7 @@ async function sendNews(admin: any, url: string) {
     for (const s of (subs ?? []).filter((x: { lang: string | null }) => (NEWS_TITLE[x.lang ?? ''] ? x.lang : 'en') === lang)) {
       try {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth_key } },
-          JSON.stringify({ kind: 'news', title: NEWS_TITLE[lang], body: `${best.n.title} (${best.n.source})`, url: APP_URL.replace('?feedback=1', '?tab=news') }), { TTL: 6 * 3600 })
+          JSON.stringify({ kind: 'news', u: s.user_id, title: NEWS_TITLE[lang], body: `${best.n.title} (${best.n.source})`, url: APP_URL.replace('?feedback=1', '?tab=news') }), { TTL: 6 * 3600 })
         sentN++
       } catch (e) {
         const code = (e as { statusCode?: number }).statusCode

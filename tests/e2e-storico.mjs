@@ -17,7 +17,7 @@ const PORT = 4196, ORIGIN = `http://127.0.0.1:${PORT}`, id = USERS.A.id
 const tmp = mkdtempSync(join(tmpdir(), 'quadriamo-storico-e2e-')), OLD = join(tmp, 'vecchia'), NEW = join(tmp, 'nuova')
 
 // ---------- le due app ----------
-const env = { ...process.env, BASE_PATH: '/', VITE_SUPABASE_URL: ORIGIN, VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_e2e_local', VITE_SUPABASE_ANON_KEY: '', VITE_FLAGS: '', VITE_VAPID_PUBLIC_KEY: '' }
+const env = { ...process.env, BASE_PATH: '/', VITE_SUPABASE_URL: ORIGIN, VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_e2e_local', VITE_SUPABASE_ANON_KEY: '', VITE_FLAGS: '', VITE_VAPID_PUBLIC_KEY: 'BAAA' }
 const src = join(tmp, 'src'); mkdirSync(src)
 execFileSync('tar', ['-x', '-C', src], { input: execFileSync('git', ['archive', OLD_REF], { cwd: root, maxBuffer: 1 << 30 }) })
 symlinkSync(join(root, 'node_modules'), join(src, 'node_modules'))
@@ -35,7 +35,7 @@ await db.exec(`grant usage on schema public, auth, storage to anon, authenticate
   alter default privileges for role postgres in schema public grant all on functions to anon, authenticated, service_role;`)
 const files = readdirSync(join(root, M)).filter(f => f.endsWith('.sql')).sort()
 for (const f of files) if (f < '0029') await db.exec(sql(M + f))
-await db.query('insert into auth.users (id, email) values ($1, $2)', [id, USERS.A.email])
+for (const u of [USERS.A, USERS.B]) await db.query('insert into auth.users (id, email) values ($1, $2)', [u.id, u.email])
 let queue = Promise.resolve()
 const as = (uid, text, params) => queue = queue.catch(() => {}).then(async () => {
   await db.exec(`set role ${uid ? 'authenticated' : 'anon'}; set test.uid = '${uid ?? ''}'; set test.role = '${uid ? 'authenticated' : 'anon'}'`)
@@ -72,10 +72,11 @@ const isProtected = async () => (await db.query('select protected from qsync_pri
 const devices = []; let n = 0
 const done = async code => { for (const d of devices) await d.close().catch(() => {}); await server.close(); await db.close(); rmSync(tmp, { recursive: true, force: true }); process.exit(code) }
 async function device(name, port) {
-  const c = await openChrome({ port, args: ['--lang=it-IT', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'], waitMs: 45_000 }); devices.push(c)
+  let watch = () => {}
+  const c = await openChrome({ port, onEvent: m => watch(m), args: ['--lang=it-IT', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'], waitMs: 45_000 }); devices.push(c)
   await c.cdp('Emulation.setDeviceMetricsOverride', { width: 412, height: 919, deviceScaleFactor: 1, mobile: true })
   await c.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await c.cdp('Network.enable')
-  const d = { name, ...c, type: async t => { for (const ch of t) await c.cdp('Input.insertText', { text: ch }) }, click: sel => c.js(`(() => { const el = ${sel}; el?.click(); return !!el })()`),
+  const d = { name, ...c, watch: f => { watch = f }, type: async t => { for (const ch of t) await c.cdp('Input.insertText', { text: ch }) }, click: sel => c.js(`(() => { const el = ${sel}; el?.click(); return !!el })()`),
     text: () => c.js('document.body.innerText'), offline: on => c.cdp('Network.emulateNetworkConditions', { offline: on, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }),
     open: async () => { await c.cdp('Page.navigate', { url: 'about:blank' }); await c.cdp('Page.navigate', { url: `${ORIGIN}/app/` }); await sleep(1500) } }
   await d.open(); await c.js(`localStorage.setItem('quadriamo.lang', 'it'); localStorage.setItem('quadriamo.tour.home', '1')`); await d.open()
@@ -137,6 +138,29 @@ await step(b, 'la vecchia app torna in rete: non può sovrascrivere, e i suoi 22
 await step(b, 'riaprendo arriva la nuova versione', async () => { for (let i = 0; i < 4 && !await b.js(isNew); i++) { await b.open(); await sleep(2500) } }, isNew)
 await step(b, 'vede i dati dell’account e trova la copia con i 22 € mai inviati', null, `${ready} && !!document.querySelector('.storage-notices .link-btn') && await ${local('quadriamo.legacy.v2', 22)}`.replace(/^(.*)$/, '(async () => $1)()'))
 await step(b, 'segna 55 €', () => add(b, 55), saved(11, 33, 44, 55))
+
+console.log('Notifiche: solo per l’account collegato')
+// Il servizio di consegna di Google qui non c'è: l'iscrizione è finta, ma il service worker, le notifiche e il database sono veri.
+const c = await device('telefono C', 9473)
+const versions = new Map(); c.watch(m => { if (m.method === 'ServiceWorker.workerRegistrationUpdated') for (const r of m.params.registrations) versions.set(r.registrationId, r) })
+await c.cdp('ServiceWorker.enable'); await c.cdp('Browser.grantPermissions', { origin: ORIGIN, permissions: ['notifications'] })
+await c.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `{ const K = 'e2e.sub', make = e => ({ endpoint: e, toJSON: () => ({ keys: { p256dh: 'p', auth: 'a' } }), unsubscribe: async () => { localStorage.removeItem(K); return true } })
+  PushManager.prototype.getSubscription = async () => { const e = localStorage.getItem(K); return e ? make(e) : null }
+  PushManager.prototype.subscribe = async () => { const e = 'https://push.invalid/' + crypto.randomUUID(); localStorage.setItem(K, e); return make(e) } }` })
+await c.open()
+const subs = async () => (await db.query('select user_id, last_active from public.push_subscriptions')).rows
+// Chrome senza finestra non elenca le notifiche mostrate: si guarda il centro notifiche, scritto solo dopo averle mostrate
+const shown = `new Promise(r => { const q = indexedDB.open('keyval-store'); q.onsuccess = () => { const t = q.result.transaction('keyval').objectStore('keyval'), k = t.getAllKeys(), v = t.getAll(); v.onsuccess = () => { r(k.result.flatMap((x, i) => String(x).endsWith('quadriamo.inbox') ? v.result[i].map(n => n.title) : [])); q.result.close() } } })`
+const deliver = async payload => { const r = [...versions.values()].filter(x => !x.isDeleted && x.scopeURL === `${ORIGIN}/`).at(-1); await c.cdp('ServiceWorker.deliverPushMessage', { origin: ORIGIN, registrationId: r.registrationId, data: JSON.stringify(payload) }); await sleep(1200) }
+const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10), forA = { kind: 'reminder', u: id, lang: 'it', day: tomorrow, titles: ['Affitto'], url: `${ORIGIN}/app/#/analysis/calendar` }
+await step(c, 'accesso e pagina Notifiche: l’interruttore c’è', async () => { await signIn(c); await until(c, ready); await c.js(`location.hash = '#/profile/notifications'`) }, `!!document.querySelector('.notif-page [role=switch]')`)
+await step(c, 'accende le notifiche: sul server sono di questo account', () => c.click(`document.querySelector('.notif-page [role=switch]')`), async () => { const r = await subs(); return r.length === 1 && r[0].user_id === id })
+await step(c, 'riaprendo l’app restano accese', async () => { await c.open(); await until(c, ready); await sleep(1500) }, `!!localStorage.getItem('e2e.sub')`)
+await step(c, 'arriva un promemoria per questo account: si vede', () => deliver(forA), async () => (await c.js(shown)).some(x => x.includes('Affitto')))
+await step(c, 'uno per un altro account: non si vede', () => deliver({ ...forA, u: USERS.B.id, titles: ['Privato'] }), async () => { const l = await c.js(shown); return l.length === 1 && !l.join().includes('Privato') })
+await step(c, 'esce: iscrizione annullata', async () => { await c.js(`location.hash = '#/profile/security'`); await sleep(900); await c.click(`[...document.querySelectorAll('button')].find(b => /^Esci(?! dagli)/.test(b.textContent.trim()))`); await sleep(1500) },
+  `!localStorage.getItem('e2e.sub')`)
+await step(c, 'dopo l’uscita un promemoria del vecchio account non si vede', () => deliver({ ...forA, titles: ['Dopo'] }), async () => { const l = await c.js(shown); return l.length === 1 && !l.join().includes('Dopo') })
 
 console.log('Ritorno alla vecchia app')
 await db.exec(sql('supabase/checks/0033_historical_reopen.sql')); await serve('ritorno')

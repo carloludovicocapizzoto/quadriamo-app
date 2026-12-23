@@ -22,7 +22,7 @@ const legacyPush=execFileSync('git',['show','aabdc210:public/push-sw.js'],{encod
 async function paths(dir,prefix=''){let all=[];for(const e of await readdir(dir,{withFileTypes:true})){const p=prefix+'/'+e.name;all.push(...(e.isDirectory()?await paths(join(dir,e.name),p):[p]))}return all}
 const assets=await paths(BUILD)
 const generatedWorker=await readFile(resolve(BUILD,'sw-account-v2.js'),'utf8')
-assert(/importScripts\([^)]*push-account-v2\.js/.test(generatedWorker),'the worker must not reuse the legacy push import URL')
+assert(/importScripts\([^)]*push-account-v3\.js/.test(generatedWorker),'the worker must not reuse the legacy push import URL')
 const observePush = `
 const listen = self.addEventListener.bind(self);
 self.addEventListener = (kind, handler, ...options) => kind !== 'push' ? listen(kind, handler, ...options) : listen(kind, event => {
