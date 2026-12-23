@@ -72,7 +72,7 @@ export function useLeaving<T>(items: T[], key: (x: T) => string, ms = 760): { it
 /** Piccola vibrazione al tocco dove il telefono la supporta (Android). */
 export const tap = () => { if (!getPrefs().haptics) return; try { navigator.vibrate?.(8) } catch { /* niente */ } }
 
-type WithTransitions = Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } }
+type WithTransitions = Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> } }
 /**
  * Entrare in una voce o tornare indietro, senza testo che vola da un punto all'altro (tolto il 3 dicembre 2026, a Carlo
  * non piaceva). Entrando, la pagina nuova scivola appena da destra (classe .sub-in, ci pensa il CSS); tornando indietro
@@ -81,5 +81,8 @@ type WithTransitions = Document & { startViewTransition?: (cb: () => void) => { 
 export function turnPage(update: () => void, dir: 'in' | 'back') {
   const d = document as WithTransitions
   if (dir === 'in' || reduced() || !d.startViewTransition) { update(); return }
-  d.startViewTransition(() => flushSync(update))
+  // il browser può saltare la dissolvenza (scheda nascosta, un'altra subito dopo): la pagina è già cambiata.
+  // Un errore vero di `update` arriva comunque da updateCallbackDone.
+  const turn = d.startViewTransition(() => flushSync(update))
+  for (const p of [turn.ready, turn.finished]) p?.catch(() => undefined)
 }

@@ -31,9 +31,9 @@ export const HOST = '127.0.0.1'
 
 /**
  * `fixtures`: le sole cartelle che il server può servire, per nome ({ v1: '…/dist-alpha-e2e', v2: … }); la prima è
- * quella di partenza. `data`: risponde a /rest/v1/ al posto del rifiuto (tests/e2e-storico.mjs, progetto senza gateway). Ognuna deve esistere ed essere una cartella: il suo percorso reale fa da confine.
+ * quella di partenza. `signup`: accende la registrazione (codice 123456) e riceve ogni nuovo utente. `data`: risponde a /rest/v1/ al posto del rifiuto (tests/e2e-storico.mjs, progetto senza gateway). Ognuna deve esistere ed essere una cartella: il suo percorso reale fa da confine.
  */
-export function startFakeAlpha({ port = 4192, fixtures, news = false, newsItems = [], data = null }) {
+export function startFakeAlpha({ port = 4192, fixtures, news = false, newsItems = [], data = null, signup = null }) {
   const roots = Object.fromEntries(Object.entries(fixtures ?? {}).map(([name, dir]) => {
     if (!/^[a-z0-9-]+$/i.test(name) || !isAbsolute(dir) || !statSync(dir).isDirectory()) throw Error(`fixture non valida: ${name}`)
     return [name, realpathSync(dir)]
@@ -44,9 +44,10 @@ export function startFakeAlpha({ port = 4192, fixtures, news = false, newsItems 
     root: Object.values(roots)[0], tokenSeconds: 3600, down: false,
     heads: new Map(), receipts: new Map(), refresh: new Map(), rejectedRefreshes: 0, lastRejectedRefreshAt: 0,
     refreshAttemptsByUser: new Map(), revokedRefresh: new Map(), passwords: new Map(Object.values(USERS).map(u => [u.id, u.password])),
-    faults: [], denied: [], log: [], write413: [], reads: [],
+    mails: [], faults: [], denied: [], log: [], write413: [], reads: [],
   }
-  const user = id => { const u = Object.values(USERS).find(x => x.id === id); return u && { id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email,
+  const fresh = [], people = () => [...Object.values(USERS), ...fresh]
+  const user = id => { const u = people().find(x => x.id === id); return u && { id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email,
     email_confirmed_at: '2026-10-01T00:00:00Z', app_metadata: { provider: 'email', providers: ['email'] }, user_metadata: {}, identities: [{ id: u.id, provider: 'email' }],
     created_at: '2026-10-01T00:00:00Z', updated_at: '2026-10-01T00:00:00Z' } }
   const session = id => {
@@ -77,9 +78,10 @@ export function startFakeAlpha({ port = 4192, fixtures, news = false, newsItems 
       const b = JSON.parse(await body(req) || '{}')
       if (url.searchParams.get('grant_type') === 'password') {
         if (process.env.FAKE_DEBUG) console.log('[fake] login', JSON.stringify({ ...b, password: b.password?.length }))
-        const u = Object.values(USERS).find(x => x.email === b.email)
+        const u = people().find(x => x.email === b.email)
         if (!u || !state.passwords.get(u.id) || state.passwords.get(u.id) !== b.password)
           return send(res, 400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' })
+        if (u.pending) return send(res, 400, { code: 400, error_code: 'email_not_confirmed', msg: 'Email not confirmed' })
         return send(res, 200, session(u.id))
       }
       const knownOwner = state.refresh.get(b.refresh_token) ?? state.revokedRefresh.get(b.refresh_token)
@@ -99,6 +101,18 @@ export function startFakeAlpha({ port = 4192, fixtures, news = false, newsItems 
       const id = caller(req)
       if (id) for (const [k, v] of state.refresh) if (v === id) state.refresh.delete(k)
       return send(res, 204)
+    }
+    if (signup && ['signup', 'resend', 'verify'].includes(path)) {
+      const b = JSON.parse(await body(req) || '{}'); let u = fresh.find(x => x.email === b.email)
+      if (path === 'signup') {
+        if (!u) { u = { id: randomUUID(), email: b.email, pending: true }; fresh.push(u); state.passwords.set(u.id, b.password); await signup({ ...u, meta: b.data }) }
+        return send(res, 200, { ...user(u.id), email_confirmed_at: null })
+      }
+      state.mails.push(path)
+      if (path === 'resend') return send(res, 200, {})
+      if (!u || b.type !== 'signup' || b.token !== '123456') return send(res, 403, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' })
+      u.pending = false
+      return send(res, 200, session(u.id))
     }
     return send(res, 404, { code: 404, msg: 'not found in the local fake' })
   }

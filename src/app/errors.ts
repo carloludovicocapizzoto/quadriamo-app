@@ -5,12 +5,11 @@ import { ENV } from '../env'
 import { cloudFeature } from '../features'
 import { scopedClient } from '../sync/scopedClient'
 import { currentScope } from '../store/scope'
-import { deviceInfo, note, route, trailNow } from './diagnostics'
+import { ERROR_CLASSES, deviceInfo, note, route, trailNow } from './diagnostics'
 
 const sent = new Set<string>()
 // rumore che non dice niente: estensioni del browser, script di terzi, sezioni non scaricate perché offline
 const NOISE = /ResizeObserver loop|Script error\.?$|dynamically imported module|module script failed|Load failed|NetworkError|Failed to fetch/i
-const ERROR_CLASSES = new Set(['Error', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError', 'URIError'])
 
 function safeErrorClass(value: unknown) {
   if (!(value instanceof Error)) return 'Error'
@@ -18,7 +17,9 @@ function safeErrorClass(value: unknown) {
 }
 
 export function reportError(e: unknown) {
-  if (e instanceof Error && NOISE.test(e.message)) return
+  // Safari manda alcuni avvisi come testo, senza un oggetto Error
+  const text = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
+  if (NOISE.test(text)) return
   const message = safeErrorClass(e)
   const page = route()
   const signature = `${message}|${page}`

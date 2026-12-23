@@ -135,5 +135,6 @@ export default defineConfig(({ mode }) => ({
       output: { manualChunks: (id: string) => id.includes('node_modules/@supabase/') ? 'supabase' : /node_modules\/(react|react-dom|scheduler)\//.test(id) ? 'react' : undefined },
     },
   },
-  test: { include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'tests/**/*.test.ts'] },
+  // i test che avviano Postgres o altri programmi superano i 5 secondi quando tutta la suite gira insieme
+  test: { testTimeout: 20_000, hookTimeout: 30_000, include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'tests/**/*.test.ts'] },
 }))

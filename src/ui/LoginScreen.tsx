@@ -88,7 +88,15 @@ function SignInOrUp() {
   const signIn = (e: FormEvent) => {
     e.preventDefault()
     if (step === 1) { if (!EMAIL.test(em)) return bad(t('sync.errEmail')); return next() }
-    void run(() => sync.signIn(em, password), () => t('auth.errLogin'))
+    void run(async () => {
+      try { await sync.signIn(em, password) } catch (e) {
+        if ((e as { code?: string }).code !== 'email_not_confirmed') throw e
+        // registrato ma mai confermato (app chiusa per leggere l'email): non è una password sbagliata, si riprende dal codice
+        setTab('confirm'); setCode('')
+        const sent = await sync.resendSignup(em).then(() => true, () => false)   // troppo presto per un altro: vale quello di prima
+        if (sent) setMsg({ text: t('auth.resent') })
+      }
+    }, () => t('auth.errLogin'))
   }
   const forgot = () => void run(async () => { await sync.resetPassword(em); setCode(''); setTab('reset') }, () => t('auth.errGeneric'))
   // codice di 6 cifre dell'email: si conferma restando nell'app (il pulsante dell'email aprirebbe il browser)

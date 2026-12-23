@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock('../features', () => ({ cloudFeature: () => true }))
 vi.mock('./diagnostics', () => ({
+  ERROR_CLASSES: new Set(['Error', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError', 'URIError']),
   deviceInfo: () => ({ os: 'Android 15', installed: false }),
   note: vi.fn(),
   route: () => state.route,

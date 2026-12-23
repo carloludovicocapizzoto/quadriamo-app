@@ -18,7 +18,11 @@ const ACTIONS = new Set<Action['type']>([
   'addInbox', 'updateInbox', 'confirmInbox', 'ignoreInbox', 'togglePayday', 'setProfile', 'saveGoal',
   'deleteGoal', 'goalMoney', 'replace',
 ])
-const ERROR_CLASSES = new Set(['Error', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError', 'URIError'])
+/** Gli unici nomi d'errore che possono uscire dal dispositivo: quelli standard del linguaggio e del browser. */
+export const ERROR_CLASSES = new Set(['Error', 'EvalError', 'RangeError', 'ReferenceError', 'SyntaxError', 'TypeError', 'URIError',
+  'AbortError', 'ConstraintError', 'DataCloneError', 'EncodingError', 'InvalidAccessError', 'InvalidStateError', 'NotAllowedError',
+  'NotFoundError', 'NotReadableError', 'NotSupportedError', 'OperationError', 'QuotaExceededError', 'SecurityError', 'TimeoutError',
+  'TransactionInactiveError', 'UnknownError', 'VersionError'])
 const opened = performance.now()
 // se la pagina è stata appena ricaricata (es. "Ricarica" dopo un errore), i passi di prima continuano qui:
 // restano solo in questa scheda (sessionStorage) e si leggono una volta

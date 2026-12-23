@@ -63,9 +63,10 @@ async function data({ method, path, url, uid, body, object }) {
     return object ? { status: 406, body: { code: 'PGRST116', message: 'no rows', details: 'The result contains 0 rows' } } : { status: 200, body: [] }
   } catch (e) { if (/QSYNC/.test(e.message)) refused.push(e.message); return { status: 409, body: { code: e.code ?? 'P0001', message: e.message, details: null } } }
 }
-const server = await startFakeAlpha({ port: PORT, fixtures: { vecchia: OLD, nuova: NEW, ritorno: BACK }, data })
+const server = await startFakeAlpha({ port: PORT, fixtures: { vecchia: OLD, nuova: NEW, ritorno: BACK }, data,
+  signup: u => db.query('insert into auth.users (id, email) values ($1, $2)', [u.id, u.email]) })
 const serve = name => fetch(`${ORIGIN}/__e2e/root`, { method: 'POST', headers: { 'x-e2e-token': server.controlToken }, body: JSON.stringify({ fixture: name }) })
-const amounts = async () => ((await db.query('select data from public.user_data where user_id = $1', [id])).rows[0]?.data.transactions ?? []).map(t => t.amount).sort((a, b) => a - b)
+const amounts = async (who = id) => ((await db.query('select data from public.user_data where user_id = $1', [who])).rows[0]?.data.transactions ?? []).map(t => t.amount).sort((a, b) => a - b)
 const isProtected = async () => (await db.query('select protected from qsync_private.heads where user_id = $1', [id])).rows[0]?.protected === true
 
 // ---------- telefoni ----------
@@ -93,13 +94,13 @@ async function step(d, name, action, check, ms) {
 const ready = `!!document.querySelector('.tabbar')`
 // la nuova app conserva i dati in un archivio con un altro nome: è il segno di quale versione sta girando
 const isNew = `(async () => (await (await fetch(document.querySelector('script[type=module]').src)).text()).includes('quadriamo.data.v2') || [...document.querySelectorAll('link[rel=modulepreload]')].length > 0 && (await Promise.all([...document.querySelectorAll('script[src],link[rel=modulepreload]')].map(async e => (await (await fetch(e.src || e.href)).text()).includes('quadriamo.data.v2')))).some(Boolean))()`
-async function signIn(d) {
+async function signIn(d, who = USERS.A) {
   for (const sel of ['.gate-cta', '.inst-skip']) if (await until(d, `!!document.querySelector('${sel}')`, 2000)) { await d.click(`document.querySelector('${sel}')`); await sleep(700) }
   const link = `[...document.querySelectorAll('button')].find(b => /^(Accedi|Ho già un account)/.test(b.textContent.trim()))`
   if (!await d.js(`!!document.querySelector('input[type=email]')`)) { await d.click(link); await sleep(600) }
-  await d.js(`document.querySelector('input[type=email]')?.focus()`); await d.type(USERS.A.email)
+  await d.js(`document.querySelector('input[type=email]')?.focus()`); await d.type(who.email)
   if (!await d.js(`!!document.querySelector('input[type=password]')`)) { await d.click(`document.querySelector('form .btn.primary')`); await sleep(600) }
-  await d.js(`document.querySelector('input[type=password]')?.focus()`); await d.type(USERS.A.password); await d.click(`document.querySelector('form .btn.primary')`)
+  await d.js(`document.querySelector('input[type=password]')?.focus()`); await d.type(who.password); await d.click(`document.querySelector('form .btn.primary')`)
 }
 async function add(d, amount) {
   await d.click(`document.querySelector('.tab-add')`)
@@ -114,10 +115,12 @@ const local = (key, amount) => `new Promise(r => { const q = indexedDB.open('key
 console.log(`App online oggi (${OLD_REF})`)
 const a = await device('telefono A', 9471)
 await step(a, 'accesso', () => signIn(a), `!!document.querySelector('.onboarding, .tabbar')`)
-await step(a, 'configurazione', async () => {
-  await a.click(`document.querySelector('.onboarding .btn.primary')`); await sleep(700); await a.click(`document.querySelector('.persona-row')`); await sleep(500)
-  for (let i = 0; i < 14 && !await a.js(ready); i++) { await a.click(`document.querySelector('.step-nav .btn.primary')`); await sleep(450) }
-}, ready)
+const setUp = async d => {
+  if (!await d.js(`!!document.querySelector('.persona-row')`)) { await d.click(`document.querySelector('.onboarding .btn.primary')`); await sleep(700) }
+  await d.click(`document.querySelector('.persona-row')`); await sleep(500)
+  for (let i = 0; i < 14 && !await d.js(ready); i++) { await d.click(`document.querySelector('.step-nav .btn.primary')`); await sleep(450) }
+}
+await step(a, 'configurazione', () => setUp(a), ready)
 await step(a, 'segna 11 € e arriva al database', () => add(a, 11), saved(11))
 const b = await device('telefono B', 9472)
 await step(b, 'accesso con lo stesso account, vede il budget', () => signIn(b), ready)
@@ -170,6 +173,28 @@ await step(c, 'uno per un altro account: non si vede', () => deliver({ ...forA, 
 await step(c, 'esce: iscrizione annullata', async () => { await c.js(`location.hash = '#/profile/security'`); await sleep(900); await c.click(`[...document.querySelectorAll('button')].find(b => /^Esci(?! dagli)/.test(b.textContent.trim()))`); await sleep(1500) },
   `!localStorage.getItem('e2e.sub')`)
 await step(c, 'dopo l’uscita un promemoria del vecchio account non si vede', () => deliver({ ...forA, titles: ['Dopo'] }), async () => { const l = await c.js(shown); return l.length === 1 && !l.join().includes('Dopo') })
+
+console.log('Iscrizione di una persona nuova')
+const e = await device('telefono D', 9474), NEWCOMER = { email: 'nuova@example.test', password: 'Prova-Nuova-2026' }
+const press = re => `[...document.querySelectorAll('.login-screen button')].find(b => ${re}.test(b.textContent.trim()))`
+const fill = async (sel, text) => { await e.js(`document.querySelector('${sel}').focus()`); await e.type(text) }
+const codeScreen = `!!document.querySelector('.login-screen .code-input')`, submit = () => e.click(`document.querySelector('.login-screen form .btn.primary')`)
+const newcomer = async () => (await db.query('select id from auth.users where email = $1', [NEWCOMER.email])).rows[0]?.id
+await step(e, 'nome, email, password e consenso: chiede il codice', async () => {
+  for (const sel of ['.gate-cta', '.inst-skip']) if (await until(e, `!!document.querySelector('${sel}')`, 2000)) { await e.click(`document.querySelector('${sel}')`); await sleep(700) }
+  await e.click(press('/^Crea account/')); await sleep(400)
+  await fill('input[autocomplete=given-name]', 'Nuova'); await fill('input[autocomplete=family-name]', 'Persona'); await submit(); await sleep(400)
+  await fill('input[type=email]', NEWCOMER.email); await submit(); await sleep(400)
+  await fill('input[type=password]', NEWCOMER.password); await e.click(`document.querySelector('.login-screen input[type=checkbox]')`); await submit()
+}, codeScreen)
+await step(e, 'chiude l’app prima del codice e prova ad accedere: torna al codice, con uno nuovo', async () => {
+  await e.open(); await signIn(e, NEWCOMER)
+}, async () => await e.js(codeScreen) && server.state.mails.join() === 'resend')
+await step(e, 'codice sbagliato: lo dice e resta lì', async () => { await fill('.code-input', '000000'); await submit() }, `${codeScreen} && /Codice errato/.test(document.querySelector('.login-screen [role=alert]')?.textContent ?? '')`)
+await step(e, 'codice giusto: entra', async () => { await e.js(`document.querySelector('.code-input').select()`); await fill('.code-input', '123456'); await submit() }, `!!document.querySelector('.persona-row')`)
+await step(e, 'configurazione', () => setUp(e), ready)
+await step(e, 'segna 12 € e arriva al database, solo nel suo account', () => add(e, 12), async () => JSON.stringify(await amounts(await newcomer())) === '[12]' && !(await amounts()).includes(12))
+await step(e, 'riaprendo l’app è ancora dentro', () => e.open(), ready)
 
 console.log('Ritorno alla vecchia app')
 await db.exec(sql('supabase/checks/0033_historical_reopen.sql')); await serve('ritorno')

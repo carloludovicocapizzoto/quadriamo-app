@@ -29,7 +29,7 @@ export function NewsScreen({ onAction, isolatedPreview }: {
   const { t, lang } = useI18n()
   const feedEnabled = cloudFeature('news') && !isolatedPreview
   const [hub, setHub] = useState<HubItem[] | null | undefined>(undefined)
-  const [legacy, setLegacy] = useState<NewsItem[] | null>(null)
+  const [legacy, setLegacy] = useState<NewsItem[] | null | undefined>(undefined)
   const [filter, setFilter] = useState<NewsFilter>(loadFilter)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [open, setOpen] = useState<Story | null>(null)
@@ -87,7 +87,7 @@ export function NewsScreen({ onAction, isolatedPreview }: {
       </div>}
 
       {isolatedPreview ? null : !feedEnabled ? <p className="muted news-empty">{t('news.notInAlpha')}</p>
-        : hub === undefined ? <div className="news-loading">{[0, 1, 2, 3].map(i => <div key={i} className="skel"><span /><span /></div>)}</div>
+        : hub === undefined ? <Loading />
         : hub ? (narrowed
           ? <>
               {q.length > 1 && <button className="link-btn news-follow" onClick={() => { tap(); setTopics(followed ? unfollow(q) : follow(q)) }}>
@@ -260,11 +260,14 @@ export function Credit({ source }: { source: HubItem['source'] }) {
       : terms ? <> · <a href={terms} target="_blank" rel="noopener noreferrer">{t('news.terms')}</a></> : null}</p>
 }
 
+const Loading = () => <div className="news-loading">{[0, 1, 2, 3].map(i => <div key={i} className="skel"><span /><span /></div>)}</div>
+
 /** I titoli delle testate, come prima: finché la raccolta del Knowledge Hub non è attiva sul server. */
-function Legacy({ items, now }: { items: NewsItem[] | null; now: number }) {
+export function Legacy({ items, now }: { items: NewsItem[] | null | undefined; now: number }) {
   const { t } = useI18n()
   const ago = useAgo(now)
-  if (!items) return <p className="muted news-empty">{t('news.offHint')}</p>
+  if (items === undefined) return <Loading />
+  if (!items) return <p className="muted news-empty">{t(navigator.onLine ? 'news.none' : 'news.offHint')}</p>
   return (
     <ul className="stories">{items.map(n => (
       <li key={n.link}><a className="story" href={n.link} target="_blank" rel="noopener noreferrer">
