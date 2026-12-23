@@ -1,15 +1,13 @@
 // Titolare del servizio: compare nella privacy policy, nei termini d'uso e nel piede delle pagine.
-// DA COMPILARE prima di aprire l'app al pubblico: ogni valore tra [parentesi quadre] è un segnaposto.
-// - name: la ragione sociale (es. «Rossi S.r.l.»); per una ditta individuale nome, cognome e nome della ditta.
-//   Prima qui c'era «Carlo Ludovico Capizzoto»: rimettilo se il titolare sei tu come persona.
-// - vat: la partita IVA (obbligatoria in home page per chi ce l'ha); lascia vuoto ('') se non c'è.
-// - rea: il numero REA (iscrizione al Registro delle imprese), se c'è; altrimenti ''.
-// - email: l'indirizzo dove le persone esercitano i loro diritti privacy (deve esistere e venire letto).
+// Per ora il titolare è Carlo come persona (deciso il 23/12/2026). Quando ci sarà un'azienda: ragione sociale, sede, P.IVA, REA
+// e PEC qui, via «un progetto di» in privacy.html, e un avviso agli utenti del cambio di titolare.
+// - vat, rea, pec: '' se non ci sono (il campo sparisce dalle pagine con la sua etichetta).
+// - email: l'indirizzo dove le persone esercitano i loro diritti privacy (deve esistere e venire letto). DA COMPILARE.
 window.QUADRIAMO_OWNER = {
-  name: '[RAGIONE SOCIALE]',
-  address: '[INDIRIZZO DELLA SEDE]',
-  vat: '[PARTITA IVA]',
-  rea: '[NUMERO REA]',
-  pec: '[PEC]',
+  name: 'Carlo Ludovico Capizzoto',
+  address: 'Messina',
+  vat: '',
+  rea: '',
+  pec: '',
   email: '[EMAIL DEL TITOLARE PER LA PRIVACY]',
 }
