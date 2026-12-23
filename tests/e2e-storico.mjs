@@ -156,6 +156,15 @@ const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10), forA =
 await step(c, 'accesso e pagina Notifiche: l’interruttore c’è', async () => { await signIn(c); await until(c, ready); await c.js(`location.hash = '#/profile/notifications'`) }, `!!document.querySelector('.notif-page [role=switch]')`)
 await step(c, 'accende le notifiche: sul server sono di questo account', () => c.click(`document.querySelector('.notif-page [role=switch]')`), async () => { const r = await subs(); return r.length === 1 && r[0].user_id === id })
 await step(c, 'riaprendo l’app restano accese', async () => { await c.open(); await until(c, ready); await sleep(1500) }, `!!localStorage.getItem('e2e.sub')`)
+await step(c, 'crea un evento con un promemoria: arriva sul server', async () => {
+  await c.js(`location.hash = '#/analysis/calendar'`); await sleep(1500)
+  await c.click(`[...document.querySelectorAll('button')].find(b => /Nuovo evento/.test(b.textContent + (b.getAttribute('aria-label') ?? '')))`); await sleep(900)
+  await c.click(`[...document.querySelectorAll('.event-form .ev-kinds button')].find(b => b.textContent.trim() === 'Promemoria')`)
+  await c.js(`{ const i = document.querySelector('.event-form input:not([type=date]):not([type=time])'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, 'Prova'); i.dispatchEvent(new Event('input', { bubbles: true })) }`)
+  await c.click(`document.querySelector('.event-form .ev-custom')`); await sleep(300)
+  await c.js(`{ const i = document.querySelector('.event-form input[type=datetime-local]'), d = new Date(Date.now() + 15 * 6e4), p = n => String(n).padStart(2, '0'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes())); i.dispatchEvent(new Event('input', { bubbles: true })) }`)
+  await c.click(`document.querySelector('.event-form > .btn.primary, .event-form .btn.primary.wide')`); await sleep(3500)
+}, async () => (await db.query('select titles from public.push_reminders where user_id = $1', [id])).rows.some(r => r.titles.includes('Prova')))
 await step(c, 'arriva un promemoria per questo account: si vede', () => deliver(forA), async () => (await c.js(shown)).some(x => x.includes('Affitto')))
 await step(c, 'uno per un altro account: non si vede', () => deliver({ ...forA, u: USERS.B.id, titles: ['Privato'] }), async () => { const l = await c.js(shown); return l.length === 1 && !l.join().includes('Privato') })
 await step(c, 'esce: iscrizione annullata', async () => { await c.js(`location.hash = '#/profile/security'`); await sleep(900); await c.click(`[...document.querySelectorAll('button')].find(b => /^Esci(?! dagli)/.test(b.textContent.trim()))`); await sleep(1500) },
