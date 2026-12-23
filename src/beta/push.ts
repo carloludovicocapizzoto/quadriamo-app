@@ -37,16 +37,17 @@ export function quarantinePersonalPush(): Promise<void> {
       try {
         // In the Alpha the recognized worker cannot display personal push and subscriptions stay paused.
         // Only the clean Alpha origin may tolerate missing APIs with no worker or its known-safe worker.
-        // Historical production and legacy/unknown workers still fail closed.
+        // Historical production and legacy/unknown workers still fail closed, except where the whole browser has no
+        // push or notifications (an iPhone Safari tab): there nothing can have been subscribed or shown.
         if (typeof reg.getNotifications === 'function') {
           const notifications = await reg.getNotifications()
           notifications.forEach(n => n.close())
-        } else if (!missingApiSafe) failed = true
+        } else if (!missingApiSafe && 'Notification' in globalThis) failed = true
         const manager = reg.pushManager
         if (typeof manager?.getSubscription === 'function') {
           const sub = await manager.getSubscription()
           if (sub && (typeof sub.unsubscribe !== 'function' || !await sub.unsubscribe())) failed = true
-        } else if (!missingApiSafe) failed = true
+        } else if (!missingApiSafe && 'PushManager' in globalThis) failed = true
       } catch { failed = true }
       if (unsafe) {
         // Il vecchio script non può essere aggiornato offline. Rimuovere la registrazione interrompe i nuovi push.

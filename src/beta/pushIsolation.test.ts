@@ -47,9 +47,23 @@ it('fails closed for missing cleanup APIs on the historical production origin', 
   ENV.name = 'production'
   try {
     install([registration({ getNotifications: undefined, pushManager: undefined })])
+    vi.stubGlobal('PushManager', class {}); vi.stubGlobal('Notification', class {})
     const { quarantinePersonalPush, pushIsolationSnapshot } = await import('./push')
     await expect(quarantinePersonalPush()).rejects.toThrow('push isolation not verified')
     expect(pushIsolationSnapshot()).toBe('error')
+  } finally { ENV.name = previous }
+})
+
+// Safari su iPhone, in una scheda: il worker c'è ma le notifiche non esistono proprio, quindi non c'è niente da ritirare.
+it.each([['sw-account-v2.js', 'safe'], ['sw.js', 'retired']])('does not lock the app where the browser has no push at all (%s)', async (worker, expected) => {
+  const { ENV } = await import('../env')
+  const previous = ENV.name
+  ENV.name = 'production'
+  try {
+    install([registration({ active: { scriptURL: SCOPE + worker }, getNotifications: undefined, pushManager: undefined })])
+    const { quarantinePersonalPush, pushIsolationSnapshot } = await import('./push')
+    await quarantinePersonalPush()
+    expect(pushIsolationSnapshot()).toBe(expected)
   } finally { ENV.name = previous }
 })
 
@@ -85,6 +99,7 @@ it('retires a legacy worker and closes its subscription and visible notification
 it('fails closed for a legacy worker when cleanup APIs are absent, even if it unregisters', async () => {
   const unregister = vi.fn(async () => true)
   install([registration({ active: { scriptURL: `${SCOPE}old-worker.js` }, getNotifications: undefined, pushManager: undefined, unregister })])
+  vi.stubGlobal('PushManager', class {}); vi.stubGlobal('Notification', class {})
   const { quarantinePersonalPush, pushIsolationSnapshot } = await import('./push')
   await expect(quarantinePersonalPush()).rejects.toThrow('push isolation not verified')
   expect(unregister).toHaveBeenCalledOnce()
