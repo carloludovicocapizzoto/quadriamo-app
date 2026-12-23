@@ -70,7 +70,7 @@ Stato al 17 ottobre 2026, versione 0.20.0. ✅ pronto · 🟡 pronto, manca un p
 - ✅ Problema o idea, priorità, descrizione, screenshot e video, diagnostica visibile prima dell'invio; dispositivo, versione, sistema, lingua, ora e ultimi passi inclusi.
 - ✅ Area admin: segnalazioni ordinate per priorità, allegati, diario, stato (nuova, vista, risolta); allegati cancellati dopo 90 giorni.
 - ✅ Migrazione 0026 eseguita (passo 18).
-- 🟡 Mail a Carlo per ogni nuova segnalazione (funzione report-email + migrazione 0027, Resend gratuito): passo 19 della Configurazione.
+- 🟡 Mail a Carlo per ogni nuova segnalazione (funzione report-email + migrazione 0027, Resend gratuito): passo 19 della Configurazione. La funzione è online dal 23 dicembre 2026 e fa già la pulizia notturna dei file (0030); per le mail mancano la 0027 e i segreti di Resend.
 - ⚠️ Allegati solo con l'accesso (scelta voluta contro gli abusi): chi prova senza account manda solo il testo.
 - ⚠️ Entrando nell'admin con nome e codice gli allegati potrebbero non aprirsi (l'archivio di Supabase non vede il codice): in quel caso entrare con l'account.
 
