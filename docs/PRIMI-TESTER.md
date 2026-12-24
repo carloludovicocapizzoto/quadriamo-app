@@ -32,5 +32,5 @@ App pubblica: https://carloludovicocapizzoto.github.io/quadriamo-app/app/ (non l
 ## Limiti noti
 
 - Le email partono da un Gmail: si vede l'indirizzo del mittente e qualcuna può finire nello spam. Con un dominio si risolve.
-- Il piano gratuito di Supabase non fa backup automatici: prima di avere molti utenti serve il piano a pagamento o una copia regolare.
+- Il piano gratuito di Supabase non fa backup automatici: la copia quotidiana cifrata sul Mac di Carlo si attiva con `tools/storico/backup-automatico.sh attiva` e funziona solo se il Mac è acceso.
 - La revisione di un legale sulle pagine legali resta da fare prima dell'apertura al pubblico.
