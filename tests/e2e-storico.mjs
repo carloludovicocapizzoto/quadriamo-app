@@ -129,6 +129,7 @@ await step(b, 'offline segna 22 €: resta solo sul telefono', async () => { awa
 console.log('Migrazioni 0029, 0030, 0031, 0033 mentre la vecchia app è ancora online')
 for (const f of files) if (f >= '0029' && !f.startsWith('0032')) await db.exec(sql(M + f))
 await db.exec(sql('supabase/checks/0033_historical_verify.sql'))
+await db.exec(sql(M + '0034_least_privilege.sql'))   // permessi minimi: da qui in poi tutto deve funzionare lo stesso
 await step(a, 'la vecchia app segna 33 € e salva come prima', () => add(a, 33), async () => await saved(11, 33)() && !await isProtected())
 
 console.log('Pubblicazione della nuova app allo stesso indirizzo')

@@ -5,7 +5,8 @@ import { expect, it, vi } from 'vitest'
 import { ISOLATION_PUSH_SCRIPT } from '../src/pushProtocol'
 
 const A = { owner: 'A', prefix: 'q.v2/A/', endpoint: 'https://push.invalid/a' }, B = { owner: 'B', prefix: 'q.v2/B/', endpoint: 'https://push.invalid/b' }
-const day = new Date(Date.now() + 864e5).toISOString().slice(0, 10)
+// domani sull'orologio del telefono: in UTC, da mezzanotte all'una (o alle due), sarebbe ancora oggi
+const t = new Date(Date.now() + 864e5), day = [t.getFullYear(), t.getMonth() + 1, t.getDate()].map(n => String(n).padStart(2, '0')).join('-')
 
 function worker(store: Record<string, unknown>) {
   const handlers = new Map<string, (event: unknown) => void>()

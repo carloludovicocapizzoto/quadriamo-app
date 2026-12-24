@@ -138,15 +138,16 @@ Stato al 17 ottobre 2026, versione 0.20.0. ✅ pronto · 🟡 pronto, manca un p
 
 - ⚠️ GitHub Pages non è pensato per un servizio commerciale: spostare l'hosting (es. Cloudflare Pages, gratuito) prima di far pagare.
 - ⚠️ Piano gratuito di Supabase: il progetto si sospende dopo 7 giorni senza attività e lo spazio è 1 GB (allegati compresi).
-- ⚠️ Email di accesso dal mittente di Supabase (limiti di invio bassi): servono il dominio quadriamo.com e un SMTP (Resend) prima di molti utenti.
+- ⚠️ Email di accesso da un Gmail collegato a Supabase (limiti di invio, rischio spam): va bene per i primi tester; prima di molti utenti servono il dominio quadriamo.com e un SMTP (Resend).
+- ⚠️ Permessi del database più larghi del necessario, oggi coperti dalle regole per riga: migrazione 0034 pronta e provata, da eseguire in produzione.
 - ⚠️ Chiave di firma Android: se si perde, l'app non si aggiorna più. Tenerne una copia fuori dal Mac.
 
 ## 11. Prima del rilascio pubblico (consigliato)
 
 1. Dominio quadriamo.com, hosting commerciale, SMTP con il dominio.
 2. Supabase Pro (backup giornalieri, niente sospensione) quando ci sono utenti veri.
-3. Testi legali definitivi (privacy con statistiche, segnalazioni, allegati e promemoria; termini; dati del titolare: oggi
-   `public/owner.js` ha un indirizzo segnaposto).
+3. Testi legali definitivi (privacy con statistiche, segnalazioni, allegati e promemoria; termini; dati del titolare
+   completi in `public/owner.js` dal 23/12/2026; resta la revisione di un legale).
 4. Prezzo Pro e scheda per la partita IVA.
 5. Guscio nativo per iOS (Capacitor) quando si apre l'Apple Developer Program.
 
@@ -164,5 +165,5 @@ Stato al 17 ottobre 2026, versione 0.20.0. ✅ pronto · 🟡 pronto, manca un p
 3. Provare un promemoria sull'iPhone: evento con promemoria tra qualche minuto → notifica → compare nel Centro notifiche.
 4. Eliminare dal pannello di Supabase il progetto `quadriamo-beta` (vuoto) e la vecchia funzione `new-ingest`.
 5. Facoltativo: mail per ogni segnalazione (passo 19, account gratuito Resend).
-6. Dare un'email vera per il titolare del trattamento (`public/owner.js`), anche provvisoria in attesa del dominio.
+6. ✅ Email del titolare: quadriamo@gmail.com (23/12/2026).
 7. Facoltativo: scegliere il titolo del sito (oggi «Cosa conta oggi, per i tuoi soldi.»; alternative in `marketing/campagna/10-landing.md`).
