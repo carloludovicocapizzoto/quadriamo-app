@@ -51,3 +51,22 @@ jobs:
       - run: node node_modules/typescript/bin/tsc -b
       - run: npm run e2e
       - run: npm run build
+
+  # l'app con gli account veri simulati: iscrizione, due telefoni, notifiche, passaggio dalla versione vecchia, Alpha
+  accounts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        prova: ['e2e:storico', 'e2e:alpha']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run ${{ matrix.prova }}
