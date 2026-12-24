@@ -139,7 +139,7 @@ Stato al 17 ottobre 2026, versione 0.20.0. ✅ pronto · 🟡 pronto, manca un p
 - ⚠️ GitHub Pages non è pensato per un servizio commerciale: spostare l'hosting (es. Cloudflare Pages, gratuito) prima di far pagare.
 - ⚠️ Piano gratuito di Supabase: il progetto si sospende dopo 7 giorni senza attività e lo spazio è 1 GB (allegati compresi).
 - ⚠️ Email di accesso da un Gmail collegato a Supabase (limiti di invio, rischio spam): va bene per i primi tester; prima di molti utenti servono il dominio quadriamo.com e un SMTP (Resend).
-- ⚠️ Permessi del database più larghi del necessario, oggi coperti dalle regole per riga: migrazione 0034 pronta e provata, da eseguire in produzione.
+- ✅ Permessi del database ridotti al necessario: migrazione 0034 eseguita il 24 dicembre 2026.
 - ⚠️ Chiave di firma Android: se si perde, l'app non si aggiorna più. Tenerne una copia fuori dal Mac.
 
 ## 11. Prima del rilascio pubblico (consigliato)

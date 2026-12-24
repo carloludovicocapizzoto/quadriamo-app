@@ -40,6 +40,11 @@ it('prima i permessi sono larghi, dopo nessuno può svuotare una tabella né scr
 it('registrazione, notifiche, promemoria, ricerca, inviti, errori ed eliminazione dell’account funzionano ancora', async () => {
   await db.exec(`insert into auth.users (id, email) values ('${U}', 'nuova@synthetic.invalid')`)            // trigger handle_new_user
   expect((await db.query(`select 1 from public.profiles where user_id = '${U}'`)).rows).toHaveLength(1)
+  // come in Supabase: chi registra non è superutente e non ha il permesso di chiamare la funzione, il trigger parte lo stesso
+  const V = '30000000-0000-4000-8000-00000000000b'
+  await db.exec(`create role registra; grant usage on schema auth to registra; grant insert, select on auth.users to registra;
+    set role registra; insert into auth.users (id, email) values ('${V}', 'altra@synthetic.invalid'); reset role`)
+  expect((await db.query(`select 1 from public.profiles where user_id = '${V}'`)).rows).toHaveLength(1)
   expect(await as('authenticated', 'select public.handle_new_user()')).toMatch(/permission denied/)
   expect(await as('authenticated', `select public.save_push_subscription('https://push.invalid/1', 'p', 'a', gen_random_uuid(), 'it')`)).toBe(1)
   expect(await as('authenticated', `select public.replace_reminders('[]'::jsonb)`)).toBe(1)
