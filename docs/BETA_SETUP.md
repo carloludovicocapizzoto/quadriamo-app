@@ -13,10 +13,9 @@ con email facoltativa) → **Run**. La sezione Configurazione dell'area amminist
 Deve comparire "Success. No rows returned".
 
 ## 1b. Registrazione con email e password
-Authentication → **Sign In / Providers** → **Email**: lascia attivo, e finché non c'è un servizio email proprio (arriva con il
-dominio) **disattiva "Confirm email"**: le email automatiche di Supabase arrivano solo agli indirizzi del team, quindi gli
-amici non riceverebbero la conferma. Per lo stesso motivo "password dimenticata" e "link via email" funzionano davvero solo
-dopo aver configurato l'SMTP. URL Configuration: Site URL `https://carloludovicocapizzoto.github.io/quadriamo-app/app/`,
+Authentication → **Sign In / Providers** → **Email**: lascia attivo e tieni accesa **"Confirm email"**: chi si iscrive scrive il
+codice di 6 cifre ricevuto per email. Le email partono da un Gmail (Authentication → SMTP Settings, attivo dal 2026). Se l'SMTP
+venisse spento, le iscrizioni si fermerebbero: Supabase da solo scrive soltanto agli indirizzi del team. URL Configuration: Site URL `https://carloludovicocapizzoto.github.io/quadriamo-app/app/`,
 Redirect URLs `https://carloludovicocapizzoto.github.io/quadriamo-app/**`.
 
 ## 2. Diventare amministratore
